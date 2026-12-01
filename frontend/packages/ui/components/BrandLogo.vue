@@ -5,7 +5,7 @@ import logoForDarkTheme from "../assets/ictsc2026-logo-dark.svg";
 
 <template>
   <!-- Both images are rendered; styles.css shows the one matching data-theme
-       so the logo never flashes the wrong colour before scripts run. -->
+       so the logo never flashes the wrong color before scripts run. -->
   <span class="brand-logo" aria-hidden="true">
     <img
       class="brand-logo-image brand-logo-for-light"

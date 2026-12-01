@@ -162,8 +162,8 @@ button {
 }
 /* Optical alignment, in fractions of the logo's own box:
    - The top eighth holds only the small accent over the "I", so the letters
-     and tagline sit low in the box. Raise them so their centre meets the
-     header's centre.
+     and tagline sit low in the box. Raise them so their center meets the
+     header's center.
    - Only the thin wedge serif of the "I" reaches the left edge; the stem
      starts 1.75% in. Let the serif hang so the stem lines up with the page
      content below. */
