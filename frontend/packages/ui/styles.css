@@ -155,38 +155,37 @@ button {
   line-height: 1.35;
   letter-spacing: 0.1em;
 }
-.ascii-logo-frame {
-  position: relative;
+.brand-logo {
   display: block;
   width: 145px;
-  height: 40px;
-  overflow: hidden;
   flex: none;
 }
-.ascii-logo {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  width: max-content;
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 4px;
-  font-weight: 500;
-  line-height: 4px;
-  letter-spacing: 0;
-  text-shadow: 0 0 0.75px currentColor;
-  white-space: pre;
-  transform: scale(0.15);
-  transform-origin: top left;
+/* Optical alignment, in fractions of the logo's own box:
+   - The top eighth holds only the small accent over the "I", so the letters
+     and tagline sit low in the box. Raise them so their centre meets the
+     header's centre.
+   - Only the thin wedge serif of the "I" reaches the left edge; the stem
+     starts 1.75% in. Let the serif hang so the stem lines up with the page
+     content below. */
+.brand-logo-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translate(-1.75%, -8%);
+}
+/* The light-theme logo is dark ink and the dark-theme logo is white.
+   data-theme is set by theme-init before first paint. */
+html[data-theme="dark"] .brand-logo-for-light,
+html:not([data-theme="dark"]) .brand-logo-for-dark {
+  display: none;
 }
 .brand:hover .brand-name,
 .brand:focus-visible .brand-name {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.brand:hover .ascii-logo-frame,
-.brand:focus-visible .ascii-logo-frame {
+.brand:hover .brand-logo,
+.brand:focus-visible .brand-logo {
   box-shadow: inset 0 -1px currentColor;
 }
 /* Flex keeps the menu right-aligned whether or not the ranking is shown. */
@@ -457,7 +456,11 @@ button {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+/* Placed explicitly: when the compact header hides its nav, auto placement
+   would otherwise pull the clock into the empty flexible middle column. */
 .competition-clock {
+  grid-column: 3;
+  grid-row: 1;
   display: grid;
   align-content: center;
   justify-items: end;
@@ -2286,12 +2289,8 @@ dialog.confirmation-dialog h2 {
   .brand {
     padding: 0 14px 0 0;
   }
-  .ascii-logo-frame {
+  .brand-logo {
     width: 125px;
-  }
-  .ascii-logo {
-    top: 6px;
-    transform: scale(0.13);
   }
   .brand-edition {
     display: none;
@@ -2408,12 +2407,8 @@ dialog.confirmation-dialog h2 {
     min-height: 64px;
     padding: 0;
   }
-  .ascii-logo-frame {
+  .brand-logo {
     width: 145px;
-  }
-  .ascii-logo {
-    top: 4px;
-    transform: scale(0.15);
   }
   .brand-name {
     font-size: 18px;

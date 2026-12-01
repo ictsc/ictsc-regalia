@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import AsciiLogo from "@ictsc/ui/components/AsciiLogo.vue";
+import BrandLogo from "@ictsc/ui/components/BrandLogo.vue";
 import ThemeToggle from "@ictsc/ui/components/ThemeToggle.vue";
 import type { HeaderRankingItem } from "~/features/ranking";
 
@@ -38,7 +38,7 @@ watch(
       to="/problems"
       aria-label="ICTSC 2026 REGALIA ホーム"
     >
-      <AsciiLogo />
+      <BrandLogo />
     </NuxtLink>
     <div v-if="!compact" class="header-performance">
       <div v-if="!rankingHidden" class="header-ranking" aria-label="現在の順位">
