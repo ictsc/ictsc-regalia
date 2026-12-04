@@ -179,6 +179,19 @@ go run ./cmd/vapid-keygen
 
 APIは公開時刻を迎えたお知らせを15秒ごとに確認し、購読後に公開されたものを各ブラウザへ一度だけ配信します。
 
+APIは主要ブラウザのpush serviceにだけ送信します。登録できるendpointは次のホストのport 443に限られ、それ以外は登録時に422で拒否し、既に保存済みのものは次回配信時に削除します。
+
+| ホスト | ブラウザ |
+| --- | --- |
+| `fcm.googleapis.com` | Chrome、Chromium系ブラウザ |
+| `*.push.services.mozilla.com` | Firefox |
+| `*.push.apple.com` | Safari (macOS / iOS) |
+| `*.notify.windows.com` | Edge (Windows) |
+
+他のpush serviceを使うブラウザを許可するときは、`ICTSC_WEB_PUSH_EXTRA_ALLOWED_HOSTS`へホスト名または`*.example.com`形式のパターンをカンマ区切りで追加します。既定の一覧は置き換えず、IPアドレスや`*.com`のような広すぎるパターンは起動時にエラーになります。
+
+送信時は名前解決後と接続直前に宛先IPを検査し、loopback、private、link-local、CGNAT、multicast等の公開でないアドレスへは接続しません。HTTP proxyの環境変数は使わず、redirectも辿りません。1回の送信は15秒で打ち切ります。競技者ごとの購読は最近更新された10件までで、それを超えると最も古いものを削除します。
+
 ## 保護された開発プレビュー
 
 fake mode で Discord client ID/secret を空にし、admin guild/role ID と

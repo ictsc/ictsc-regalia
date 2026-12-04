@@ -58,6 +58,9 @@ type Store interface {
 	RevealFinal(ctx context.Context, at time.Time, actor string) (CompetitionState, error)
 	UpsertWebPushSubscription(ctx context.Context, subscription WebPushSubscription) error
 	DeleteWebPushSubscription(ctx context.Context, contestantName, endpoint string) error
+	// TrimWebPushSubscriptions keeps the contestant's keep most recently
+	// updated subscriptions and deletes the rest.
+	TrimWebPushSubscriptions(ctx context.Context, contestantName string, keep int) error
 	ListWebPushSubscriptions(ctx context.Context) ([]WebPushSubscription, error)
 	ClaimAnnouncementPush(ctx context.Context, announcementSlug, endpoint string, at time.Time) (bool, error)
 	ReleaseAnnouncementPush(ctx context.Context, announcementSlug, endpoint string) error
