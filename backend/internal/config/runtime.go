@@ -63,6 +63,12 @@ type Runtime struct {
 	WebPushVAPIDPublicKey  string
 	WebPushVAPIDPrivateKey string
 	WebPushVAPIDSubject    string
+
+	// SSE stream limits per API instance; 0 disables one. Per-account
+	// limits count every stream of one account (deployments and answers).
+	SSEMaxStreamsPerContestant int
+	SSEMaxStreamsPerAdmin      int
+	SSEMaxStreamsPerInstance   int
 }
 
 func LoadRuntime() (Runtime, error) {
@@ -129,6 +135,20 @@ func LoadRuntime() (Runtime, error) {
 		WebPushVAPIDPublicKey:    strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PUBLIC_KEY")),
 		WebPushVAPIDPrivateKey:   strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PRIVATE_KEY")),
 		WebPushVAPIDSubject:      strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_SUBJECT")),
+	}
+	for _, limit := range []struct {
+		name     string
+		target   *int
+		fallback int
+	}{
+		{"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", &cfg.SSEMaxStreamsPerContestant, 5},
+		{"ICTSC_SSE_MAX_STREAMS_PER_ADMIN", &cfg.SSEMaxStreamsPerAdmin, 10},
+		{"ICTSC_SSE_MAX_STREAMS_PER_INSTANCE", &cfg.SSEMaxStreamsPerInstance, 600},
+	} {
+		*limit.target, err = nonNegativeIntEnv(limit.name, limit.fallback)
+		if err != nil {
+			return Runtime{}, err
+		}
 	}
 	if raw := os.Getenv("ICTSC_API_READ_HEADER_TIMEOUT"); raw != "" {
 		cfg.ReadHeaderTimeout, err = positiveDuration("ICTSC_API_READ_HEADER_TIMEOUT", raw)
@@ -268,6 +288,18 @@ func positiveDuration(name, value string) (time.Duration, error) {
 		return 0, fmt.Errorf("%s must be a positive duration", name)
 	}
 	return duration, nil
+}
+
+func nonNegativeIntEnv(name string, fallback int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer", name)
+	}
+	return value, nil
 }
 
 func boolEnv(name string, fallback bool) (bool, error) {

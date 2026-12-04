@@ -92,6 +92,10 @@ func run() error {
 		SecureCookies: cfg.SecureCookies, AllowedOrigins: cfg.AllowedOrigins,
 		SStateCallbackToken: cfg.SStateCallbackToken, ReadTimeout: cfg.ReadHeaderTimeout,
 		StreamsDone: streamsDone,
+		StreamLimits: httpserver.StreamLimits{
+			PerContestant: cfg.SSEMaxStreamsPerContestant, PerAdmin: cfg.SSEMaxStreamsPerAdmin,
+			PerInstance: cfg.SSEMaxStreamsPerInstance,
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("build HTTP router: %w", err)
@@ -99,6 +103,9 @@ func run() error {
 	server := &http.Server{
 		Addr: cfg.Address, Handler: handler, ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		ReadTimeout: cfg.ReadHeaderTimeout, WriteTimeout: 0, IdleTimeout: cfg.ReadHeaderTimeout * 12,
+		// SSE responses have no overall write timeout; this ends the
+		// connections of clients that vanished without closing them.
+		ConnContext: limitUnacknowledgedSends,
 	}
 	// Shutdown waits for active requests; end SSE streams so it waits only
 	// for ordinary requests, and browsers reconnect to another instance.

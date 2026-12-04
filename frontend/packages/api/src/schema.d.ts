@@ -1304,7 +1304,7 @@ export interface components {
          * @description クライアントが分岐に利用できる後方互換なRFC 9457 code。各responseのx-error-codesがそのstatusで返り得る値を示す。
          * @enum {string}
          */
-        ErrorCode: "authentication_required" | "invalid_session" | "oauth_state_invalid" | "invalid_machine_token" | "permission_denied" | "origin_forbidden" | "admin_role_required" | "guild_membership_required" | "team_role_required" | "ambiguous_team_roles" | "team_role_mismatch" | "resource_not_found" | "content_not_found" | "validation_error" | "conflict" | "team_code_conflict" | "invitation_expired" | "invitation_already_used" | "team_full" | "contestant_already_registered" | "answer_rate_limited" | "submission_closed" | "deployment_not_allowed" | "grading_not_started" | "answer_not_latest" | "deployment_in_progress" | "invalid_deployment_transition" | "duplicate_event_mismatch" | "content_rollback_rejected" | "content_refresh_in_progress" | "upstream_unavailable" | "content_not_available" | "content_invalid" | "internal_error";
+        ErrorCode: "authentication_required" | "invalid_session" | "oauth_state_invalid" | "invalid_machine_token" | "permission_denied" | "origin_forbidden" | "admin_role_required" | "guild_membership_required" | "team_role_required" | "ambiguous_team_roles" | "team_role_mismatch" | "resource_not_found" | "content_not_found" | "validation_error" | "conflict" | "team_code_conflict" | "invitation_expired" | "invitation_already_used" | "team_full" | "contestant_already_registered" | "answer_rate_limited" | "stream_limit_exceeded" | "stream_capacity_exceeded" | "submission_closed" | "deployment_not_allowed" | "grading_not_started" | "answer_not_latest" | "deployment_in_progress" | "invalid_deployment_transition" | "duplicate_event_mismatch" | "content_rollback_rejected" | "content_refresh_in_progress" | "upstream_unavailable" | "content_not_available" | "content_invalid" | "internal_error";
         ErrorDetail: {
             location: string;
             message: string;
@@ -2171,6 +2171,26 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetails"];
             };
         };
+        /** @description このアカウントがこのAPIインスタンスで同時に開けるSSEストリーム数（展開と回答の合計。既定: 参加者5・運営10）の上限に達している。開いているストリームは切断しない。ほかのタブを閉じ、Retry-After秒後に再接続する。 */
+        StreamLimitExceeded: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
+        /** @description このAPIインスタンスが同時に保持できるSSEストリーム数（既定600）の上限に達している。Retry-After秒後に再接続する。 */
+        StreamCapacityExceeded: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
         /** @description 内部エラー */
         InternalServerError: {
             headers: {
@@ -2875,7 +2895,9 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     streamContestantAnswers: {
@@ -2915,7 +2937,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     listContestantAnnouncements: {
@@ -3563,7 +3587,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     listAdminAnswers: {
@@ -3952,7 +3978,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     syncAdminDeployment: {

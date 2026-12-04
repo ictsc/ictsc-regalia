@@ -95,6 +95,27 @@ task dev-backend-local
 本番のURLはHTTPSのみ許可されます。mutationはブラウザsession利用時にOriginを
 検証し、SState callbackだけは固定Bearerで認証します。
 
+## SSE（リアルタイム更新）の接続数上限
+
+SSEの同時接続数は、**APIインスタンス（Pod）ごとにプロセス内で**数えます。
+Redisなどの共有状態は使いません。
+
+| 環境変数 | 既定 | 対象 |
+|---|---|---|
+| `ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT` | 5 | 参加者1アカウント（展開と回答の合計） |
+| `ICTSC_SSE_MAX_STREAMS_PER_ADMIN` | 10 | 運営1アカウント（Discord IDごと。なりすまし閲覧も運営本人の枠） |
+| `ICTSC_SSE_MAX_STREAMS_PER_INSTANCE` | 600 | インスタンス全体の安全弁 |
+
+- アカウントの上限を超えた新しい接続は `429 stream_limit_exceeded`、インスタンスの
+  上限を超えた接続は `503 stream_capacity_exceeded` で拒否し、どちらも
+  `Retry-After: 10` を返します。開いている接続を切断して空きを作ることはしません。
+- 数はインスタンスごとなので、**1アカウントが実際に持てる最大数は「上限 × インスタンス数」**
+  です（2 Podなら参加者は最大10本）。これは仕様です。
+- 接続が終わると枠は必ず戻ります。SSEの書き込み（15秒ごとのkeepaliveを含む）には
+  30秒の期限があり、読まなくなったクライアントの接続は閉じます。黙って消えた
+  クライアントは、受け付けた接続に設定する `TCP_USER_TIMEOUT`（30秒）で検出します。
+- `0` を設定するとその上限は無効になります。
+
 ## OpenTelemetry
 
 APIはOpenTelemetryのtraceとmetricをOTLPで送信できます。設定は標準の

@@ -34,12 +34,17 @@ func (h *Handler) StreamContestantAnswers(ctx context.Context, _ api.StreamConte
 		return nil, err
 	}
 	team := contestant.TeamCode
+	release, err := h.acquireStream(ctx)
+	if err != nil {
+		return nil, err
+	}
 	subscription, err := subscribe(ctx, h.service.AnswerEvents)
 	if err != nil {
 		closeSubscription(subscription)
+		release()
 		return nil, err
 	}
-	body := h.answerStream(ctx, subscription, func(change core.AnswerChange) (any, bool) {
+	body := h.answerStream(ctx, subscription, release, func(change core.AnswerChange) (any, bool) {
 		if change.TeamCode != team {
 			return nil, false
 		}
@@ -52,12 +57,17 @@ func (h *Handler) StreamContestantAnswers(ctx context.Context, _ api.StreamConte
 }
 
 func (h *Handler) StreamAdminAnswers(ctx context.Context, _ api.StreamAdminAnswersRequestObject) (api.StreamAdminAnswersResponseObject, error) {
+	release, err := h.acquireStream(ctx)
+	if err != nil {
+		return nil, err
+	}
 	subscription, err := subscribe(ctx, h.service.AnswerEvents)
 	if err != nil {
 		closeSubscription(subscription)
+		release()
 		return nil, err
 	}
-	body := h.answerStream(ctx, subscription, func(change core.AnswerChange) (any, bool) {
+	body := h.answerStream(ctx, subscription, release, func(change core.AnswerChange) (any, bool) {
 		return adminAnswerChange(change), true
 	})
 	cache, buffering := "no-cache, no-store", "no"
@@ -68,9 +78,10 @@ func (h *Handler) StreamAdminAnswers(ctx context.Context, _ api.StreamAdminAnswe
 
 // answerStream sends a ready event first so that a reconnecting client
 // refetches whatever it missed, then one answer event per accepted change.
-func (h *Handler) answerStream(ctx context.Context, subscription service.Subscription, mapChange func(core.AnswerChange) (any, bool)) io.Reader {
+func (h *Handler) answerStream(ctx context.Context, subscription service.Subscription, release func(), mapChange func(core.AnswerChange) (any, bool)) io.Reader {
 	reader, writer := io.Pipe()
 	go func() {
+		defer release()
 		defer closeSubscription(subscription)
 		defer writer.Close()
 		if err := writeSSE(writer, "ready", uuid.NewString(), answerStreamReady{}); err != nil {
