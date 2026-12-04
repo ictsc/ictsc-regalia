@@ -48,7 +48,7 @@ func (w *stalledWriter) SetWriteDeadline(at time.Time) error {
 func TestShutdownUnblocksStalledStreamWrites(t *testing.T) {
 	done := make(chan struct{})
 	writeErr := make(chan error, 1)
-	handler := controlStreamWrites(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := serveStream(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, err := w.Write([]byte("event: ready\n\n"))
 		writeErr <- err
 	}))
@@ -78,7 +78,7 @@ func TestShutdownUnblocksStalledStreamWrites(t *testing.T) {
 func TestShutdownLeavesOrdinaryResponsesAlone(t *testing.T) {
 	done := make(chan struct{})
 	close(done)
-	handler := controlStreamWrites(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := serveStream(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		time.Sleep(20 * time.Millisecond)
 		_, _ = w.Write([]byte("ok"))
 	}))

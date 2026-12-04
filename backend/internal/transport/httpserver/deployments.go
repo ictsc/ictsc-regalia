@@ -169,34 +169,29 @@ func (h *Handler) StreamContestantDeployments(ctx context.Context, request api.S
 		return nil, err
 	}
 	team, problem := contestant.TeamCode, string(request.ProblemCode)
-	release, err := h.acquireStream(ctx)
+	lease, err := h.acquireStream(ctx)
 	if err != nil {
 		return nil, err
 	}
 	subscription, err := h.subscribeDeploymentEvents(ctx)
+	lease.onEnd(func() { closeDeploymentSubscription(subscription) })
 	if err != nil {
-		closeDeploymentSubscription(subscription)
-		release()
 		return nil, err
 	}
 	deployments, err := h.service.Store.ListDeployments(ctx, core.DeploymentFilter{TeamCode: &team, ProblemCode: &problem})
 	if err != nil {
-		closeDeploymentSubscription(subscription)
-		release()
 		return nil, err
 	}
 	snapshot := make([]api.ContestantDeployment, 0, len(deployments))
 	for _, deployment := range deployments {
 		mapped, err := h.toContestantDeployment(ctx, deployment)
 		if err != nil {
-			closeDeploymentSubscription(subscription)
-			release()
 			return nil, err
 		}
 		snapshot = append(snapshot, mapped)
 	}
 	sortContestantDeployments(snapshot)
-	body := h.contestantDeploymentStream(ctx, team, problem, snapshot, subscription, release)
+	body := h.contestantDeploymentStream(ctx, team, problem, snapshot, subscription, lease)
 	cache, buffering := "no-cache, no-store", "no"
 	return api.StreamContestantDeployments200TexteventStreamResponse{
 		Body: body, Headers: api.StreamContestantDeployments200ResponseHeaders{CacheControl: &cache, XAccelBuffering: &buffering},
@@ -213,20 +208,17 @@ func (h *Handler) StreamAdminDeployments(ctx context.Context, request api.Stream
 		value := string(*request.Params.ProblemCode)
 		filter.ProblemCode = &value
 	}
-	release, err := h.acquireStream(ctx)
+	lease, err := h.acquireStream(ctx)
 	if err != nil {
 		return nil, err
 	}
 	subscription, err := h.subscribeDeploymentEvents(ctx)
+	lease.onEnd(func() { closeDeploymentSubscription(subscription) })
 	if err != nil {
-		closeDeploymentSubscription(subscription)
-		release()
 		return nil, err
 	}
 	deployments, err := h.service.Store.ListDeployments(ctx, filter)
 	if err != nil {
-		closeDeploymentSubscription(subscription)
-		release()
 		return nil, err
 	}
 	snapshot := make([]api.AdminDeployment, 0, len(deployments))
@@ -234,22 +226,17 @@ func (h *Handler) StreamAdminDeployments(ctx context.Context, request api.Stream
 		snapshot = append(snapshot, toAPIAdminDeployment(deployment))
 	}
 	sortAdminDeployments(snapshot)
-	body := h.adminDeploymentStream(ctx, filter, snapshot, subscription, release)
+	body := h.adminDeploymentStream(ctx, filter, snapshot, subscription, lease)
 	cache, buffering := "no-cache, no-store", "no"
 	return api.StreamAdminDeployments200TexteventStreamResponse{
 		Body: body, Headers: api.StreamAdminDeployments200ResponseHeaders{CacheControl: &cache, XAccelBuffering: &buffering},
 	}, nil
 }
 
-func (h *Handler) contestantDeploymentStream(ctx context.Context, team int64, problem string, snapshot []api.ContestantDeployment, subscription service.Subscription, release func()) io.Reader {
-	reader, writer := io.Pipe()
-	go func() {
-		// The producer ends when the response does: the client left, a
-		// write failed or its deadline passed (the pipe then closes), or
-		// the server shuts down.
-		defer release()
-		defer closeDeploymentSubscription(subscription)
-		defer writer.Close()
+func (h *Handler) contestantDeploymentStream(ctx context.Context, team int64, problem string, snapshot []api.ContestantDeployment, subscription service.Subscription, lease *streamLease) io.Reader {
+	// The producer ends when the response does (the lease then closes the
+	// pipe and cancels ctx) or when the subscription ends.
+	return lease.produce(func(writer io.Writer) {
 		if err := writeSSE(writer, "snapshot", uuid.NewString(), api.ContestantDeploymentsResponse{Deployments: snapshot}); err != nil {
 			return
 		}
@@ -263,19 +250,13 @@ func (h *Handler) contestantDeploymentStream(ctx context.Context, team int64, pr
 			}
 			return latestDeploymentEventID(deployment), api.ContestantDeploymentResponse{Deployment: mapped}, true
 		})
-	}()
-	return reader
+	})
 }
 
-func (h *Handler) adminDeploymentStream(ctx context.Context, filter core.DeploymentFilter, snapshot []api.AdminDeployment, subscription service.Subscription, release func()) io.Reader {
-	reader, writer := io.Pipe()
-	go func() {
-		// The producer ends when the response does: the client left, a
-		// write failed or its deadline passed (the pipe then closes), or
-		// the server shuts down.
-		defer release()
-		defer closeDeploymentSubscription(subscription)
-		defer writer.Close()
+func (h *Handler) adminDeploymentStream(ctx context.Context, filter core.DeploymentFilter, snapshot []api.AdminDeployment, subscription service.Subscription, lease *streamLease) io.Reader {
+	// The producer ends when the response does (the lease then closes the
+	// pipe and cancels ctx) or when the subscription ends.
+	return lease.produce(func(writer io.Writer) {
 		if err := writeSSE(writer, "snapshot", uuid.NewString(), api.AdminDeploymentsResponse{Deployments: snapshot}); err != nil {
 			return
 		}
@@ -286,8 +267,7 @@ func (h *Handler) adminDeploymentStream(ctx context.Context, filter core.Deploym
 		h.streamDeploymentEvents(ctx, writer, subscription, inScope, func(deployment core.Deployment) (string, any, bool) {
 			return latestDeploymentEventID(deployment), api.AdminDeploymentResponse{Deployment: toAPIAdminDeployment(deployment)}, true
 		})
-	}()
-	return reader
+	})
 }
 
 // streamDeploymentEvents relays bus events that inScope accepts. Every open

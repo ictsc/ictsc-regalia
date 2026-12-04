@@ -20,15 +20,21 @@ import (
 
 type limitedFixture struct {
 	*contractFixture
-	server *httptest.Server
+	server  *httptest.Server
+	streams *Handler
 }
 
 func newLimitedFixture(t *testing.T, limits StreamLimits) *limitedFixture {
+	return newShutdownFixture(t, limits, nil)
+}
+
+// newShutdownFixture is newLimitedFixture whose streams end when done closes.
+func newShutdownFixture(t *testing.T, limits StreamLimits, done <-chan struct{}) *limitedFixture {
 	t.Helper()
 	fixture := newContractFixture(t)
-	handler, err := New(fixture.service, Options{
+	handler, streams, err := newHandler(fixture.service, Options{
 		SecureCookies: true, AllowedOrigins: []string{testOrigin}, SStateCallbackToken: testSStateToken,
-		StreamLimits: limits,
+		StreamLimits: limits, StreamsDone: done,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +42,19 @@ func newLimitedFixture(t *testing.T, limits StreamLimits) *limitedFixture {
 	fixture.handler = handler
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	return &limitedFixture{contractFixture: fixture, server: server}
+	return &limitedFixture{contractFixture: fixture, server: server, streams: streams}
+}
+
+// waitForOpenStreams waits until the instance holds want streams.
+func (f *limitedFixture) waitForOpenStreams(t *testing.T, want int) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for f.streams.openStreams() != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("open streams = %d, want %d", f.streams.openStreams(), want)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // openStream opens path and, when it is admitted, reads its first event. The
@@ -167,7 +185,6 @@ func TestStreamLimitCountsImpersonationAgainstTheAdmin(t *testing.T) {
 	impersonation := fixture.createSession(t, session.Data{
 		Kind: session.KindContestant, ContestantName: contestant.Name, ImpersonatedBy: "admin", ImpersonatorDiscordID: "admin-1",
 	}, service.AdminTTL)
-	legacy := fixture.createSession(t, session.Data{Kind: session.KindContestant, ContestantName: contestant.Name, ImpersonatedBy: "admin"}, service.AdminTTL)
 
 	// The contestant's own stream uses the contestant's limit of one.
 	fixture.mustOpen(t, answersPath, own)
@@ -178,8 +195,19 @@ func TestStreamLimitCountsImpersonationAgainstTheAdmin(t *testing.T) {
 	fixture.mustRefuse(t, answersPath, impersonation, http.StatusTooManyRequests, "stream_limit_exceeded")
 	// Admins are told apart by Discord ID, not display name.
 	fixture.mustOpen(t, "/api/v1/admin/answers/stream", sameName)
-	// Impersonation sessions from before the Discord ID was recorded count
-	// against the admin's display name.
+}
+
+// Migration period only: impersonation sessions issued before the Discord ID
+// was recorded carry only the admin's display name, so for the 8 hours they
+// live (AdminTTL) they count in a bucket of their own, apart from that
+// admin's Discord ID.
+func TestStreamLimitMigrationPeriodCountsLegacyImpersonationSeparately(t *testing.T) {
+	fixture := newLimitedFixture(t, StreamLimits{PerContestant: 1, PerAdmin: 2})
+	contestant := fixture.seedContestant(t)
+	admin := fixture.createSession(t, session.Data{Kind: session.KindAdmin, AdminName: "admin", Discord: core.DiscordIdentity{ID: "admin-1"}}, service.AdminTTL)
+	legacy := fixture.createSession(t, session.Data{Kind: session.KindContestant, ContestantName: contestant.Name, ImpersonatedBy: "admin"}, service.AdminTTL)
+	fixture.mustOpen(t, "/api/v1/admin/answers/stream", admin)
+	fixture.mustOpen(t, "/api/v1/admin/answers/stream", admin)
 	fixture.mustOpen(t, answersPath, legacy)
 	fixture.mustOpen(t, answersPath, legacy)
 	fixture.mustRefuse(t, answersPath, legacy, http.StatusTooManyRequests, "stream_limit_exceeded")

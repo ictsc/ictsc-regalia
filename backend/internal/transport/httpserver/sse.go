@@ -28,8 +28,9 @@ func closeSubscription(subscription service.Subscription) {
 
 // streamSubscription writes a keepalive comment every 15 seconds and one SSE
 // event for each bus message that mapMessage accepts, until the client goes
-// away, the subscription ends or the server shuts down. A nil subscription
-// only sends keepalives. Browsers reconnect by themselves after it returns.
+// away, the subscription ends or the server shuts down (ctx is done in both
+// of the other cases; see serveStream). A nil subscription only sends
+// keepalives. Browsers reconnect by themselves after it returns.
 func (h *Handler) streamSubscription(ctx context.Context, writer io.Writer, subscription service.Subscription, mapMessage func([]byte) (event, id string, body any, ok bool)) {
 	ticker := time.NewTicker(sseKeepaliveInterval)
 	defer ticker.Stop()
@@ -40,8 +41,6 @@ func (h *Handler) streamSubscription(ctx context.Context, writer io.Writer, subs
 	for {
 		select {
 		case <-ctx.Done():
-			return
-		case <-h.options.StreamsDone:
 			return
 		case <-ticker.C:
 			if _, err := io.WriteString(writer, ": keepalive\n\n"); err != nil {
@@ -61,27 +60,35 @@ func (h *Handler) streamSubscription(ctx context.Context, writer io.Writer, subs
 
 // sseWriteTimeout bounds every write of an SSE response, keepalives
 // included. A client that stopped reading fills the TCP buffer and blocks
-// the write; past this timeout the write fails, the response returns and
-// closes the pipe, the stream producer's next write fails too, and the
-// stream gives its slots back. Clients that vanished without a word, whose
-// writes still fit in the buffer, are caught by the TCP user timeout set on
-// accepted connections (see the API's main).
+// the write; past this timeout the write fails, the response ends and the
+// stream gives its slots back.
 var sseWriteTimeout = 30 * time.Second
 
-// controlStreamWrites applies sseWriteTimeout to every write and flush of
-// an SSE response, and moves the deadline to now when the server starts
-// shutting down (done closes) so streams end promptly even when a client
-// stopped reading.
-func controlStreamWrites(done <-chan struct{}, next http.Handler) http.Handler {
+// serveStream runs SSE requests under the rules every stream shares:
+//   - every write and flush has sseWriteTimeout as its deadline;
+//   - the request context is cancelled when the server starts shutting down
+//     (done closes), so subscribing, the snapshot query and the queries made
+//     for each event all stop, and the write deadline moves to now so a
+//     stalled write fails at once;
+//   - the stream's lease (see streamLease) ends only after the response has
+//     made its last write: the pipe is closed, the context cancelled, the
+//     producer has exited, and only then are the slots given back. This
+//     also holds when the handler failed or panicked.
+func serveStream(done <-chan struct{}, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !isSSEPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		writer := &deadlineWriter{ResponseWriter: w, controller: http.NewResponseController(w)}
+		ctx, cancel := context.WithCancel(r.Context())
+		lease := &streamLease{}
+		ctx = context.WithValue(ctx, streamLeaseKey{}, lease)
 		finished := make(chan struct{})
 		defer func() {
 			close(finished)
+			cancel()
+			lease.end()
 			// The connection may serve another request after this one.
 			writer.clear()
 		}()
@@ -89,12 +96,13 @@ func controlStreamWrites(done <-chan struct{}, next http.Handler) http.Handler {
 			go func() {
 				select {
 				case <-done:
+					cancel()
 					writer.stop()
 				case <-finished:
 				}
 			}()
 		}
-		next.ServeHTTP(writer, r)
+		next.ServeHTTP(writer, r.WithContext(ctx))
 	})
 }
 
