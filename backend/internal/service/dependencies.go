@@ -80,4 +80,10 @@ type WebPushSender interface {
 	Send(ctx context.Context, subscription core.WebPushSubscription, payload []byte) (expired bool, err error)
 }
 
+// WebPushEndpointPolicy decides which push service endpoints contestants may
+// register, so that the server sends only to known push services.
+type WebPushEndpointPolicy interface {
+	CheckEndpoint(endpoint string) error
+}
+
 type Clock func() time.Time

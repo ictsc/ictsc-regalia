@@ -78,9 +78,14 @@ func run() error {
 	svc.Discord, svc.Content, svc.Deployments = discordClient, contentClient, deploymentClient
 	svc.Events, svc.AnswerEvents = events.deployments, events.answers
 	if cfg.WebPushVAPIDPublicKey != "" {
+		pushPolicy, err := webpushadapter.NewEndpointPolicy(cfg.WebPushExtraAllowedHosts)
+		if err != nil {
+			return err
+		}
 		svc.WebPush = webpushadapter.New(webpushadapter.Config{
 			Subject: cfg.WebPushVAPIDSubject, PublicKey: cfg.WebPushVAPIDPublicKey, PrivateKey: cfg.WebPushVAPIDPrivateKey,
-		})
+		}, pushPolicy)
+		svc.WebPushEndpoints = pushPolicy
 		svc.VAPIDPublicKey = cfg.WebPushVAPIDPublicKey
 		go runAnnouncementPushDispatcher(ctx, svc)
 	}

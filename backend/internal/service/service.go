@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"path"
@@ -27,6 +28,9 @@ const (
 	SignupTTL     = 10 * time.Minute
 	ContestantTTL = 3 * 24 * time.Hour
 	AdminTTL      = 8 * time.Hour
+	// MaxWebPushSubscriptionsPerContestant bounds the browsers one contestant
+	// keeps subscribed; registering another drops the least recently updated.
+	MaxWebPushSubscriptionsPerContestant = 10
 )
 
 type Config struct {
@@ -56,11 +60,14 @@ type Service struct {
 	Events      EventBus
 	// AnswerEvents carries answer changes (submission, grading workflow and
 	// marking) so that open screens can refetch without reloading.
-	AnswerEvents   EventBus
-	WebPush        WebPushSender
-	VAPIDPublicKey string
-	Config         Config
-	Now            Clock
+	AnswerEvents EventBus
+	WebPush      WebPushSender
+	// WebPushEndpoints restricts the endpoints contestants may register. It
+	// is required in production; without it only the URL syntax is checked.
+	WebPushEndpoints WebPushEndpointPolicy
+	VAPIDPublicKey   string
+	Config           Config
+	Now              Clock
 
 	statusMu      sync.RWMutex
 	contentStatus ContentStatus
@@ -83,15 +90,32 @@ func (s *Service) RegisterWebPush(ctx context.Context, contestantName, endpoint,
 	if err := validateWebPushSubscription(endpoint, p256dh, auth); err != nil {
 		return core.WrapError(http.StatusUnprocessableEntity, "validation_error", "Web Push subscription is invalid", err)
 	}
+	if s.WebPushEndpoints != nil {
+		if err := s.WebPushEndpoints.CheckEndpoint(endpoint); err != nil {
+			log.Printf("reject Web Push subscription of %q to host %q: not an allowed push service", contestantName, webPushEndpointHost(endpoint))
+			return core.WrapError(http.StatusUnprocessableEntity, "validation_error", "Web Push endpoint is not a supported push service", err)
+		}
+	}
 	now := s.Now()
-	return s.Store.UpsertWebPushSubscription(ctx, core.WebPushSubscription{
+	if err := s.Store.UpsertWebPushSubscription(ctx, core.WebPushSubscription{
 		ContestantName: contestantName,
 		Endpoint:       endpoint,
 		P256DH:         p256dh,
 		Auth:           auth,
 		CreatedAt:      now,
 		UpdatedAt:      now,
-	})
+	}); err != nil {
+		return err
+	}
+	return s.Store.TrimWebPushSubscriptions(ctx, contestantName, MaxWebPushSubscriptionsPerContestant)
+}
+
+func webPushEndpointHost(endpoint string) string {
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return ""
+	}
+	return parsed.Host
 }
 
 func (s *Service) DeleteWebPush(ctx context.Context, contestantName, endpoint string) error {

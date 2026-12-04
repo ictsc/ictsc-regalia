@@ -259,6 +259,64 @@ func TestPostgresStoreIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("trims a contestant's Web Push subscriptions to the most recent", func(t *testing.T) {
+		ctx := t.Context()
+		seedTeamContestantAndContent(t, fixture, 60, "push-owner", "100000000000000060", strings.Repeat("6", 40))
+		if _, err := fixture.pool.Exec(ctx, `
+			INSERT INTO contestants(name,display_name,self_introduction,discord_id,team_code)
+			VALUES('push-other','push-other','','100000000000000061',60)`); err != nil {
+			t.Fatalf("create second contestant: %v", err)
+		}
+		base := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
+		upsert := func(contestant string, index int, at time.Time) string {
+			t.Helper()
+			endpoint := fmt.Sprintf("https://fcm.googleapis.com/fcm/send/%s-%d", contestant, index)
+			if err := fixture.store.UpsertWebPushSubscription(ctx, core.WebPushSubscription{
+				ContestantName: contestant, Endpoint: endpoint, P256DH: "key", Auth: "auth", CreatedAt: at, UpdatedAt: at,
+			}); err != nil {
+				t.Fatalf("upsert subscription: %v", err)
+			}
+			return endpoint
+		}
+		other := upsert("push-other", 0, base)
+		var owned []string
+		for index := range 5 {
+			owned = append(owned, upsert("push-owner", index, base.Add(time.Duration(index+1)*time.Second)))
+		}
+		// Refreshing the oldest makes it the most recent.
+		upsert("push-owner", 0, base.Add(time.Minute))
+		if _, err := fixture.store.ClaimAnnouncementPush(ctx, "notice", owned[1], base); err != nil {
+			t.Fatalf("claim push: %v", err)
+		}
+		if err := fixture.store.TrimWebPushSubscriptions(ctx, "push-owner", 3); err != nil {
+			t.Fatalf("trim subscriptions: %v", err)
+		}
+		subscriptions, err := fixture.store.ListWebPushSubscriptions(ctx)
+		if err != nil {
+			t.Fatalf("list subscriptions: %v", err)
+		}
+		got := map[string]bool{}
+		for _, subscription := range subscriptions {
+			got[subscription.Endpoint] = true
+		}
+		want := map[string]bool{other: true, owned[0]: true, owned[3]: true, owned[4]: true}
+		if len(got) != len(want) {
+			t.Fatalf("subscriptions = %v, want %v", got, want)
+		}
+		for endpoint := range want {
+			if !got[endpoint] {
+				t.Fatalf("subscriptions = %v, want %v", got, want)
+			}
+		}
+		var deliveries int
+		if err := fixture.pool.QueryRow(ctx, `SELECT count(*) FROM announcement_push_deliveries WHERE endpoint=$1`, owned[1]).Scan(&deliveries); err != nil {
+			t.Fatalf("count deliveries: %v", err)
+		}
+		if deliveries != 0 {
+			t.Fatalf("deliveries of a trimmed subscription = %d, want 0", deliveries)
+		}
+	})
+
 	t.Run("records a deployment's gateway job ID once", func(t *testing.T) {
 		ctx := t.Context()
 		const (

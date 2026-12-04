@@ -75,6 +75,33 @@ func (s *CompetitionStore) DeleteWebPushSubscription(_ context.Context, contesta
 	return nil
 }
 
+func (s *CompetitionStore) TrimWebPushSubscriptions(_ context.Context, contestantName string, keep int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	owned := make([]core.WebPushSubscription, 0)
+	for _, subscription := range s.pushSubscriptions {
+		if subscription.ContestantName == contestantName {
+			owned = append(owned, subscription)
+		}
+	}
+	sort.Slice(owned, func(i, j int) bool {
+		if owned[i].UpdatedAt.Equal(owned[j].UpdatedAt) {
+			return owned[i].Endpoint > owned[j].Endpoint
+		}
+		return owned[i].UpdatedAt.After(owned[j].UpdatedAt)
+	})
+	for index := keep; index < len(owned); index++ {
+		endpoint := owned[index].Endpoint
+		delete(s.pushSubscriptions, endpoint)
+		for key := range s.pushDeliveries {
+			if strings.HasSuffix(key, "\x00"+endpoint) {
+				delete(s.pushDeliveries, key)
+			}
+		}
+	}
+	return nil
+}
+
 func (s *CompetitionStore) ListWebPushSubscriptions(context.Context) ([]core.WebPushSubscription, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
