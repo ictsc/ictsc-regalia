@@ -2,7 +2,6 @@ package httpserver
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
 	"sync"
@@ -12,8 +11,8 @@ import (
 	"github.com/ictsc/ictsc-regalia/backend/internal/session"
 )
 
-// StreamLimits bounds the SSE streams one API instance serves. Zero or less
-// disables a limit. The counts live in this process only: an account may
+// StreamLimits bounds the SSE streams one API instance serves. Zero disables a
+// limit. The counts live in this process only: an account may
 // hold up to its limit on every instance, so its real maximum is the limit
 // times the number of instances.
 type StreamLimits struct {
@@ -34,22 +33,19 @@ const streamRetryAfter = 10 * time.Second
 // the admin by Discord ID, since display names are not unique. An admin
 // impersonating a contestant counts against that admin's own limit, so they
 // can neither use up nor be blocked by the contestant's own streams.
-// Impersonation sessions from before the Discord ID was recorded fall back to
-// the admin's display name.
+// Impersonation sessions issued before the Discord ID was recorded carry only
+// the admin's display name and count against it until they expire (AdminTTL).
 func streamAccount(data session.Data, limits StreamLimits) (string, int) {
 	switch {
-	case data.Kind == session.KindContestant && data.ImpersonatorDiscordID != "":
-		return "admin:" + data.ImpersonatorDiscordID, limits.PerAdmin
-	case data.Kind == session.KindContestant && data.ImpersonatedBy != "":
-		return "admin-name:" + data.ImpersonatedBy, limits.PerAdmin
-	case data.Kind == session.KindContestant && data.ContestantName != "":
-		return "contestant:" + data.ContestantName, limits.PerContestant
-	case data.Kind == session.KindAdmin && data.Discord.ID != "":
+	case data.Kind == session.KindAdmin:
 		return "admin:" + data.Discord.ID, limits.PerAdmin
-	case data.Kind == session.KindAdmin && data.AdminName != "":
-		return "admin-name:" + data.AdminName, limits.PerAdmin
+	case data.ImpersonatorDiscordID != "":
+		return "admin:" + data.ImpersonatorDiscordID, limits.PerAdmin
+	case data.ImpersonatedBy != "":
+		return "admin-name:" + data.ImpersonatedBy, limits.PerAdmin
+	default:
+		return "contestant:" + data.ContestantName, limits.PerContestant
 	}
-	return "", 0
 }
 
 // streamCounter counts the open streams of this instance, in total and per
@@ -70,17 +66,12 @@ type streamCounter struct {
 // defer.
 type streamLease struct {
 	mu       sync.Mutex
-	pipes    []*io.PipeReader
+	body     *io.PipeReader
 	producer chan struct{}
 	cleanups []func()
 }
 
 type streamLeaseKey struct{}
-
-func leaseFrom(ctx context.Context) *streamLease {
-	lease, _ := ctx.Value(streamLeaseKey{}).(*streamLease)
-	return lease
-}
 
 // onEnd registers cleanup to run when the stream ends.
 func (l *streamLease) onEnd(cleanup func()) {
@@ -96,8 +87,7 @@ func (l *streamLease) produce(write func(io.Writer)) io.Reader {
 	reader, writer := io.Pipe()
 	done := make(chan struct{})
 	l.mu.Lock()
-	l.pipes = append(l.pipes, reader)
-	l.producer = done
+	l.body, l.producer = reader, done
 	l.mu.Unlock()
 	go func() {
 		defer close(done)
@@ -109,12 +99,11 @@ func (l *streamLease) produce(write func(io.Writer)) io.Reader {
 
 func (l *streamLease) end() {
 	l.mu.Lock()
-	pipes, producer, cleanups := l.pipes, l.producer, l.cleanups
+	body, producer, cleanups := l.body, l.producer, l.cleanups
 	l.mu.Unlock()
-	for _, pipe := range pipes {
-		_ = pipe.CloseWithError(io.ErrClosedPipe)
-	}
-	if producer != nil {
+	if body != nil {
+		// Unblocks a producer stuck writing to a response that has ended.
+		_ = body.Close()
 		<-producer
 	}
 	for i := len(cleanups) - 1; i >= 0; i-- {
@@ -125,10 +114,7 @@ func (l *streamLease) end() {
 // acquireStream admits a stream for the current principal and returns the
 // lease of its request, which gives the slots back when the response ends.
 func (h *Handler) acquireStream(ctx context.Context) (*streamLease, error) {
-	lease := leaseFrom(ctx)
-	if lease == nil {
-		return nil, errors.New("SSE handler ran outside the stream middleware")
-	}
+	lease := ctx.Value(streamLeaseKey{}).(*streamLease) // set by serveStream
 	limits := h.options.StreamLimits
 	key, limit := streamAccount(principal(ctx).Session, limits)
 	c := &h.streams
@@ -140,26 +126,21 @@ func (h *Handler) acquireStream(ctx context.Context) (*streamLease, error) {
 			Message: "Too many live update streams are open on this server", RetryAfter: streamRetryAfter,
 		}
 	}
-	if key != "" && limit > 0 && c.perAccount[key] >= limit {
+	if limit > 0 && c.perAccount[key] >= limit {
 		return nil, &core.Error{
 			Status: http.StatusTooManyRequests, Code: "stream_limit_exceeded",
 			Message: "This account has too many live update streams open; close other tabs", RetryAfter: streamRetryAfter,
 		}
 	}
 	c.total++
-	if key != "" {
-		if c.perAccount == nil {
-			c.perAccount = make(map[string]int)
-		}
-		c.perAccount[key]++
+	if c.perAccount == nil {
+		c.perAccount = make(map[string]int)
 	}
+	c.perAccount[key]++
 	lease.onEnd(func() {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		c.total--
-		if key == "" {
-			return
-		}
 		if c.perAccount[key] <= 1 {
 			delete(c.perAccount, key)
 		} else {
@@ -167,11 +148,4 @@ func (h *Handler) acquireStream(ctx context.Context) (*streamLease, error) {
 		}
 	})
 	return lease, nil
-}
-
-// openStreams reports how many streams this instance holds, for tests.
-func (h *Handler) openStreams() int {
-	h.streams.mu.Lock()
-	defer h.streams.mu.Unlock()
-	return h.streams.total
 }

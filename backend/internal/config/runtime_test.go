@@ -200,8 +200,8 @@ func TestLoadRuntimeSSEStreamLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.SSEMaxStreamsPerContestant != 5 || cfg.SSEMaxStreamsPerAdmin != 10 || cfg.SSEMaxStreamsPerInstance != 600 {
-		t.Fatalf("default SSE limits = %d/%d/%d, want 5/10/600", cfg.SSEMaxStreamsPerContestant, cfg.SSEMaxStreamsPerAdmin, cfg.SSEMaxStreamsPerInstance)
+	if cfg.SSEMaxStreamsPerContestant != 6 || cfg.SSEMaxStreamsPerAdmin != 10 || cfg.SSEMaxStreamsPerInstance != 600 {
+		t.Fatalf("default SSE limits = %d/%d/%d, want 6/10/600", cfg.SSEMaxStreamsPerContestant, cfg.SSEMaxStreamsPerAdmin, cfg.SSEMaxStreamsPerInstance)
 	}
 
 	t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", "3")

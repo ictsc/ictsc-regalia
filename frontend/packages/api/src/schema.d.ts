@@ -2171,7 +2171,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetails"];
             };
         };
-        /** @description このアカウントがこのAPIインスタンスで同時に開けるSSEストリーム数（展開と回答の合計。既定: 参加者5・運営10）の上限に達している。開いているストリームは切断しない。ほかのタブを閉じ、Retry-After秒後に再接続する。 */
+        /** @description このアカウントがこのAPIインスタンスで同時に開けるSSEストリーム数（展開と回答の合計。既定: 参加者6・運営10）の上限に達している。開いているストリームは切断しない。ほかのタブを閉じ、Retry-After秒後に再接続する。 */
         StreamLimitExceeded: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];

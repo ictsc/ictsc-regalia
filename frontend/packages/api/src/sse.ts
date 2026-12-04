@@ -175,7 +175,6 @@ function subscribeSSE<Events extends Record<string, unknown>>(
   let retryDelay = RETRY_MIN_MS;
 
   const open = () => {
-    retryTimer = undefined;
     const current = new EventSource(url, { withCredentials: true });
     source = current;
     for (const name of Object.keys(handlers) as (keyof Events & string)[]) {

@@ -141,7 +141,7 @@ func LoadRuntime() (Runtime, error) {
 		target   *int
 		fallback int
 	}{
-		{"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", &cfg.SSEMaxStreamsPerContestant, 5},
+		{"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", &cfg.SSEMaxStreamsPerContestant, 6},
 		{"ICTSC_SSE_MAX_STREAMS_PER_ADMIN", &cfg.SSEMaxStreamsPerAdmin, 10},
 		{"ICTSC_SSE_MAX_STREAMS_PER_INSTANCE", &cfg.SSEMaxStreamsPerInstance, 600},
 	} {

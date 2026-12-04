@@ -47,6 +47,13 @@ func (s *manualSubscription) Close() error {
 	return nil
 }
 
+// openStreams reports how many streams this instance holds.
+func (h *Handler) openStreams() int {
+	h.streams.mu.Lock()
+	defer h.streams.mu.Unlock()
+	return h.streams.total
+}
+
 type panickingDeploymentsStore struct{ core.Store }
 
 func (panickingDeploymentsStore) ListDeployments(context.Context, core.DeploymentFilter) ([]core.Deployment, error) {
