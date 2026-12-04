@@ -307,3 +307,25 @@ func TestStreamLimitReleasesSlotWhenKeepaliveCannotBeWritten(t *testing.T) {
 	}
 	fixture.eventuallyOpen(t, answersPath, cookie)
 }
+
+// A client that goes away must give its slot back at once, not at the next
+// keepalive, or reloading a page at the limit would be refused.
+func TestStreamLimitReleasesSlotPromptlyWhenClientDisconnects(t *testing.T) {
+	if sseKeepaliveInterval < 15*time.Second {
+		t.Fatalf("keepalive interval %v: this test needs the production interval", sseKeepaliveInterval)
+	}
+	fixture := newLimitedFixture(t, StreamLimits{PerContestant: 1})
+	contestant := fixture.seedContestant(t)
+	cookie := fixture.createSession(t, session.Data{Kind: session.KindContestant, ContestantName: contestant.Name}, service.ContestantTTL)
+
+	closeStream := fixture.mustOpen(t, answersPath, cookie)
+	fixture.mustRefuse(t, answersPath, cookie, http.StatusTooManyRequests, "stream_limit_exceeded")
+	closed := time.Now()
+	closeStream()
+	fixture.eventuallyOpen(t, answersPath, cookie)
+	if elapsed := time.Since(closed); elapsed > time.Second {
+		t.Fatalf("slot came back after %v, want well under the %v keepalive", elapsed, sseKeepaliveInterval)
+	} else {
+		t.Logf("slot came back after %v", elapsed)
+	}
+}
