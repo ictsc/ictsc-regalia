@@ -57,6 +57,7 @@ func TestEndpointPolicyRejectsOtherEndpoints(t *testing.T) {
 		"https://-a.push.apple.com/abc",
 		"https://xn--fcm-.push.apple.com/abc",
 		"https://wéb.push.apple.com/abc",
+		"https://fcm.googleapis.\u212aom/abc",
 		"https:fcm.googleapis.com/fcm/send/abc",
 	} {
 		err := policy.CheckEndpoint(endpoint)
@@ -92,10 +93,28 @@ func TestEndpointPolicyRejectsMalformedExtraHosts(t *testing.T) {
 		"", "*", "*.com", "*.push.example.net", "com", "localhost", "10.0.0.1", "1.2.3.4.5", "::1", "[::1]",
 		"push.example.org:443", "push.example.org/path", "push..example.org", ".push.example.org",
 		"push.example.org.", "user@push.example.org", "püsh.example.org", "-push.example.org",
-		"push_service.example.org", "https://push.example.org",
+		"push_service.example.org", "https://push.example.org", "push.example.\u212aom", "pu\u017fh.example.org",
 	} {
 		if _, err := NewEndpointPolicy([]string{host}); err == nil {
 			t.Errorf("NewEndpointPolicy(%q) succeeded, want error", host)
+		}
+	}
+}
+
+func TestCanonicalEndpointNormalizesOriginAndKeepsPathAndQuery(t *testing.T) {
+	policy, err := NewEndpointPolicy([]string{"push.example.org"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for endpoint, want := range map[string]string{
+		"https://FCM.GoogleAPIs.com:443/fcm/send/AbC:x-Y_z":    "https://fcm.googleapis.com/fcm/send/AbC:x-Y_z",
+		"https://fcm.googleapis.com/wp/a%2Fb%41?Token=X%2BY&z": "https://fcm.googleapis.com/wp/a%2Fb%41?Token=X%2BY&z",
+		"https://Push.Example.ORG:443/w/?token=BQYAAAB%3D":     "https://push.example.org/w/?token=BQYAAAB%3D",
+		"https://web.push.apple.com/QGz8xYv":                   "https://web.push.apple.com/QGz8xYv",
+	} {
+		got, _, err := policy.canonicalEndpoint(endpoint)
+		if err != nil || got != want {
+			t.Errorf("canonicalEndpoint(%q) = (%q, %v), want %q", endpoint, got, err, want)
 		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
@@ -368,4 +369,56 @@ func mapKeys(m *sync.Map) []any {
 		return true
 	})
 	return keys
+}
+
+func TestSendUsesCanonicalOriginForVAPIDAudience(t *testing.T) {
+	type received struct{ audience, uri string }
+	results := make(chan received, 1)
+	server := newPushServer(t, func(w http.ResponseWriter, r *http.Request) {
+		audience := ""
+		// Authorization: vapid t=<JWT>, k=<public key>
+		for _, part := range strings.Split(strings.TrimPrefix(r.Header.Get("Authorization"), "vapid "), ",") {
+			token, ok := strings.CutPrefix(strings.TrimSpace(part), "t=")
+			if !ok {
+				continue
+			}
+			segments := strings.Split(token, ".")
+			if len(segments) == 3 {
+				claims, err := base64.RawURLEncoding.DecodeString(segments[1])
+				var decoded struct {
+					Audience string `json:"aud"`
+				}
+				if err == nil && json.Unmarshal(claims, &decoded) == nil {
+					audience = decoded.Audience
+				}
+			}
+		}
+		results <- received{audience: audience, uri: r.URL.RequestURI()}
+		w.WriteHeader(http.StatusCreated)
+	})
+	dns := &mutableResolver{}
+	dns.set("127.0.0.1")
+	client := newTestClient(t, server, dns, loopbackStandsInForPublic)
+	// Endpoints on the default port reach the test server through this hook.
+	client.http.Transport.(*http.Transport).DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		dialer := newGuardedDialer()
+		dialer.allowAnyPort = true
+		dialer.allowAddr = loopbackStandsInForPublic
+		dialer.resolver = dns
+		dialer.testPort = server.port
+		return dialer.DialContext(ctx, network, address)
+	}
+
+	const pathAndQuery = "/push/Secret-Token%2Fx?token=AbC%2B1&v=2"
+	expired, err := client.Send(t.Context(), testSubscription(t, "https://EXAMPLE.COM:443"+pathAndQuery), []byte(`{}`))
+	if err != nil || expired {
+		t.Fatalf("Send = (%v, %v), want (false, nil)", expired, err)
+	}
+	got := <-results
+	if got.audience != "https://example.com" {
+		t.Errorf("VAPID aud = %q, want https://example.com", got.audience)
+	}
+	if got.uri != pathAndQuery {
+		t.Errorf("request URI = %q, want %q", got.uri, pathAndQuery)
+	}
 }

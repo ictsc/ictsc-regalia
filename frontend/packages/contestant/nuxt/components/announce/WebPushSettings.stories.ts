@@ -26,6 +26,10 @@ export const Subscribed: Story = {
   args: { subscribed: true },
 };
 
+export const Unconfirmed: Story = {
+  args: { unconfirmed: true, error: new Error("通信に失敗しました") },
+};
+
 export const Unsupported: Story = {
   args: { supported: false },
 };
