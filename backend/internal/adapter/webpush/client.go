@@ -64,7 +64,7 @@ func newClient(config Config, policy *EndpointPolicy, dialer *guardedDialer) *Cl
 }
 
 func (c *Client) Send(ctx context.Context, subscription core.WebPushSubscription, payload []byte) (bool, error) {
-	host, err := c.policy.endpointHost(subscription.Endpoint)
+	endpoint, host, err := c.policy.canonicalEndpoint(subscription.Endpoint)
 	if err != nil {
 		// The dispatcher leaves such subscriptions out before sending; this
 		// is the last line of defence. The subscription is kept, not
@@ -74,7 +74,7 @@ func (c *Client) Send(ctx context.Context, subscription core.WebPushSubscription
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	response, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{
-		Endpoint: subscription.Endpoint,
+		Endpoint: endpoint,
 		Keys: webpush.Keys{
 			P256dh: subscription.P256DH,
 			Auth:   subscription.Auth,

@@ -82,7 +82,10 @@ type guardedDialer struct {
 	allowAddr func(netip.Addr) bool
 	// allowAnyPort lets in-package tests dial httptest servers.
 	allowAnyPort bool
-	dialer       net.Dialer
+	// testPort, when set by in-package tests, replaces the port dialed so
+	// that endpoints on the default port reach an httptest server.
+	testPort string
+	dialer   net.Dialer
 }
 
 func newGuardedDialer() *guardedDialer {
@@ -120,6 +123,9 @@ func (d *guardedDialer) DialContext(ctx context.Context, network, address string
 	host, portText, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
+	}
+	if d.testPort != "" {
+		portText = d.testPort
 	}
 	port, err := net.LookupPort(network, portText)
 	if err != nil {

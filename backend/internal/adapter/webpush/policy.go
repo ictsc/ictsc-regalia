@@ -68,6 +68,14 @@ func normalizeHost(host string) (string, error) {
 	if host == "" || len(host) > 253 {
 		return "", errors.New("must be a DNS host name")
 	}
+	// Check the original spelling before lowercasing: Unicode case mapping
+	// turns some non-ASCII letters, such as the Kelvin sign, into ASCII.
+	for _, character := range []byte(host) {
+		if !(character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' ||
+			character >= '0' && character <= '9' || character == '-' || character == '.') {
+			return "", errors.New("must be an ASCII host name (use the punycode form)")
+		}
+	}
 	host = strings.ToLower(host)
 	labels := strings.Split(host, ".")
 	for _, label := range labels {
@@ -76,11 +84,6 @@ func normalizeHost(host string) (string, error) {
 		}
 		if label[0] == '-' || label[len(label)-1] == '-' {
 			return "", errors.New("labels must not start or end with a hyphen")
-		}
-		for _, character := range []byte(label) {
-			if !(character >= 'a' && character <= 'z' || character >= '0' && character <= '9' || character == '-') {
-				return "", errors.New("must be an ASCII host name (use the punycode form)")
-			}
 		}
 	}
 	// A name whose last label is numeric is an IPv4 address in some form.
@@ -93,28 +96,36 @@ func normalizeHost(host string) (string, error) {
 
 // CheckEndpoint accepts an HTTPS endpoint on port 443 of an allowed host.
 func (p *EndpointPolicy) CheckEndpoint(endpoint string) error {
-	_, err := p.endpointHost(endpoint)
+	_, _, err := p.canonicalEndpoint(endpoint)
 	return err
 }
 
-// endpointHost returns the normalized host of an allowed endpoint.
-func (p *EndpointPolicy) endpointHost(endpoint string) (string, error) {
+// canonicalEndpoint checks an endpoint and returns it with its origin in
+// canonical form: lowercase host and no default port, as the VAPID audience
+// (RFC 8292) and the connection both use it. The path and query, which carry
+// the subscription token, are kept exactly as received.
+func (p *EndpointPolicy) canonicalEndpoint(endpoint string) (string, string, error) {
 	parsed, err := url.Parse(endpoint)
 	if err != nil || parsed.Scheme != "https" || parsed.Opaque != "" || parsed.User != nil || parsed.Fragment != "" || strings.Contains(endpoint, "#") {
-		return "", fmt.Errorf("%w: endpoint must be an HTTPS URL without user info or fragment", ErrEndpointNotAllowed)
+		return "", "", fmt.Errorf("%w: endpoint must be an HTTPS URL without user info or fragment", ErrEndpointNotAllowed)
 	}
-	hostname := parsed.Hostname()
-	if port := parsed.Port(); port != "443" && (port != "" || strings.HasSuffix(parsed.Host, ":")) && !p.allowAnyPort {
-		return "", fmt.Errorf("%w: port must be 443", ErrEndpointNotAllowed)
+	hostname, port := parsed.Hostname(), parsed.Port()
+	if port != "443" && (port != "" || strings.HasSuffix(parsed.Host, ":")) && !p.allowAnyPort {
+		return "", "", fmt.Errorf("%w: port must be 443", ErrEndpointNotAllowed)
 	}
-	if parsed.Host != hostname && parsed.Host != hostname+":"+parsed.Port() {
-		return "", fmt.Errorf("%w: malformed host", ErrEndpointNotAllowed)
+	if parsed.Host != hostname && parsed.Host != hostname+":"+port {
+		return "", "", fmt.Errorf("%w: malformed host", ErrEndpointNotAllowed)
 	}
 	host, err := normalizeHost(hostname)
 	if err != nil || !p.allowsNormalizedHost(host) {
-		return "", fmt.Errorf("%w: %s", ErrEndpointNotAllowed, safeHost(hostname))
+		return "", "", fmt.Errorf("%w: %s", ErrEndpointNotAllowed, safeHost(hostname))
 	}
-	return host, nil
+	canonical := *parsed
+	canonical.Host = host
+	if port != "" && port != "443" {
+		canonical.Host = host + ":" + port
+	}
+	return canonical.String(), host, nil
 }
 
 // AllowsHost reports whether host is an allowed push service host name.
