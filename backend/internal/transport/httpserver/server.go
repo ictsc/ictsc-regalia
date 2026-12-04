@@ -52,9 +52,16 @@ type Server struct {
 }
 
 func New(svc *service.Service, options Options) (http.Handler, error) {
+	handler, _, err := newHandler(svc, options)
+	return handler, err
+}
+
+// newHandler is New that also returns the Handler, so tests can see its
+// stream counts.
+func newHandler(svc *service.Service, options Options) (http.Handler, *Handler, error) {
 	spec, err := api.GetSwagger()
 	if err != nil {
-		return nil, fmt.Errorf("load embedded OpenAPI: %w", err)
+		return nil, nil, fmt.Errorf("load embedded OpenAPI: %w", err)
 	}
 	spec.Servers = nil
 	server := &Server{service: svc, options: options}
@@ -95,9 +102,9 @@ func New(svc *service.Service, options Options) (http.Handler, error) {
 	})
 	responseValidated, err := validateOpenAPIResponses(spec, router)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return controlStreamWrites(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), nil
+	return serveStream(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), server.handler, nil
 }
 
 // maxRequestBodyBytes bounds every request body before it is read. An answer
