@@ -236,10 +236,10 @@ func (h *Handler) contestantDeploymentStream(ctx context.Context, team int64, pr
 		if err := writeSSE(writer, "snapshot", uuid.NewString(), api.ContestantDeploymentsResponse{Deployments: snapshot}); err != nil {
 			return
 		}
-		h.streamDeploymentEvents(ctx, writer, subscription, func(deployment core.Deployment) (string, any, bool) {
-			if deployment.TeamCode != team || deployment.ProblemCode != problem {
-				return "", nil, false
-			}
+		inScope := func(eventTeam int64, eventProblem string) bool {
+			return eventTeam == team && eventProblem == problem
+		}
+		h.streamDeploymentEvents(ctx, writer, subscription, inScope, func(deployment core.Deployment) (string, any, bool) {
 			mapped, err := h.toContestantDeployment(ctx, deployment)
 			if err != nil {
 				return "", nil, false
@@ -258,24 +258,32 @@ func (h *Handler) adminDeploymentStream(ctx context.Context, filter core.Deploym
 		if err := writeSSE(writer, "snapshot", uuid.NewString(), api.AdminDeploymentsResponse{Deployments: snapshot}); err != nil {
 			return
 		}
-		h.streamDeploymentEvents(ctx, writer, subscription, func(deployment core.Deployment) (string, any, bool) {
-			if filter.TeamCode != nil && deployment.TeamCode != *filter.TeamCode ||
-				filter.ProblemCode != nil && deployment.ProblemCode != *filter.ProblemCode {
-				return "", nil, false
-			}
+		inScope := func(eventTeam int64, eventProblem string) bool {
+			return (filter.TeamCode == nil || eventTeam == *filter.TeamCode) &&
+				(filter.ProblemCode == nil || eventProblem == *filter.ProblemCode)
+		}
+		h.streamDeploymentEvents(ctx, writer, subscription, inScope, func(deployment core.Deployment) (string, any, bool) {
 			return latestDeploymentEventID(deployment), api.AdminDeploymentResponse{Deployment: toAPIAdminDeployment(deployment)}, true
 		})
 	}()
 	return reader
 }
 
-func (h *Handler) streamDeploymentEvents(ctx context.Context, writer io.Writer, subscription service.Subscription, mapEvent func(core.Deployment) (string, any, bool)) {
+// streamDeploymentEvents relays bus events that inScope accepts. Every open
+// stream on an instance receives every event, so inScope runs on the event's
+// own team and problem before the database is read: an event for another
+// team or problem costs no query. The team and problem of a deployment never
+// change, so the payload's values match the row that is read back.
+func (h *Handler) streamDeploymentEvents(ctx context.Context, writer io.Writer, subscription service.Subscription, inScope func(team int64, problem string) bool, mapEvent func(core.Deployment) (string, any, bool)) {
 	h.streamSubscription(ctx, writer, subscription, func(payload []byte) (string, string, any, bool) {
 		var deployment core.Deployment
 		if json.Unmarshal(payload, &deployment) != nil {
 			return "", "", nil, false
 		}
 		team, problem := deployment.TeamCode, deployment.ProblemCode
+		if !inScope(team, problem) {
+			return "", "", nil, false
+		}
 		latest, err := h.service.Store.ListDeployments(ctx, core.DeploymentFilter{TeamCode: &team, ProblemCode: &problem})
 		if err != nil {
 			return "", "", nil, false
