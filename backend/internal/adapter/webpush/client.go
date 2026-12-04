@@ -67,7 +67,7 @@ func (c *Client) Send(ctx context.Context, subscription core.WebPushSubscription
 	endpoint, host, err := c.policy.canonicalEndpoint(subscription.Endpoint)
 	if err != nil {
 		// The dispatcher leaves such subscriptions out before sending; this
-		// is the last line of defence. The subscription is kept, not
+		// is the last line of defense. The subscription is kept, not
 		// expired, so that allowing its host later delivers to it again.
 		return false, fmt.Errorf("send Web Push: %w", err)
 	}
