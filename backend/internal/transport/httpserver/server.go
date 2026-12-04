@@ -31,6 +31,8 @@ type Options struct {
 	// streams then end, because they never finish on their own and
 	// http.Server.Shutdown would otherwise wait for its full timeout.
 	StreamsDone <-chan struct{}
+	// StreamLimits bounds open SSE streams per account and per instance.
+	StreamLimits StreamLimits
 }
 type cookieJarKey struct{}
 
@@ -95,7 +97,7 @@ func New(svc *service.Service, options Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	return unblockStreamsOnShutdown(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), nil
+	return controlStreamWrites(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), nil
 }
 
 // maxRequestBodyBytes bounds every request body before it is read. An answer
@@ -296,7 +298,7 @@ func normalizeErrorCode(code string) string {
 		"resource_not_found": {}, "submission_closed": {}, "team_code_conflict": {}, "team_full": {},
 		"upstream_unavailable": {}, "validation_error": {},
 		"team_role_required": {}, "ambiguous_team_roles": {}, "team_role_mismatch": {},
-		"grading_not_started": {}, "answer_not_latest": {},
+		"grading_not_started": {}, "answer_not_latest": {}, "stream_limit_exceeded": {}, "stream_capacity_exceeded": {},
 	}
 	if _, ok := allowed[code]; ok {
 		return code

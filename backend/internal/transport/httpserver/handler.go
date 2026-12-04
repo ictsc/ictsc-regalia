@@ -8,6 +8,8 @@ import (
 type Handler struct {
 	service *service.Service
 	options Options
+	// streams counts the SSE streams this instance serves now.
+	streams streamCounter
 }
 
 var _ api.StrictServerInterface = (*Handler)(nil)

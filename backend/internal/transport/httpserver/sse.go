@@ -4,12 +4,14 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/ictsc/ictsc-regalia/backend/internal/service"
 )
 
-const sseKeepaliveInterval = 15 * time.Second
+// sseKeepaliveInterval is a variable so tests can shorten it.
+var sseKeepaliveInterval = 15 * time.Second
 
 func subscribe(ctx context.Context, bus service.EventBus) (service.Subscription, error) {
 	if bus == nil {
@@ -57,30 +59,84 @@ func (h *Handler) streamSubscription(ctx context.Context, writer io.Writer, subs
 	}
 }
 
-// unblockStreamsOnShutdown lets SSE responses end promptly at shutdown even
-// when a client stopped reading. Without it, a write stuck on a full TCP
-// buffer would keep both the response and the stream producer from seeing
-// StreamsDone, and Shutdown would wait for its whole grace period. Moving the
-// write deadline to now fails that write, the response returns and closes
-// the pipe, and the producer's next write fails too.
-func unblockStreamsOnShutdown(done <-chan struct{}, next http.Handler) http.Handler {
-	if done == nil {
-		return next
-	}
+// sseWriteTimeout bounds every write of an SSE response, keepalives
+// included. A client that stopped reading fills the TCP buffer and blocks
+// the write; past this timeout the write fails, the response returns and
+// closes the pipe, the stream producer's next write fails too, and the
+// stream gives its slots back. Clients that vanished without a word, whose
+// writes still fit in the buffer, are caught by the TCP user timeout set on
+// accepted connections (see the API's main).
+var sseWriteTimeout = 30 * time.Second
+
+// controlStreamWrites applies sseWriteTimeout to every write and flush of
+// an SSE response, and moves the deadline to now when the server starts
+// shutting down (done closes) so streams end promptly even when a client
+// stopped reading.
+func controlStreamWrites(done <-chan struct{}, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !isSSEPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
+		writer := &deadlineWriter{ResponseWriter: w, controller: http.NewResponseController(w)}
 		finished := make(chan struct{})
-		defer close(finished)
-		go func() {
-			select {
-			case <-done:
-				_ = http.NewResponseController(w).SetWriteDeadline(time.Now())
-			case <-finished:
-			}
+		defer func() {
+			close(finished)
+			// The connection may serve another request after this one.
+			writer.clear()
 		}()
-		next.ServeHTTP(w, r)
+		if done != nil {
+			go func() {
+				select {
+				case <-done:
+					writer.stop()
+				case <-finished:
+				}
+			}()
+		}
+		next.ServeHTTP(writer, r)
 	})
 }
+
+// deadlineWriter moves the write deadline before every write and flush.
+type deadlineWriter struct {
+	http.ResponseWriter
+	controller *http.ResponseController
+	mu         sync.Mutex
+	stopped    bool
+}
+
+func (w *deadlineWriter) arm() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.stopped {
+		_ = w.controller.SetWriteDeadline(time.Now().Add(sseWriteTimeout))
+	}
+}
+
+// stop fails every write from now on.
+func (w *deadlineWriter) stop() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.stopped = true
+	_ = w.controller.SetWriteDeadline(time.Now())
+}
+
+func (w *deadlineWriter) clear() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.stopped = true
+	_ = w.controller.SetWriteDeadline(time.Time{})
+}
+
+func (w *deadlineWriter) Write(p []byte) (int, error) {
+	w.arm()
+	return w.ResponseWriter.Write(p)
+}
+
+func (w *deadlineWriter) Flush() {
+	w.arm()
+	_ = w.controller.Flush()
+}
+
+func (w *deadlineWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }

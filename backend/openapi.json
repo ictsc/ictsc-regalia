@@ -580,7 +580,9 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "422": { "$ref": "#/components/responses/ValidationError" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "429": { "$ref": "#/components/responses/StreamLimitExceeded" },
+          "500": { "$ref": "#/components/responses/InternalServerError" },
+          "503": { "$ref": "#/components/responses/StreamCapacityExceeded" }
         }
       }
     },
@@ -615,7 +617,9 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "422": { "$ref": "#/components/responses/ValidationError" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "429": { "$ref": "#/components/responses/StreamLimitExceeded" },
+          "500": { "$ref": "#/components/responses/InternalServerError" },
+          "503": { "$ref": "#/components/responses/StreamCapacityExceeded" }
         }
       }
     },
@@ -1118,7 +1122,9 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "422": { "$ref": "#/components/responses/ValidationError" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "429": { "$ref": "#/components/responses/StreamLimitExceeded" },
+          "500": { "$ref": "#/components/responses/InternalServerError" },
+          "503": { "$ref": "#/components/responses/StreamCapacityExceeded" }
         }
       }
     },
@@ -1437,7 +1443,9 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "422": { "$ref": "#/components/responses/ValidationError" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "429": { "$ref": "#/components/responses/StreamLimitExceeded" },
+          "500": { "$ref": "#/components/responses/InternalServerError" },
+          "503": { "$ref": "#/components/responses/StreamCapacityExceeded" }
         }
       }
     },
@@ -1857,6 +1865,22 @@
         },
         "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } }
       },
+      "StreamLimitExceeded": {
+        "description": "このアカウントがこのAPIインスタンスで同時に開けるSSEストリーム数（展開と回答の合計。既定: 参加者5・運営10）の上限に達している。開いているストリームは切断しない。ほかのタブを閉じ、Retry-After秒後に再接続する。",
+        "x-error-codes": ["stream_limit_exceeded"],
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+        },
+        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } }
+      },
+      "StreamCapacityExceeded": {
+        "description": "このAPIインスタンスが同時に保持できるSSEストリーム数（既定600）の上限に達している。Retry-After秒後に再接続する。",
+        "x-error-codes": ["stream_capacity_exceeded"],
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+        },
+        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } }
+      },
       "InternalServerError": {
         "description": "内部エラー",
         "x-error-codes": ["internal_error"],
@@ -1935,6 +1959,8 @@
           "team_full",
           "contestant_already_registered",
           "answer_rate_limited",
+          "stream_limit_exceeded",
+          "stream_capacity_exceeded",
           "submission_closed",
           "deployment_not_allowed",
           "grading_not_started",

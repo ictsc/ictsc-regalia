@@ -11,11 +11,13 @@ import (
 )
 
 // stalledWriter blocks every Write like a client that stopped reading, until
-// its write deadline is moved.
+// its write deadline passes.
 type stalledWriter struct {
 	header   http.Header
 	once     sync.Once
 	deadline chan struct{}
+	mu       sync.Mutex
+	timer    *time.Timer
 }
 
 func (w *stalledWriter) Header() http.Header { return w.header }
@@ -24,15 +26,29 @@ func (w *stalledWriter) Write([]byte) (int, error) {
 	<-w.deadline
 	return 0, os.ErrDeadlineExceeded
 }
-func (w *stalledWriter) SetWriteDeadline(time.Time) error {
-	w.once.Do(func() { close(w.deadline) })
+func (w *stalledWriter) SetWriteDeadline(at time.Time) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.timer != nil {
+		w.timer.Stop()
+		w.timer = nil
+	}
+	if at.IsZero() {
+		return nil
+	}
+	expire := func() { w.once.Do(func() { close(w.deadline) }) }
+	if wait := time.Until(at); wait > 0 {
+		w.timer = time.AfterFunc(wait, expire)
+	} else {
+		expire()
+	}
 	return nil
 }
 
 func TestShutdownUnblocksStalledStreamWrites(t *testing.T) {
 	done := make(chan struct{})
 	writeErr := make(chan error, 1)
-	handler := unblockStreamsOnShutdown(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := controlStreamWrites(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, err := w.Write([]byte("event: ready\n\n"))
 		writeErr <- err
 	}))
@@ -62,7 +78,7 @@ func TestShutdownUnblocksStalledStreamWrites(t *testing.T) {
 func TestShutdownLeavesOrdinaryResponsesAlone(t *testing.T) {
 	done := make(chan struct{})
 	close(done)
-	handler := unblockStreamsOnShutdown(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := controlStreamWrites(done, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		time.Sleep(20 * time.Millisecond)
 		_, _ = w.Write([]byte("ok"))
 	}))
@@ -77,6 +93,6 @@ func TestShutdownLeavesOrdinaryResponsesAlone(t *testing.T) {
 		t.Fatal("ordinary response had its write deadline moved")
 	case <-time.After(200 * time.Millisecond):
 	}
-	writer.SetWriteDeadline(time.Time{})
+	writer.SetWriteDeadline(time.Now())
 	<-finished
 }
