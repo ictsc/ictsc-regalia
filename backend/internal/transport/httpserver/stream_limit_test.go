@@ -132,19 +132,21 @@ const (
 )
 
 func TestStreamLimitAdmitsUpToTheLimitThenRefusesWith429(t *testing.T) {
-	fixture := newLimitedFixture(t, StreamLimits{PerContestant: 5, PerAdmin: 10})
+	fixture := newLimitedFixture(t, StreamLimits{PerContestant: 6, PerAdmin: 10})
 	contestant := fixture.seedContestant(t)
 	fixture.seedActiveContent(t)
 	cookie := fixture.createSession(t, session.Data{Kind: session.KindContestant, ContestantName: contestant.Name}, service.ContestantTTL)
 	// Another browser of the same account shares the limit.
 	otherBrowser := fixture.createSession(t, session.Data{Kind: session.KindContestant, ContestantName: contestant.Name}, service.ContestantTTL)
 
-	// Answers and deployments count together: 3 + 2 = 5.
+	// Answers and deployments count together: three problem tabs, each with
+	// an answers and a deployments stream, make 6.
 	first := fixture.mustOpen(t, answersPath, cookie)
 	fixture.mustOpen(t, deploymentsPath, cookie)
 	fixture.mustOpen(t, answersPath, otherBrowser)
 	fixture.mustOpen(t, deploymentsPath, otherBrowser)
 	fixture.mustOpen(t, answersPath, cookie)
+	fixture.mustOpen(t, deploymentsPath, cookie)
 
 	fixture.mustRefuse(t, answersPath, cookie, http.StatusTooManyRequests, "stream_limit_exceeded")
 	fixture.mustRefuse(t, deploymentsPath, otherBrowser, http.StatusTooManyRequests, "stream_limit_exceeded")

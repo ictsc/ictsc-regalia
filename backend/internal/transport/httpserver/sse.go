@@ -92,16 +92,14 @@ func serveStream(done <-chan struct{}, next http.Handler) http.Handler {
 			// The connection may serve another request after this one.
 			writer.clear()
 		}()
-		if done != nil {
-			go func() {
-				select {
-				case <-done:
-					cancel()
-					writer.stop()
-				case <-finished:
-				}
-			}()
-		}
+		go func() {
+			select {
+			case <-done: // a nil done never fires
+				cancel()
+				writer.stop()
+			case <-finished:
+			}
+		}()
 		next.ServeHTTP(writer, r.WithContext(ctx))
 	})
 }
