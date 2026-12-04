@@ -2,11 +2,12 @@ package webpush
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
-	"log"
+	"net"
 	"net/http"
-	"net/url"
+	"syscall"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -63,12 +64,12 @@ func newClient(config Config, policy *EndpointPolicy, dialer *guardedDialer) *Cl
 }
 
 func (c *Client) Send(ctx context.Context, subscription core.WebPushSubscription, payload []byte) (bool, error) {
-	if err := c.policy.CheckEndpoint(subscription.Endpoint); err != nil {
-		// The subscription was stored before the policy applied, or the
-		// allowed hosts changed. It can never be delivered, so report it as
-		// expired to have it removed. Log only the host: the path is secret.
-		log.Printf("drop Web Push subscription of %q to disallowed host %q", subscription.ContestantName, endpointHost(subscription.Endpoint))
-		return true, fmt.Errorf("send Web Push: %w", err)
+	host, err := c.policy.endpointHost(subscription.Endpoint)
+	if err != nil {
+		// The dispatcher leaves such subscriptions out before sending; this
+		// is the last line of defence. The subscription is kept, not
+		// expired, so that allowing its host later delivers to it again.
+		return false, fmt.Errorf("send Web Push: %w", err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
@@ -86,32 +87,53 @@ func (c *Client) Send(ctx context.Context, subscription core.WebPushSubscription
 		TTL:             300,
 	})
 	if err != nil {
-		return false, fmt.Errorf("send Web Push to %s: %w", endpointHost(subscription.Endpoint), redactURLError(err))
+		return false, &SendError{Host: host, Kind: classifySendError(err), err: err}
 	}
 	defer response.Body.Close()
 	if response.StatusCode >= 200 && response.StatusCode < 300 {
 		return false, nil
 	}
 	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusGone {
-		return true, fmt.Errorf("Web Push subscription expired with status %d", response.StatusCode)
+		return true, fmt.Errorf("Web Push subscription at %s expired with status %d", host, response.StatusCode)
 	}
-	return false, fmt.Errorf("Web Push service %s returned status %d", endpointHost(subscription.Endpoint), response.StatusCode)
+	return false, fmt.Errorf("Web Push service %s returned status %d", host, response.StatusCode)
 }
 
-func endpointHost(endpoint string) string {
-	parsed, err := url.Parse(endpoint)
-	if err != nil {
-		return ""
-	}
-	return parsed.Host
+// SendError reports a failed push request by host and kind only. The
+// underlying error can quote the endpoint URL or response headers such as
+// Location, which may carry the subscription's secret token, so its text
+// is never shown; errors.Is and errors.As still see it.
+type SendError struct {
+	Host string
+	Kind string
+	err  error
 }
 
-// redactURLError drops the request URL, which carries the subscription's
-// secret path, from errors returned by the HTTP client.
-func redactURLError(err error) error {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
-		return fmt.Errorf("%s: %w", urlErr.Op, urlErr.Err)
+func (e *SendError) Error() string {
+	return fmt.Sprintf("send Web Push to %s: %s", e.Host, e.Kind)
+}
+
+func (e *SendError) Unwrap() error { return e.err }
+
+func classifySendError(err error) string {
+	var dnsErr *net.DNSError
+	var tlsErr *tls.CertificateVerificationError
+	var recordErr tls.RecordHeaderError
+	var netErr net.Error
+	switch {
+	case errors.Is(err, ErrAddressNotAllowed):
+		return "address not allowed"
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():
+		return "timeout"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.As(err, &dnsErr):
+		return "DNS lookup failed"
+	case errors.As(err, &tlsErr), errors.As(err, &recordErr):
+		return "TLS failed"
+	case errors.Is(err, syscall.ECONNREFUSED), errors.Is(err, syscall.ECONNRESET):
+		return "connection failed"
+	default:
+		return "request failed"
 	}
-	return err
 }

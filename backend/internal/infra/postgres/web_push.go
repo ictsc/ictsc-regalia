@@ -27,17 +27,6 @@ func (s *Store) DeleteWebPushSubscription(ctx context.Context, contestantName, e
 	return dbError(err)
 }
 
-func (s *Store) TrimWebPushSubscriptions(ctx context.Context, contestantName string, keep int) error {
-	_, err := s.pool.Exec(ctx, `
-		DELETE FROM web_push_subscriptions
-		WHERE contestant_name=$1 AND endpoint IN (
-			SELECT endpoint FROM web_push_subscriptions
-			WHERE contestant_name=$1
-			ORDER BY updated_at DESC, endpoint DESC
-			OFFSET $2)`, contestantName, keep)
-	return dbError(err)
-}
-
 func (s *Store) ListWebPushSubscriptions(ctx context.Context) ([]core.WebPushSubscription, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT contestant_name,endpoint,p256dh,auth,created_at,updated_at

@@ -3,7 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
-	"fmt"
+	"net"
 	"net/http"
 	"testing"
 	"time"
@@ -110,54 +110,6 @@ func TestRegisterWebPushRejectsEndpointsOutsideThePushServices(t *testing.T) {
 	}
 }
 
-func TestRegisterWebPushKeepsTheMostRecentSubscriptionsPerContestant(t *testing.T) {
-	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
-	store := memory.NewCompetitionStore()
-	svc := newWebPushTestService(t, store, &now)
-	register := func(contestant string, index int) {
-		t.Helper()
-		endpoint := fmt.Sprintf("https://fcm.googleapis.com/fcm/send/%s-%d", contestant, index)
-		if err := svc.RegisterWebPush(t.Context(), contestant, endpoint, testP256DH, "AAAAAAAAAAAAAAAAAAAAAA"); err != nil {
-			t.Fatal(err)
-		}
-		now = now.Add(time.Second)
-	}
-	register("other", 0)
-	for index := range service.MaxWebPushSubscriptionsPerContestant + 3 {
-		register("contestant", index)
-	}
-	// Updating an existing subscription keeps it and does not count twice.
-	register("contestant", 3)
-	register("contestant", service.MaxWebPushSubscriptionsPerContestant+3)
-
-	subscriptions, err := store.ListWebPushSubscriptions(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	owned := map[string]bool{}
-	others := 0
-	for _, subscription := range subscriptions {
-		if subscription.ContestantName == "contestant" {
-			owned[subscription.Endpoint] = true
-		} else {
-			others++
-		}
-	}
-	if len(owned) != service.MaxWebPushSubscriptionsPerContestant || others != 1 {
-		t.Fatalf("owned = %d, others = %d, want %d and 1", len(owned), others, service.MaxWebPushSubscriptionsPerContestant)
-	}
-	for _, kept := range []int{3, 5, 12, 13} {
-		if !owned[fmt.Sprintf("https://fcm.googleapis.com/fcm/send/contestant-%d", kept)] {
-			t.Errorf("subscription %d was dropped", kept)
-		}
-	}
-	for _, dropped := range []int{0, 1, 2, 4} {
-		if owned[fmt.Sprintf("https://fcm.googleapis.com/fcm/send/contestant-%d", dropped)] {
-			t.Errorf("subscription %d was kept", dropped)
-		}
-	}
-}
-
 func TestDeleteWebPushRemovesSubscriptionsOutsideThePushServices(t *testing.T) {
 	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
 	store := memory.NewCompetitionStore()
@@ -178,4 +130,141 @@ func TestDeleteWebPushRemovesSubscriptionsOutsideThePushServices(t *testing.T) {
 	if len(subscriptions) != 0 {
 		t.Fatalf("subscriptions = %d, want 0", len(subscriptions))
 	}
+}
+
+// scriptedPushSender fails each endpoint's first sends as told and records
+// the deliveries that succeed.
+type scriptedPushSender struct {
+	failures  map[string][]error
+	delivered []string
+}
+
+func (s *scriptedPushSender) Send(_ context.Context, subscription core.WebPushSubscription, _ []byte) (bool, error) {
+	if pending := s.failures[subscription.Endpoint]; len(pending) > 0 {
+		s.failures[subscription.Endpoint] = pending[1:]
+		return false, pending[0]
+	}
+	s.delivered = append(s.delivered, subscription.Endpoint)
+	return false, nil
+}
+
+func setUpAnnouncement(t *testing.T, store *memory.CompetitionStore, now time.Time) {
+	t.Helper()
+	if _, err := store.ActivateContent(t.Context(), core.ContentSnapshot{
+		CommitSHA: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		Manifest: core.Manifest{Announcements: []core.Announcement{
+			{Slug: "notice", Title: "通知", EffectiveFrom: now},
+		}},
+	}, core.NoActiveContentCommit); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func storeSubscription(t *testing.T, store *memory.CompetitionStore, endpoint string, at time.Time) {
+	t.Helper()
+	if err := store.UpsertWebPushSubscription(t.Context(), core.WebPushSubscription{
+		ContestantName: "contestant", Endpoint: endpoint, P256DH: "key", Auth: "auth", CreatedAt: at, UpdatedAt: at,
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDispatchHoldsSubscriptionsOutsideTheAllowlistUntilAllowed(t *testing.T) {
+	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
+	store := memory.NewCompetitionStore()
+	setUpAnnouncement(t, store, now)
+	held := "https://push.example.org/stored-before-the-host-was-allowed"
+	allowed := "https://fcm.googleapis.com/fcm/send/allowed"
+	storeSubscription(t, store, held, now.Add(-time.Minute))
+	storeSubscription(t, store, allowed, now.Add(-time.Minute))
+
+	sender := &scriptedPushSender{}
+	svc := newWebPushTestService(t, store, &now)
+	svc.WebPush = sender
+	for range 2 {
+		if err := svc.DispatchAnnouncementPushes(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(sender.delivered) != 1 || sender.delivered[0] != allowed {
+		t.Fatalf("delivered = %v, want only %s", sender.delivered, allowed)
+	}
+	subscriptions, err := store.ListWebPushSubscriptions(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(subscriptions) != 2 {
+		t.Fatalf("subscriptions = %d, want 2: the held one must be kept", len(subscriptions))
+	}
+
+	// The operators add the host; the kept subscription now gets the
+	// announcement it was held from, and the other one is not sent again.
+	policy, err := webpush.NewEndpointPolicy([]string{"push.example.org"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.WebPushEndpoints = policy
+	if err := svc.DispatchAnnouncementPushes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(sender.delivered) != 2 || sender.delivered[1] != held {
+		t.Fatalf("delivered = %v, want %s delivered after it was allowed", sender.delivered, held)
+	}
+}
+
+func TestDispatchKeepsSubscriptionAfterTransientFailureAndRetries(t *testing.T) {
+	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
+	store := memory.NewCompetitionStore()
+	setUpAnnouncement(t, store, now)
+	endpoint := "https://fcm.googleapis.com/fcm/send/flaky"
+	storeSubscription(t, store, endpoint, now.Add(-time.Minute))
+	dnsFailure := &net.DNSError{Err: "server misbehaving", Name: "fcm.googleapis.com.", IsTemporary: true}
+	sender := &scriptedPushSender{failures: map[string][]error{endpoint: {dnsFailure}}}
+	svc := newWebPushTestService(t, store, &now)
+	svc.WebPush = sender
+
+	if err := svc.DispatchAnnouncementPushes(t.Context()); !errors.Is(err, dnsFailure) {
+		t.Fatalf("first dispatch = %v, want the DNS failure", err)
+	}
+	subscriptions, err := store.ListWebPushSubscriptions(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(subscriptions) != 1 {
+		t.Fatalf("subscriptions = %d, want 1 kept after a transient failure", len(subscriptions))
+	}
+	if err := svc.DispatchAnnouncementPushes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.DispatchAnnouncementPushes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(sender.delivered) != 1 || sender.delivered[0] != endpoint {
+		t.Fatalf("delivered = %v, want one retry delivery", sender.delivered)
+	}
+}
+
+func TestDispatchDeletesSubscriptionsThePushServiceExpired(t *testing.T) {
+	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
+	store := memory.NewCompetitionStore()
+	setUpAnnouncement(t, store, now)
+	storeSubscription(t, store, "https://fcm.googleapis.com/fcm/send/gone", now.Add(-time.Minute))
+	svc := newWebPushTestService(t, store, &now)
+	svc.WebPush = expiringPushSender{}
+	if err := svc.DispatchAnnouncementPushes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	subscriptions, err := store.ListWebPushSubscriptions(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(subscriptions) != 0 {
+		t.Fatalf("subscriptions = %d, want 0 after 410", len(subscriptions))
+	}
+}
+
+type expiringPushSender struct{}
+
+func (expiringPushSender) Send(context.Context, core.WebPushSubscription, []byte) (bool, error) {
+	return true, errors.New("Web Push subscription expired with status 410")
 }

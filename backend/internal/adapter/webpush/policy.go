@@ -3,8 +3,6 @@ package webpush
 import (
 	"errors"
 	"fmt"
-	"net"
-	"net/netip"
 	"net/url"
 	"strings"
 )
@@ -36,71 +34,96 @@ type EndpointPolicy struct {
 	allowAnyPort bool
 }
 
-// NewEndpointPolicy allows DefaultAllowedHosts and the extra patterns.
+// NewEndpointPolicy allows DefaultAllowedHosts and the extra hosts. Extra
+// hosts are matched exactly: they name hosts the operators trust, and a
+// wildcard would also trust everything else delegated under that domain.
 func NewEndpointPolicy(extra []string) (*EndpointPolicy, error) {
 	policy := &EndpointPolicy{exact: make(map[string]struct{})}
-	for _, pattern := range append(append([]string(nil), DefaultAllowedHosts...), extra...) {
-		if err := policy.add(pattern); err != nil {
-			return nil, err
+	for _, pattern := range DefaultAllowedHosts {
+		host, wildcard := strings.CutPrefix(pattern, "*.")
+		if wildcard {
+			policy.suffixes = append(policy.suffixes, "."+host)
+		} else {
+			policy.exact[host] = struct{}{}
 		}
+	}
+	for _, host := range extra {
+		normalized, err := normalizeHost(strings.TrimSpace(host))
+		if err != nil {
+			return nil, fmt.Errorf("Web Push allowed host %q: %w", host, err)
+		}
+		if strings.Count(normalized, ".") < 1 {
+			return nil, fmt.Errorf("Web Push allowed host %q: must be a fully qualified host name", host)
+		}
+		policy.exact[normalized] = struct{}{}
 	}
 	return policy, nil
 }
 
-func (p *EndpointPolicy) add(pattern string) error {
-	normalized := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(pattern)), ".")
-	host, wildcard := strings.CutPrefix(normalized, "*.")
-	if err := validatePatternHost(host, wildcard); err != nil {
-		return fmt.Errorf("Web Push allowed host %q: %w", pattern, err)
+// normalizeHost lowercases an ASCII DNS host name and rejects anything else,
+// including IP addresses, Unicode names, empty labels and a trailing dot.
+// Configuration and endpoints go through the same check so that they
+// compare equal exactly when they name the same host.
+func normalizeHost(host string) (string, error) {
+	if host == "" || len(host) > 253 {
+		return "", errors.New("must be a DNS host name")
 	}
-	if wildcard {
-		p.suffixes = append(p.suffixes, "."+host)
-	} else {
-		p.exact[host] = struct{}{}
-	}
-	return nil
-}
-
-func validatePatternHost(host string, wildcard bool) error {
-	if host == "" || strings.ContainsAny(host, "*:/@[] ") {
-		return errors.New("must be a host name or *.domain without port or path")
-	}
-	if _, err := netip.ParseAddr(host); err == nil {
-		return errors.New("IP addresses are not allowed")
-	}
+	host = strings.ToLower(host)
 	labels := strings.Split(host, ".")
-	if len(labels) < 2 || wildcard && len(labels) < 3 {
-		return errors.New("is too broad")
-	}
 	for _, label := range labels {
-		if label == "" {
-			return errors.New("has an empty label")
+		if label == "" || len(label) > 63 {
+			return "", errors.New("must be a DNS host name without empty labels")
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return "", errors.New("labels must not start or end with a hyphen")
+		}
+		for _, character := range []byte(label) {
+			if !(character >= 'a' && character <= 'z' || character >= '0' && character <= '9' || character == '-') {
+				return "", errors.New("must be an ASCII host name (use the punycode form)")
+			}
 		}
 	}
-	return nil
+	// A name whose last label is numeric is an IPv4 address in some form.
+	last := labels[len(labels)-1]
+	if strings.Trim(last, "0123456789") == "" {
+		return "", errors.New("IP addresses are not allowed")
+	}
+	return host, nil
 }
 
 // CheckEndpoint accepts an HTTPS endpoint on port 443 of an allowed host.
 func (p *EndpointPolicy) CheckEndpoint(endpoint string) error {
+	_, err := p.endpointHost(endpoint)
+	return err
+}
+
+// endpointHost returns the normalized host of an allowed endpoint.
+func (p *EndpointPolicy) endpointHost(endpoint string) (string, error) {
 	parsed, err := url.Parse(endpoint)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-		return fmt.Errorf("%w: endpoint must be an HTTPS URL", ErrEndpointNotAllowed)
+	if err != nil || parsed.Scheme != "https" || parsed.Opaque != "" || parsed.User != nil || parsed.Fragment != "" || strings.Contains(endpoint, "#") {
+		return "", fmt.Errorf("%w: endpoint must be an HTTPS URL without user info or fragment", ErrEndpointNotAllowed)
 	}
-	if port := parsed.Port(); port != "" && port != "443" && !p.allowAnyPort {
-		return fmt.Errorf("%w: port %s", ErrEndpointNotAllowed, port)
+	hostname := parsed.Hostname()
+	if port := parsed.Port(); port != "443" && (port != "" || strings.HasSuffix(parsed.Host, ":")) && !p.allowAnyPort {
+		return "", fmt.Errorf("%w: port must be 443", ErrEndpointNotAllowed)
 	}
-	if !p.AllowsHost(parsed.Hostname()) {
-		return fmt.Errorf("%w: %s", ErrEndpointNotAllowed, parsed.Hostname())
+	if parsed.Host != hostname && parsed.Host != hostname+":"+parsed.Port() {
+		return "", fmt.Errorf("%w: malformed host", ErrEndpointNotAllowed)
 	}
-	return nil
+	host, err := normalizeHost(hostname)
+	if err != nil || !p.allowsNormalizedHost(host) {
+		return "", fmt.Errorf("%w: %s", ErrEndpointNotAllowed, safeHost(hostname))
+	}
+	return host, nil
 }
 
 // AllowsHost reports whether host is an allowed push service host name.
 func (p *EndpointPolicy) AllowsHost(host string) bool {
-	host = strings.TrimSuffix(strings.ToLower(host), ".")
-	if host == "" || net.ParseIP(host) != nil {
-		return false
-	}
+	normalized, err := normalizeHost(host)
+	return err == nil && p.allowsNormalizedHost(normalized)
+}
+
+func (p *EndpointPolicy) allowsNormalizedHost(host string) bool {
 	if _, ok := p.exact[host]; ok {
 		return true
 	}
@@ -110,4 +133,12 @@ func (p *EndpointPolicy) AllowsHost(host string) bool {
 		}
 	}
 	return false
+}
+
+// safeHost quotes a host from an untrusted endpoint for errors and logs.
+func safeHost(host string) string {
+	if len(host) > 255 {
+		host = host[:255]
+	}
+	return fmt.Sprintf("%q", host)
 }

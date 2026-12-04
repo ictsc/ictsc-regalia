@@ -48,6 +48,7 @@ async function enablePush() {
   if (!pushConfig.value?.enabled || !pushConfig.value.vapid_public_key) return;
   pushBusy.value = true;
   pushError.value = undefined;
+  let subscription: PushSubscription | undefined;
   try {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
@@ -57,7 +58,7 @@ async function enablePush() {
     // subscribe() は有効化済みの Service Worker が必要。登録直後は installing のため待つ。
     const registration = await navigator.serviceWorker.ready;
     const existing = await registration.pushManager.getSubscription();
-    const subscription =
+    subscription =
       existing ??
       (await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -69,6 +70,10 @@ async function enablePush() {
     pushSubscribed.value = true;
   } catch (error) {
     pushError.value = error;
+    // サーバーが登録を拒否した購読をブラウザに残すと、再読み込み後に購読中と
+    // 表示されて登録し直せなくなる。解除して次の「有効にする」で作り直す。
+    await subscription?.unsubscribe().catch(() => undefined);
+    pushSubscribed.value = false;
   } finally {
     pushBusy.value = false;
   }

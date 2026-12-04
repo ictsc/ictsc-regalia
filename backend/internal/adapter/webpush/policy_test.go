@@ -17,7 +17,8 @@ func TestEndpointPolicyAllowsMajorPushServices(t *testing.T) {
 		"https://web.push.apple.com/QGz8xYv",
 		"https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB",
 		"https://FCM.GoogleAPIs.com/fcm/send/abc",
-		"https://fcm.googleapis.com.:443/fcm/send/abc",
+		"https://fcm.googleapis.com:443/fcm/send/abc",
+		"https://fcm.googleapis.com/fcm/send/abc?token=x",
 	} {
 		if err := policy.CheckEndpoint(endpoint); err != nil {
 			t.Errorf("CheckEndpoint(%q) = %v, want nil", endpoint, err)
@@ -46,6 +47,17 @@ func TestEndpointPolicyRejectsOtherEndpoints(t *testing.T) {
 		"https://169.254.169.254/latest/meta-data",
 		"https:///no-host",
 		"not a url",
+		"https://fcm.googleapis.com./fcm/send/abc",
+		"https://fcm.googleapis.com:/fcm/send/abc",
+		"https://fcm.googleapis.com:0443/fcm/send/abc",
+		"https://fcm.googleapis.com/fcm/send/abc#fragment",
+		"https://fcm.googleapis.com/fcm/send/abc#",
+		"https://a..push.apple.com/abc",
+		"https://.push.apple.com/abc",
+		"https://-a.push.apple.com/abc",
+		"https://xn--fcm-.push.apple.com/abc",
+		"https://wéb.push.apple.com/abc",
+		"https:fcm.googleapis.com/fcm/send/abc",
 	} {
 		err := policy.CheckEndpoint(endpoint)
 		if !errors.Is(err, ErrEndpointNotAllowed) {
@@ -54,17 +66,20 @@ func TestEndpointPolicyRejectsOtherEndpoints(t *testing.T) {
 	}
 }
 
-func TestEndpointPolicyExtraHosts(t *testing.T) {
-	policy, err := NewEndpointPolicy([]string{"push.example.org", "*.push.example.net"})
+func TestEndpointPolicyExtraHostsMatchExactly(t *testing.T) {
+	policy, err := NewEndpointPolicy([]string{"push.example.org", " Push.Example.NET ", "xn--psh-zoa.example.org"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for endpoint, want := range map[string]bool{
-		"https://push.example.org/a":        true,
-		"https://a.push.example.org/a":      false,
-		"https://eu.push.example.net/a":     true,
-		"https://push.example.net/a":        false,
-		"https://fcm.googleapis.com/send/a": true,
+		"https://push.example.org/a":              true,
+		"https://PUSH.example.org/a":              true,
+		"https://push.example.net/a":              true,
+		"https://xn--psh-zoa.example.org/a":       true,
+		"https://püsh.example.org/a":              false,
+		"https://a.push.example.org/a":            false,
+		"https://push.example.org.attacker.net/a": false,
+		"https://fcm.googleapis.com/send/a":       true,
 	} {
 		if got := policy.CheckEndpoint(endpoint) == nil; got != want {
 			t.Errorf("CheckEndpoint(%q) allowed = %v, want %v", endpoint, got, want)
@@ -72,13 +87,15 @@ func TestEndpointPolicyExtraHosts(t *testing.T) {
 	}
 }
 
-func TestEndpointPolicyRejectsBroadOrMalformedPatterns(t *testing.T) {
-	for _, pattern := range []string{
-		"", "*", "*.com", "com", "10.0.0.1", "::1", "push.example.org:443",
-		"push.example.org/path", "*.*.example.org", "push..example.org", "user@push.example.org",
+func TestEndpointPolicyRejectsMalformedExtraHosts(t *testing.T) {
+	for _, host := range []string{
+		"", "*", "*.com", "*.push.example.net", "com", "localhost", "10.0.0.1", "1.2.3.4.5", "::1", "[::1]",
+		"push.example.org:443", "push.example.org/path", "push..example.org", ".push.example.org",
+		"push.example.org.", "user@push.example.org", "püsh.example.org", "-push.example.org",
+		"push_service.example.org", "https://push.example.org",
 	} {
-		if _, err := NewEndpointPolicy([]string{pattern}); err == nil {
-			t.Errorf("NewEndpointPolicy(%q) succeeded, want error", pattern)
+		if _, err := NewEndpointPolicy([]string{host}); err == nil {
+			t.Errorf("NewEndpointPolicy(%q) succeeded, want error", host)
 		}
 	}
 }
