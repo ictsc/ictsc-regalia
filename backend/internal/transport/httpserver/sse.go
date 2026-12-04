@@ -66,12 +66,12 @@ var sseWriteTimeout = 30 * time.Second
 
 // serveStream runs SSE requests under the rules every stream shares:
 //   - every write and flush has sseWriteTimeout as its deadline;
-//   - the request context is cancelled when the server starts shutting down
+//   - the request context is canceled when the server starts shutting down
 //     (done closes), so subscribing, the snapshot query and the queries made
 //     for each event all stop, and the write deadline moves to now so a
 //     stalled write fails at once;
 //   - the stream's lease (see streamLease) ends only after the response has
-//     made its last write: the pipe is closed, the context cancelled, the
+//     made its last write: the pipe is closed, the context canceled, the
 //     producer has exited, and only then are the slots given back. This
 //     also holds when the handler failed or panicked.
 func serveStream(done <-chan struct{}, next http.Handler) http.Handler {
