@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -53,6 +54,72 @@ func TestIsPublicAddress(t *testing.T) {
 			t.Errorf("IsPublicAddress(%s) = %v, want %v", address, got, want)
 		}
 	}
+}
+
+// TestIsPublicAddressRejectsIANASpecialPurposeIPv6 pins every entry of the
+// IANA IPv6 Special-Purpose Address Registry. The push sender refuses all of
+// them, including the few the registry marks globally reachable (such as
+// AS112 and anycast service addresses), since no push service uses them.
+func TestIsPublicAddressRejectsIANASpecialPurposeIPv6(t *testing.T) {
+	for _, prefix := range []string{
+		"::1/128",           // loopback
+		"::/128",            // unspecified
+		"::ffff:0:0/96",     // IPv4-mapped (checked as the embedded IPv4)
+		"64:ff9b::/96",      // IPv4-IPv6 translation
+		"64:ff9b:1::/48",    // local-use IPv4-IPv6 translation
+		"100::/64",          // discard-only
+		"100:0:0:1::/64",    // dummy IPv6 prefix
+		"2001::/23",         // IETF protocol assignments
+		"2001::/32",         // TEREDO
+		"2001:1::1/128",     // port control protocol anycast
+		"2001:1::2/128",     // TURN anycast
+		"2001:1::3/128",     // DNS-SD service registration protocol anycast
+		"2001:2::/48",       // benchmarking
+		"2001:3::/32",       // AMT
+		"2001:4:112::/48",   // AS112-v6
+		"2001:10::/28",      // deprecated ORCHID
+		"2001:20::/28",      // ORCHIDv2
+		"2001:30::/28",      // drone remote ID
+		"2001:db8::/32",     // documentation
+		"2002::/16",         // 6to4
+		"2620:4f:8000::/48", // direct delegation AS112 service
+		"3fff::/20",         // documentation
+		"5f00::/16",         // segment routing SIDs
+		"fc00::/7",          // unique-local
+		"fe80::/10",         // link-local unicast
+		"ff00::/8",          // multicast
+	} {
+		parsed := netip.MustParsePrefix(prefix)
+		first := parsed.Addr()
+		if parsed.Addr().Is4In6() {
+			first = netip.MustParseAddr("::ffff:10.0.0.1")
+		}
+		last := lastAddr(parsed)
+		if parsed.Addr().Is4In6() {
+			last = netip.MustParseAddr("::ffff:127.255.255.255")
+		}
+		for _, addr := range []netip.Addr{first, first.Next(), last} {
+			if !parsed.Contains(addr) && !parsed.Addr().Is4In6() {
+				continue
+			}
+			if IsPublicAddress(addr) {
+				t.Errorf("IsPublicAddress(%s) in %s = true, want false", addr, prefix)
+			}
+		}
+	}
+	for _, address := range []string{"4000::1", "8000::1", "1fff:ffff::1", "4000::", "e000::1"} {
+		if IsPublicAddress(netip.MustParseAddr(address)) {
+			t.Errorf("IsPublicAddress(%s) outside 2000::/3 = true, want false", address)
+		}
+	}
+}
+
+func lastAddr(prefix netip.Prefix) netip.Addr {
+	bytes := prefix.Masked().Addr().As16()
+	for bit := prefix.Bits(); bit < 128; bit++ {
+		bytes[bit/8] |= 1 << (7 - bit%8)
+	}
+	return netip.AddrFrom16(bytes)
 }
 
 func TestDialerControlChecksTheConnectedAddress(t *testing.T) {
@@ -132,7 +199,10 @@ func TestDialContextSkipsDisallowedAnswers(t *testing.T) {
 type staticResolver map[string][]string
 
 func (r staticResolver) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
-	addresses, ok := r[host]
+	if !strings.HasSuffix(host, ".") {
+		return nil, &net.DNSError{Err: "relative name would use search domains", Name: host}
+	}
+	addresses, ok := r[strings.TrimSuffix(host, ".")]
 	if !ok {
 		return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
 	}

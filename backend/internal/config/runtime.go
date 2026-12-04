@@ -64,7 +64,7 @@ type Runtime struct {
 	WebPushVAPIDPrivateKey string
 	WebPushVAPIDSubject    string
 	// WebPushExtraAllowedHosts adds push service hosts to the built-in
-	// allowlist, as exact host names or *.domain patterns.
+	// allowlist. Each is an ASCII host name matched exactly.
 	WebPushExtraAllowedHosts []string
 }
 

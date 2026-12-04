@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -18,23 +19,25 @@ var ErrAddressNotAllowed = errors.New("Web Push connection to a non-public addre
 // cover but that must never be reached from the push sender.
 var blockedPrefixes = func() []netip.Prefix {
 	prefixes := []string{
-		"0.0.0.0/8",       // "this network"
-		"100.64.0.0/10",   // shared address space (CGNAT)
-		"192.0.0.0/24",    // IETF protocol assignments
-		"192.0.2.0/24",    // TEST-NET-1
-		"198.18.0.0/15",   // benchmarking
-		"198.51.100.0/24", // TEST-NET-2
-		"203.0.113.0/24",  // TEST-NET-3
-		"240.0.0.0/4",     // reserved, including broadcast
-		"::/96",           // IPv4-compatible (deprecated)
-		"64:ff9b::/96",    // NAT64 well-known prefix
-		"64:ff9b:1::/48",  // local-use NAT64
-		"100::/64",        // discard-only
-		"2001::/23",       // IETF protocol assignments, including Teredo
-		"2001:db8::/32",   // documentation
-		"2002::/16",       // 6to4
-		"3fff::/20",       // documentation
-		"5f00::/16",       // segment routing SIDs
+		"0.0.0.0/8",         // "this network"
+		"100.64.0.0/10",     // shared address space (CGNAT)
+		"192.0.0.0/24",      // IETF protocol assignments
+		"192.0.2.0/24",      // TEST-NET-1
+		"198.18.0.0/15",     // benchmarking
+		"198.51.100.0/24",   // TEST-NET-2
+		"203.0.113.0/24",    // TEST-NET-3
+		"240.0.0.0/4",       // reserved, including broadcast
+		"::/96",             // IPv4-compatible (deprecated)
+		"64:ff9b::/96",      // NAT64 well-known prefix
+		"64:ff9b:1::/48",    // local-use NAT64
+		"100::/64",          // discard-only
+		"100:0:0:1::/64",    // dummy IPv6 prefix
+		"2001::/23",         // IETF protocol assignments, including Teredo
+		"2001:db8::/32",     // documentation
+		"2002::/16",         // 6to4
+		"3fff::/20",         // documentation
+		"2620:4f:8000::/48", // direct delegation AS112 service
+		"5f00::/16",         // segment routing SIDs
 	}
 	result := make([]netip.Prefix, 0, len(prefixes))
 	for _, prefix := range prefixes {
@@ -52,6 +55,11 @@ func IsPublicAddress(addr netip.Addr) bool {
 		addr.IsMulticast() || addr.IsUnspecified() {
 		return false
 	}
+	// Native IPv6 must be in the global unicast allocation; netip's
+	// IsGlobalUnicast also accepts unallocated and special-purpose space.
+	if addr.Is6() && !globalUnicastIPv6.Contains(addr) {
+		return false
+	}
 	for _, prefix := range blockedPrefixes {
 		if prefix.Contains(addr) {
 			return false
@@ -59,6 +67,8 @@ func IsPublicAddress(addr netip.Addr) bool {
 	}
 	return true
 }
+
+var globalUnicastIPv6 = netip.MustParsePrefix("2000::/3")
 
 type resolver interface {
 	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
@@ -118,7 +128,7 @@ func (d *guardedDialer) DialContext(ctx context.Context, network, address string
 	var addrs []netip.Addr
 	if literal, err := netip.ParseAddr(host); err == nil {
 		addrs = []netip.Addr{literal}
-	} else if addrs, err = d.resolver.LookupNetIP(ctx, "ip", host); err != nil {
+	} else if addrs, err = d.resolver.LookupNetIP(ctx, "ip", absoluteName(host)); err != nil {
 		return nil, err
 	}
 	var errs []error
@@ -138,7 +148,16 @@ func (d *guardedDialer) DialContext(ctx context.Context, network, address string
 		}
 	}
 	if len(errs) == 0 {
-		return nil, fmt.Errorf("resolve %s: no addresses", host)
+		return nil, &net.DNSError{Err: "no addresses", Name: host, IsNotFound: true}
 	}
 	return nil, errors.Join(errs...)
+}
+
+// absoluteName makes host a fully qualified DNS name so that the resolver's
+// search domains are never appended to it.
+func absoluteName(host string) string {
+	if strings.HasSuffix(host, ".") {
+		return host
+	}
+	return host + "."
 }
