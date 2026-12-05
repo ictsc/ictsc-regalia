@@ -924,3 +924,75 @@ test("下書き保存に失敗した場合は保存済みと表示しない", as
     page.getByRole("button", { name: /このブラウザに保存済み/ }),
   ).toHaveCount(0);
 });
+
+test("Markdownの見出しはh1からh4の順に小さくなり、ページの見出し指定を受けない", async ({
+  page,
+}) => {
+  const headings =
+    "# 見出し1\n\n## 見出し2\n\n### 見出し3\n\n#### 見出し4\n\n本文";
+  await installCompetitionApi(page, { problemBodies: { A04: headings } });
+  await page.route("**/api/v1/contestant/announcements", (route) =>
+    fulfillJson(route, {
+      announcements: [
+        {
+          slug: "start",
+          title: "競技を開始しました",
+          markdown: headings,
+          effective_from: "2026-09-01T12:00:00+09:00",
+        },
+      ],
+    }),
+  );
+  const fontSizes = (scope: string) =>
+    page.evaluate((scope) => {
+      const root = document.querySelector(scope);
+      if (!root) throw new Error(`${scope} is missing`);
+      return ["h1", "h2", "h3", "h4"].map((tag) => {
+        const heading = root.querySelector(tag);
+        if (!heading) throw new Error(`${scope} ${tag} is missing`);
+        return parseFloat(getComputedStyle(heading).fontSize);
+      });
+    }, scope);
+  const expectDescending = (sizes: number[]) => {
+    for (let i = 1; i < sizes.length; i += 1)
+      expect(sizes[i]).toBeLessThan(sizes[i - 1]!);
+  };
+
+  await page.goto("/problems/A04");
+  const problemText = page.locator(".reading-copy .markdown");
+  await expect(problemText.locator("h4")).toHaveText("見出し4");
+  const problemSizes = await fontSizes(".reading-copy .markdown");
+  expectDescending(problemSizes);
+  // The text runs at 16px, so no heading may fall below it.
+  expect(problemSizes[3]).toBeGreaterThanOrEqual(16);
+  // The page's own section heading keeps its style.
+  await expect(page.getByRole("heading", { name: "回答" })).toHaveCSS(
+    "font-size",
+    "18px",
+  );
+
+  await page
+    .getByLabel("回答", { exact: true })
+    .fill("## 原因\n\n### 詳細\n\n設定の不整合");
+  await page.getByRole("button", { name: /^回答を提出(?:\s*↗)?$/ }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "この内容で提出しますか？",
+  });
+  await expect(confirmation.locator(".markdown h3")).toHaveText("詳細");
+  const [previewH2, previewH3] = await confirmation
+    .locator(".markdown")
+    .evaluate((root) =>
+      ["h2", "h3"].map((tag) =>
+        parseFloat(getComputedStyle(root.querySelector(tag)!).fontSize),
+      ),
+    );
+  expect(previewH3).toBeLessThan(previewH2!);
+
+  await page.goto("/announces");
+  const notice = page.locator(".notice-entry .markdown");
+  await expect(notice.locator("h4")).toHaveText("見出し4");
+  expectDescending(await fontSizes(".notice-entry .markdown"));
+  await expect(
+    page.getByRole("heading", { name: "競技を開始しました" }),
+  ).toHaveCSS("font-size", "15px");
+});

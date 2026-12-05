@@ -20,13 +20,14 @@ button:disabled {
 .workspace {
   padding-top: 36px;
 }
-.workspace h1 {
+/* Page headings stop at Markdown content; .markdown styles its own. */
+.workspace h1:where(:not(.markdown *)) {
   margin: 0 0 28px;
   font-size: 30px;
   letter-spacing: -0.04em;
   font-family: var(--sans-id);
 }
-.workspace h2 {
+.workspace h2:where(:not(.markdown *)) {
   margin-top: 32px;
   font-size: 20px;
   font-family: var(--sans-id);
@@ -240,6 +241,34 @@ button:disabled {
   font-family: var(--sans-read);
   line-height: 1.9;
   overflow-wrap: anywhere;
+}
+/* Headings in Markdown scale with the text around them and always step
+   down from h1 to h4; h4 stays at the text size. */
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 1.5em 0 0.5em;
+  font-family: var(--sans-id);
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.markdown h1 {
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.markdown h2 {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+.markdown h3 {
+  font-size: 1.125em;
+  font-weight: 600;
+}
+.markdown h4 {
+  font-size: 1em;
+  font-weight: 600;
 }
 .profile-account {
   max-width: 720px;
