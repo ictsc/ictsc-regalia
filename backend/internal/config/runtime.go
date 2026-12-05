@@ -63,6 +63,9 @@ type Runtime struct {
 	WebPushVAPIDPublicKey  string
 	WebPushVAPIDPrivateKey string
 	WebPushVAPIDSubject    string
+	// WebPushExtraAllowedHosts adds push service hosts to the built-in
+	// allowlist. Each is an ASCII host name matched exactly.
+	WebPushExtraAllowedHosts []string
 }
 
 func LoadRuntime() (Runtime, error) {
@@ -129,6 +132,7 @@ func LoadRuntime() (Runtime, error) {
 		WebPushVAPIDPublicKey:    strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PUBLIC_KEY")),
 		WebPushVAPIDPrivateKey:   strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PRIVATE_KEY")),
 		WebPushVAPIDSubject:      strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_SUBJECT")),
+		WebPushExtraAllowedHosts: csvEnv("ICTSC_WEB_PUSH_EXTRA_ALLOWED_HOSTS"),
 	}
 	if raw := os.Getenv("ICTSC_API_READ_HEADER_TIMEOUT"); raw != "" {
 		cfg.ReadHeaderTimeout, err = positiveDuration("ICTSC_API_READ_HEADER_TIMEOUT", raw)
