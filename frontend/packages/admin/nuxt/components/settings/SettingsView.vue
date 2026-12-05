@@ -24,6 +24,7 @@ defineProps<{
 }>();
 defineEmits<{
   setPhase: [phase: components["schemas"]["ContestPhase"]];
+  resetPhase: [];
   retry: [];
 }>();
 </script>
@@ -42,7 +43,8 @@ defineEmits<{
         v-if="contestPhase?.enabled"
         :contest-phase="contestPhase"
         :busy="busy"
-        @set-phase="$emit('setPhase', $event)" />
+        @set-phase="$emit('setPhase', $event)"
+        @reset="$emit('resetPhase')" />
       <AdminPanel title="ルール">
         <p>
           ルールはコンテンツリポジトリの <code>rule.md</code>

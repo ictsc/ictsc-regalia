@@ -96,6 +96,32 @@ func TestShiftSectionsToPhaseKeepsLayout(t *testing.T) {
 	}
 }
 
+func TestKeepScheduleShiftAppliesTheSameOffsetToTheNextSchedule(t *testing.T) {
+	begin := time.Date(2026, 12, 12, 4, 0, 0, 0, time.UTC)
+	schedule := []Section{{Slug: "pr2", Beginning: begin, Ending: begin.Add(5 * time.Hour)}}
+	now := time.Date(2026, 12, 5, 4, 30, 0, 0, time.UTC)
+	shifted := ShiftSectionsToPhase(schedule, ContestPhaseDuring, now)
+	active := Manifest{Sections: shifted, ScheduleSections: schedule}
+
+	next := KeepScheduleShift(active, Manifest{Sections: schedule})
+	if !next.Sections[0].Beginning.Equal(shifted[0].Beginning) || !next.Sections[0].Ending.Equal(shifted[0].Ending) {
+		t.Fatalf("next sections = %#v, want %#v", next.Sections, shifted)
+	}
+	if len(next.ScheduleSections) != 1 || !next.ScheduleSections[0].Beginning.Equal(begin) {
+		t.Fatalf("schedule.yaml sections were not kept: %#v", next.ScheduleSections)
+	}
+
+	extended := []Section{{Slug: "pr2", Beginning: begin, Ending: begin.Add(6 * time.Hour)}}
+	if next := KeepScheduleShift(active, Manifest{Sections: extended}); next.Sections[0].Ending.Sub(next.Sections[0].Beginning) != 6*time.Hour {
+		t.Fatalf("new schedule.yaml length was not used: %#v", next.Sections)
+	}
+
+	unshifted := KeepScheduleShift(Manifest{Sections: schedule}, Manifest{Sections: extended})
+	if !unshifted.Sections[0].Ending.Equal(extended[0].Ending) || unshifted.ScheduleSections != nil {
+		t.Fatalf("unshifted schedule changed: %#v", unshifted)
+	}
+}
+
 func TestContestantVisibleImagesFollowContentVisibility(t *testing.T) {
 	now := time.Date(2026, 12, 12, 4, 0, 0, 0, time.UTC)
 	snapshot := ContentSnapshot{Manifest: Manifest{
