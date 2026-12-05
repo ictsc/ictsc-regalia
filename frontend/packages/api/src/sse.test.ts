@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  onStreamRefused,
   subscribeAdminAnswerEvents,
   subscribeContestantAnswerEvents,
   subscribeContestantDeploymentEvents,
@@ -15,6 +16,7 @@ class FakeEventSource {
   readonly listeners = new Map<string, EventListener>();
   readonly withCredentials: boolean;
   closed = false;
+  readyState = 0;
   onerror: ((event: Event) => void) | null = null;
   readonly url: string;
   constructor(url: string | URL, init?: EventSourceInit) {
@@ -27,6 +29,17 @@ class FakeEventSource {
   }
   close() {
     this.closed = true;
+    this.readyState = 2;
+  }
+  /** 接続が拒否された(429/503 など)ときのブラウザの振る舞い。 */
+  refuse() {
+    this.readyState = 2;
+    this.onerror?.(new Event("error"));
+  }
+  /** 一時的な切断。EventSource 自身が再接続する。 */
+  drop() {
+    this.readyState = 0;
+    this.onerror?.(new Event("error"));
   }
   emit(type: string, data: unknown) {
     this.listeners.get(type)?.(
@@ -109,5 +122,70 @@ describe("subscribeAnswerEvents", () => {
     FakeEventSource.latest.onerror?.(new Event("error"));
     expect(messages).toEqual([]);
     expect(onError).toHaveBeenCalledOnce();
+  });
+});
+
+describe("refused streams", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("retries a refused stream with growing spacing and reports it until it recovers", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const states: boolean[] = [];
+    const stopListening = onStreamRefused((refused) => states.push(refused));
+    const errors: Event[] = [];
+    const unsubscribe = subscribeContestantAnswerEvents(
+      () => {},
+      (event) => errors.push(event),
+    );
+    const first = FakeEventSource.latest;
+
+    first.refuse();
+    expect(errors).toHaveLength(1);
+    expect(states).toEqual([false, true]);
+    vi.advanceTimersByTime(9_999);
+    expect(FakeEventSource.latest).toBe(first);
+    vi.advanceTimersByTime(1);
+    const second = FakeEventSource.latest;
+    expect(second).not.toBe(first);
+
+    second.refuse();
+    vi.advanceTimersByTime(19_999);
+    expect(FakeEventSource.latest).toBe(second);
+    vi.advanceTimersByTime(1);
+    const third = FakeEventSource.latest;
+    expect(third).not.toBe(second);
+
+    third.emit("ready", {});
+    expect(states).toEqual([false, true, false]);
+
+    // 一時的な切断は EventSource に任せ、作り直さない。
+    third.drop();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeEventSource.latest).toBe(third);
+    expect(states).toEqual([false, true, false]);
+
+    unsubscribe();
+    stopListening();
+    vi.restoreAllMocks();
+  });
+
+  it("stops retrying and clears the notice once unsubscribed", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const states: boolean[] = [];
+    const stopListening = onStreamRefused((refused) => states.push(refused));
+    const unsubscribe = subscribeContestantAnswerEvents(() => {});
+    const first = FakeEventSource.latest;
+    first.refuse();
+    unsubscribe();
+    expect(states).toEqual([false, true, false]);
+    vi.advanceTimersByTime(120_000);
+    expect(FakeEventSource.latest).toBe(first);
+    stopListening();
   });
 });

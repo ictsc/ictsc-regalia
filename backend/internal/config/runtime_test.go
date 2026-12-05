@@ -16,6 +16,7 @@ var runtimeEnvKeys = []string{
 	"ICTSC_SSTATE_BASE_URL", "ICTSC_SSTATE_REQUEST_TOKEN", "ICTSC_SSTATE_CALLBACK_TOKEN",
 	"ICTSC_CALLBACK_BASE_URL", "ICTSC_API_READ_HEADER_TIMEOUT", "ICTSC_API_SHUTDOWN_TIMEOUT",
 	"ICTSC_DISCORD_ROLE_TEAMS", "ICTSC_RSTATE_BASE_URL", "ICTSC_RSTATE_ADMIN_USER", "ICTSC_RSTATE_ADMIN_PASSWORD", "ICTSC_RSTATE_POLL_INTERVAL", "ICTSC_RSTATE_ALLOW_HTTP",
+	"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", "ICTSC_SSE_MAX_STREAMS_PER_ADMIN", "ICTSC_SSE_MAX_STREAMS_PER_INSTANCE",
 }
 
 func clearRuntimeEnv(t *testing.T) {
@@ -190,5 +191,34 @@ func TestLoadRuntimeSecondaryQualifierMode(t *testing.T) {
 	}
 	if !cfg.SecondaryQualifierMode {
 		t.Fatalf("secondary qualifier mode was not enabled: %#v", cfg)
+	}
+}
+
+func TestLoadRuntimeSSEStreamLimits(t *testing.T) {
+	setValidProductionRuntimeEnv(t)
+	cfg, err := LoadRuntime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SSEMaxStreamsPerContestant != 6 || cfg.SSEMaxStreamsPerAdmin != 10 || cfg.SSEMaxStreamsPerInstance != 600 {
+		t.Fatalf("default SSE limits = %d/%d/%d, want 6/10/600", cfg.SSEMaxStreamsPerContestant, cfg.SSEMaxStreamsPerAdmin, cfg.SSEMaxStreamsPerInstance)
+	}
+
+	t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", "3")
+	t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_ADMIN", "0")
+	t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_INSTANCE", "1200")
+	cfg, err = LoadRuntime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SSEMaxStreamsPerContestant != 3 || cfg.SSEMaxStreamsPerAdmin != 0 || cfg.SSEMaxStreamsPerInstance != 1200 {
+		t.Fatalf("configured SSE limits = %d/%d/%d", cfg.SSEMaxStreamsPerContestant, cfg.SSEMaxStreamsPerAdmin, cfg.SSEMaxStreamsPerInstance)
+	}
+
+	for _, value := range []string{"-1", "five"} {
+		t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", value)
+		if _, err := LoadRuntime(); err == nil || !strings.Contains(err.Error(), "ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT") {
+			t.Errorf("%q: error = %v", value, err)
+		}
 	}
 }

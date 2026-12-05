@@ -399,6 +399,7 @@ func (s *Service) Impersonate(ctx context.Context, admin session.Data, contestan
 	}
 	return s.Sessions.Create(ctx, session.Data{
 		Kind: session.KindContestant, ContestantName: contestant.Name, ImpersonatedBy: admin.AdminName,
+		ImpersonatorDiscordID: admin.Discord.ID,
 	}, AdminTTL)
 }
 
