@@ -463,7 +463,12 @@ async function installAdminApi(page: Page): Promise<ApiState> {
     }
     if (path === "/api/v1/admin/dev/contest-phase" && method === "GET") {
       return fulfillJson(route, {
-        contest_phase: { enabled: false, phase: "DURING", sections: [] },
+        contest_phase: {
+          enabled: false,
+          phase: "DURING",
+          sections: [],
+          shifted: false,
+        },
       });
     }
 
