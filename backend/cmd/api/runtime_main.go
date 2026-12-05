@@ -63,17 +63,18 @@ func run() error {
 		roles[role] = struct{}{}
 	}
 	svc := service.New(store, sessions, service.Config{
-		ContestantRedirectURI:  cfg.ContestantRedirectURI,
-		AdminRedirectURI:       cfg.AdminRedirectURI,
-		ContentRepository:      cfg.GitHubRepository,
-		ContentRef:             cfg.GitHubRef,
-		CallbackBaseURL:        cfg.CallbackBaseURL,
-		AdminGuildID:           cfg.DiscordAdminGuildID,
-		ContestantGuildID:      cfg.DiscordContestantGuildID,
-		DiscordRoleTeams:       cfg.DiscordRoleTeams,
-		AdminRoleIDs:           roles,
-		SecondaryQualifierMode: cfg.SecondaryQualifierMode,
-		DevTools:               cfg.DevFakeMode,
+		ContestantRedirectURI:            cfg.ContestantRedirectURI,
+		AdminRedirectURI:                 cfg.AdminRedirectURI,
+		ContentRepository:                cfg.GitHubRepository,
+		ContentRef:                       cfg.GitHubRef,
+		CallbackBaseURL:                  cfg.CallbackBaseURL,
+		AdminGuildID:                     cfg.DiscordAdminGuildID,
+		ContestantGuildID:                cfg.DiscordContestantGuildID,
+		DiscordRoleTeams:                 cfg.DiscordRoleTeams,
+		AdminRoleIDs:                     roles,
+		SecondaryQualifierMode:           cfg.SecondaryQualifierMode,
+		SecondaryQualifierAnswerInterval: cfg.SecondaryQualifierAnswerInterval,
+		DevTools:                         cfg.DevFakeMode,
 	})
 	svc.Discord, svc.Content, svc.Deployments = discordClient, contentClient, deploymentClient
 	svc.Events, svc.AnswerEvents = events.deployments, events.answers
