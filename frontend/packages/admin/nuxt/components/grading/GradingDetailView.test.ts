@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import GradingDetailView from "./GradingDetailView.vue";
 import { defaultPaneLayout } from "~/features/grading-panes";
 import {
@@ -137,6 +137,35 @@ describe("GradingDetailView", () => {
     expect(section.text()).toContain("app.log");
     expect(section.find("pre").text()).toContain("<script>alert(1)</script>");
     expect(section.find("script").exists()).toBe(false);
+  });
+  it("copies the answer Markdown source", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const wrapper = mountView({
+      answer: { ...detailAnswer, competition_mode: "SECONDARY_QUALIFIER" },
+      previous: [],
+    });
+    const button = wrapper.find(".grading-copy-markdown");
+    expect(button.text()).toBe("Markdown をコピー");
+    await button.trigger("click");
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(detailAnswer.body.body);
+    expect(button.text()).toBe("コピーしました");
+  });
+  it("reports when the clipboard is not available", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn(async () => Promise.reject(new Error("x"))) },
+      configurable: true,
+    });
+    const wrapper = mountView();
+    await wrapper.find(".grading-copy-markdown").trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".grading-copy-markdown").text()).toBe(
+      "コピーできませんでした",
+    );
   });
   it("collapses panes through the model", async () => {
     const wrapper = mountView();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import MarkdownContent from "@ictsc/ui/components/MarkdownContent.vue";
 import AttachmentList from "@ictsc/ui/components/AttachmentList.vue";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
@@ -151,6 +151,30 @@ async function mark() {
   if (saved) draftState.value = clearLineDrafts(draftState.value);
 }
 
+const copyState = ref<"idle" | "copied" | "failed">("idle");
+const copyLabel = computed(
+  () =>
+    ({
+      idle: "Markdown をコピー",
+      copied: "コピーしました",
+      failed: "コピーできませんでした",
+    })[copyState.value],
+);
+let copyTimer: ReturnType<typeof setTimeout> | undefined;
+async function copyAnswerMarkdown() {
+  try {
+    await navigator.clipboard.writeText(props.answer.body.body);
+    copyState.value = "copied";
+  } catch {
+    copyState.value = "failed";
+  }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copyState.value = "idle";
+  }, 2000);
+}
+onBeforeUnmount(() => clearTimeout(copyTimer));
+
 const paneLabels = ["提出時点の問題", "回答", "採点"];
 const visiblePaneIndices = computed(() => [0, 1, 2]);
 const paneContainer = ref<HTMLElement | null>(null);
@@ -287,26 +311,36 @@ function startResize(
                   <small class="grading-answer-eyebrow">提出された回答</small>
                   <h3>今回の回答 #{{ answer.reference.answer_number }}</h3>
                 </div>
-                <div
-                  v-if="previous.length"
-                  class="grading-view-switch"
-                  role="group"
-                  aria-label="回答の表示方法"
-                >
+                <div class="grading-answer-actions">
                   <button
                     type="button"
-                    :aria-pressed="isDiffView"
-                    @click="answerView = 'diff'"
+                    class="button-secondary grading-copy-markdown"
+                    aria-live="polite"
+                    @click="copyAnswerMarkdown"
                   >
-                    差分
+                    {{ copyLabel }}
                   </button>
-                  <button
-                    type="button"
-                    :aria-pressed="!isDiffView"
-                    @click="answerView = 'current'"
+                  <div
+                    v-if="previous.length"
+                    class="grading-view-switch"
+                    role="group"
+                    aria-label="回答の表示方法"
                   >
-                    今回の回答のみ
-                  </button>
+                    <button
+                      type="button"
+                      :aria-pressed="isDiffView"
+                      @click="answerView = 'diff'"
+                    >
+                      差分
+                    </button>
+                    <button
+                      type="button"
+                      :aria-pressed="!isDiffView"
+                      @click="answerView = 'current'"
+                    >
+                      今回の回答のみ
+                    </button>
+                  </div>
                 </div>
               </div>
               <div v-if="previous.length" class="grading-compare-controls">
@@ -709,6 +743,16 @@ function startResize(
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 18px;
+}
+.grading-answer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.grading-copy-markdown {
+  min-height: 0;
+  padding: 5px 10px;
 }
 .grading-answer-eyebrow {
   color: var(--muted);
