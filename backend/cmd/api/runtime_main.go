@@ -98,6 +98,10 @@ func run() error {
 		SecureCookies: cfg.SecureCookies, AllowedOrigins: cfg.AllowedOrigins,
 		SStateCallbackToken: cfg.SStateCallbackToken, ReadTimeout: cfg.ReadHeaderTimeout,
 		StreamsDone: streamsDone,
+		StreamLimits: httpserver.StreamLimits{
+			PerContestant: cfg.SSEMaxStreamsPerContestant, PerAdmin: cfg.SSEMaxStreamsPerAdmin,
+			PerInstance: cfg.SSEMaxStreamsPerInstance,
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("build HTTP router: %w", err)

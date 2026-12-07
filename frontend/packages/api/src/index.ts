@@ -8,6 +8,8 @@ export {
 } from "./error";
 export { toCamelCase, toSnakeCase } from "./mapper";
 export {
+  onStreamRefused,
+  STREAM_REFUSED_MESSAGE,
   subscribeAdminAnswerEvents,
   subscribeAdminDeploymentEvents,
   subscribeContestantAnswerEvents,

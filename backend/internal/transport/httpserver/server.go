@@ -31,6 +31,8 @@ type Options struct {
 	// streams then end, because they never finish on their own and
 	// http.Server.Shutdown would otherwise wait for its full timeout.
 	StreamsDone <-chan struct{}
+	// StreamLimits bounds open SSE streams per account and per instance.
+	StreamLimits StreamLimits
 }
 type cookieJarKey struct{}
 
@@ -50,9 +52,16 @@ type Server struct {
 }
 
 func New(svc *service.Service, options Options) (http.Handler, error) {
+	handler, _, err := newHandler(svc, options)
+	return handler, err
+}
+
+// newHandler is New that also returns the Handler, so tests can see its
+// stream counts.
+func newHandler(svc *service.Service, options Options) (http.Handler, *Handler, error) {
 	spec, err := api.GetSwagger()
 	if err != nil {
-		return nil, fmt.Errorf("load embedded OpenAPI: %w", err)
+		return nil, nil, fmt.Errorf("load embedded OpenAPI: %w", err)
 	}
 	spec.Servers = nil
 	server := &Server{service: svc, options: options}
@@ -93,9 +102,9 @@ func New(svc *service.Service, options Options) (http.Handler, error) {
 	})
 	responseValidated, err := validateOpenAPIResponses(spec, router)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return unblockStreamsOnShutdown(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), nil
+	return serveStream(options.StreamsDone, telemetry.HTTPHandler(limitRequestBody(validator(responseValidated)))), server.handler, nil
 }
 
 // maxRequestBodyBytes bounds every request body before it is read. An answer
@@ -296,7 +305,7 @@ func normalizeErrorCode(code string) string {
 		"resource_not_found": {}, "submission_closed": {}, "team_code_conflict": {}, "team_full": {},
 		"upstream_unavailable": {}, "validation_error": {},
 		"team_role_required": {}, "ambiguous_team_roles": {}, "team_role_mismatch": {},
-		"grading_not_started": {}, "answer_not_latest": {},
+		"grading_not_started": {}, "answer_not_latest": {}, "stream_limit_exceeded": {}, "stream_capacity_exceeded": {},
 	}
 	if _, ok := allowed[code]; ok {
 		return code
