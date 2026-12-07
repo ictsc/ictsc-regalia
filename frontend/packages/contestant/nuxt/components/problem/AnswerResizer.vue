@@ -45,9 +45,7 @@ function onPointerDown(event: PointerEvent) {
   const startY = event.clientY;
   const startWidth = currentWidth();
   const startHeight =
-    height.value ??
-    props.field?.offsetHeight ??
-    minAnswerHeight;
+    height.value ?? props.field?.offsetHeight ?? minAnswerHeight;
   const move = (moveEvent: PointerEvent) => {
     // Dragging left widens the panel and dragging down grows the field.
     setWidth(startWidth + startX - moveEvent.clientX);

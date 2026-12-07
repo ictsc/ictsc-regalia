@@ -42,10 +42,7 @@ export function loadAnswerHeight(storage: Storage): number | undefined {
   return Number.isFinite(value) && value >= minAnswerHeight ? value : undefined;
 }
 
-export function saveAnswerHeight(
-  storage: Storage,
-  height: number | undefined,
-) {
+export function saveAnswerHeight(storage: Storage, height: number | undefined) {
   if (height == null) storage.removeItem(answerHeightStorageKey);
   else storage.setItem(answerHeightStorageKey, String(height));
 }
