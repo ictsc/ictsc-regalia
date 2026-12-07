@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"path"
@@ -62,11 +63,14 @@ type Service struct {
 	Events      EventBus
 	// AnswerEvents carries answer changes (submission, grading workflow and
 	// marking) so that open screens can refetch without reloading.
-	AnswerEvents   EventBus
-	WebPush        WebPushSender
-	VAPIDPublicKey string
-	Config         Config
-	Now            Clock
+	AnswerEvents EventBus
+	WebPush      WebPushSender
+	// WebPushEndpoints restricts the endpoints contestants may register. It
+	// is required in production; without it only the URL syntax is checked.
+	WebPushEndpoints WebPushEndpointPolicy
+	VAPIDPublicKey   string
+	Config           Config
+	Now              Clock
 
 	statusMu      sync.RWMutex
 	contentStatus ContentStatus
@@ -76,6 +80,10 @@ type Service struct {
 	// because a gateway without callbacks never resends them.
 	unpublishedMu          sync.Mutex
 	unpublishedDeployments map[string]core.Deployment
+
+	// heldWebPushHosts remembers the disallowed endpoint hosts already logged
+	// so that each dispatch does not log them again.
+	heldWebPushHosts sync.Map
 }
 
 // AnswerInterval returns the minimum interval between a team's answers to one
@@ -98,6 +106,12 @@ func (s *Service) RegisterWebPush(ctx context.Context, contestantName, endpoint,
 	if err := validateWebPushSubscription(endpoint, p256dh, auth); err != nil {
 		return core.WrapError(http.StatusUnprocessableEntity, "validation_error", "Web Push subscription is invalid", err)
 	}
+	if s.WebPushEndpoints != nil {
+		if err := s.WebPushEndpoints.CheckEndpoint(endpoint); err != nil {
+			log.Printf("reject Web Push subscription of %q to host %q: not an allowed push service", contestantName, webPushEndpointHost(endpoint))
+			return core.WrapError(http.StatusUnprocessableEntity, "validation_error", "Web Push endpoint is not a supported push service", err)
+		}
+	}
 	now := s.Now()
 	return s.Store.UpsertWebPushSubscription(ctx, core.WebPushSubscription{
 		ContestantName: contestantName,
@@ -107,6 +121,14 @@ func (s *Service) RegisterWebPush(ctx context.Context, contestantName, endpoint,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	})
+}
+
+func webPushEndpointHost(endpoint string) string {
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return ""
+	}
+	return parsed.Host
 }
 
 func (s *Service) DeleteWebPush(ctx context.Context, contestantName, endpoint string) error {
@@ -128,6 +150,7 @@ func (s *Service) DispatchAnnouncementPushes(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	subscriptions = s.deliverableWebPushSubscriptions(subscriptions)
 	now := s.Now()
 	var dispatchErrors []error
 	for _, announcement := range snapshot.Manifest.Announcements {
@@ -171,6 +194,29 @@ func (s *Service) DispatchAnnouncementPushes(ctx context.Context) error {
 		}
 	}
 	return errors.Join(dispatchErrors...)
+}
+
+// deliverableWebPushSubscriptions leaves out subscriptions whose endpoint
+// the policy does not allow. They are kept rather than deleted: they were
+// stored before the policy applied or before the allowed hosts changed, and
+// they are delivered again once an operator allows their host. Only a push
+// service answering 404 or 410 deletes a subscription.
+func (s *Service) deliverableWebPushSubscriptions(subscriptions []core.WebPushSubscription) []core.WebPushSubscription {
+	if s.WebPushEndpoints == nil {
+		return subscriptions
+	}
+	deliverable := subscriptions[:0:0]
+	for _, subscription := range subscriptions {
+		if err := s.WebPushEndpoints.CheckEndpoint(subscription.Endpoint); err != nil {
+			host := webPushEndpointHost(subscription.Endpoint)
+			if _, logged := s.heldWebPushHosts.LoadOrStore(host, struct{}{}); !logged {
+				log.Printf("hold Web Push subscriptions to host %q: not an allowed push service", host)
+			}
+			continue
+		}
+		deliverable = append(deliverable, subscription)
+	}
+	return deliverable
 }
 
 func validateWebPushSubscription(endpoint, p256dh, auth string) error {

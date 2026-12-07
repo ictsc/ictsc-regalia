@@ -181,6 +181,19 @@ go run ./cmd/vapid-keygen
 
 APIは公開時刻を迎えたお知らせを15秒ごとに確認し、購読後に公開されたものを各ブラウザへ一度だけ配信します。
 
+APIは主要ブラウザのpush serviceにだけ送信します。登録できるendpointは次のホストのport 443に限られ、それ以外は登録時に422で拒否します。許可リストの導入前や設定変更前に保存された許可外の購読は削除せず配信対象から外して保持し、そのホストを許可すると次回から配信します。購読を自動で削除するのは、push serviceが404または410を返したときだけです。
+
+| ホスト | ブラウザ |
+| --- | --- |
+| `fcm.googleapis.com` | Chrome、Chromium系ブラウザ |
+| `*.push.services.mozilla.com` | Firefox |
+| `*.push.apple.com` | Safari (macOS / iOS) |
+| `*.notify.windows.com` | Edge (Windows) |
+
+他のpush serviceを使うブラウザを許可するときは、運営が信頼する配信用ホストの名前を`ICTSC_WEB_PUSH_EXTRA_ALLOWED_HOSTS`へカンマ区切りで追加します。追加ホストは完全一致で照合し、ワイルドカードは使えません。国際化ドメインはpunycode (`xn--`) で書きます。既定の一覧は置き換えず、IPアドレス、ドメインを含まない名前、空のラベルや末尾のドットを含む名前は起動時にエラーになります。登録時に拒否したホストは`reject Web Push subscription`、配信を保留したホストは`hold Web Push subscriptions`としてログに出ます。
+
+送信時は名前解決後と接続直前に宛先IPを検査し、loopback、private、link-local、CGNAT、multicast、IANAの特殊用途範囲、IPv6のグローバルユニキャスト割り当て (`2000::/3`) 外のアドレスへは接続しません。既知のNAT64プレフィックス (`64:ff9b::/96`、`64:ff9b:1::/48`) も拒否しますが、ネットワーク固有のNAT64プレフィックスやクラスタ内で使う公開アドレスはアプリケーションから識別できないため、egress制御 (NetworkPolicy等) で補ってください。HTTP proxyの環境変数は使わず、redirectも辿りません。1回の送信は15秒で打ち切り、エラーにはホスト名とエラーの種別だけを出します。
+
 ## 保護された開発プレビュー
 
 fake mode で Discord client ID/secret を空にし、admin guild/role ID と

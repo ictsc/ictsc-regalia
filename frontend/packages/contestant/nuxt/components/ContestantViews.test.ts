@@ -89,6 +89,28 @@ describe("WebPushSettings", () => {
     expect(loading.text()).toContain("ブラウザの通知で受け取れます");
     expect(button(loading).element.disabled).toBe(true);
   });
+  it("offers to register an unconfirmed subscription again", async () => {
+    const wrapper = mount(WebPushSettings, {
+      props: {
+        ...props,
+        unconfirmed: true,
+        error: new Error("通信に失敗しました"),
+      },
+    });
+    expect(wrapper.text()).toContain("確認できていません");
+    const buttons = wrapper.findAll<HTMLButtonElement>("button");
+    expect(buttons.map((b) => b.text())).toEqual([
+      "通知を再登録する",
+      "通知を停止する",
+    ]);
+    await buttons[0]!.trigger("click");
+    expect(wrapper.emitted("enable")).toHaveLength(1);
+    await buttons[1]!.trigger("click");
+    expect(wrapper.emitted("disable")).toHaveLength(1);
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      "Error: 通信に失敗しました",
+    );
+  });
   it("disables an existing subscription and shows errors", async () => {
     const wrapper = mount(WebPushSettings, {
       props: { ...props, subscribed: true, error: new Error("失敗") },
