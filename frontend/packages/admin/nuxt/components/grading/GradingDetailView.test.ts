@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import GradingDetailView from "./GradingDetailView.vue";
 import { defaultPaneLayout } from "~/features/grading-panes";
@@ -29,7 +29,15 @@ function mountView(props: Record<string, unknown> = {}) {
   });
 }
 
+const originalClipboard = navigator.clipboard;
+
 describe("GradingDetailView", () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: originalClipboard,
+      configurable: true,
+    });
+  });
   it("compares with the latest previous answer by default", () => {
     const wrapper = mountView();
     expect(

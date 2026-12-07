@@ -160,6 +160,13 @@ const copyLabel = computed(
       failed: "コピーできませんでした",
     })[copyState.value],
 );
+const copyStatusLabel = computed(() =>
+  copyState.value === "copied"
+    ? "コピーしました"
+    : copyState.value === "failed"
+      ? "コピーできませんでした"
+      : "",
+);
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
 async function copyAnswerMarkdown() {
   try {
@@ -315,11 +322,14 @@ function startResize(
                   <button
                     type="button"
                     class="button-secondary grading-copy-markdown"
-                    aria-live="polite"
+                    aria-label="Markdown をコピー"
                     @click="copyAnswerMarkdown"
                   >
-                    {{ copyLabel }}
+                    <span aria-hidden="true">{{ copyLabel }}</span>
                   </button>
+                  <span class="visually-hidden" role="status">{{
+                    copyStatusLabel
+                  }}</span>
                   <div
                     v-if="previous.length"
                     class="grading-view-switch"
@@ -753,6 +763,7 @@ function startResize(
 .grading-copy-markdown {
   min-height: 0;
   padding: 5px 10px;
+  font-size: 12px;
 }
 .grading-answer-eyebrow {
   color: var(--muted);
