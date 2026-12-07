@@ -111,7 +111,7 @@ function currentHeight() {
   touch-action: none;
   z-index: 3;
 }
-/* The grip shows only while the pointer is in the hit area or dragging. */
+/* The grip in ink is always visible; it accents while interacting. */
 .answer-resizer::after {
   content: "";
   position: absolute;
@@ -119,8 +119,8 @@ function currentHeight() {
   bottom: 3px;
   width: 12px;
   height: 12px;
-  border-left: 2px solid transparent;
-  border-bottom: 2px solid transparent;
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
 }
 .answer-resizer:hover::after,
 .answer-resizer:focus-visible::after,
