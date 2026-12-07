@@ -1642,7 +1642,7 @@
       "put": {
         "tags": ["Admin Competition"],
         "summary": "開発用に競技状態を切り替える",
-        "description": "開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。無効な環境では404。",
+        "description": "開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。ずらした量はschedule.yamlの日時との差として保存し、新しいcommitのコンテンツ更新後も同じだけずらす。無効な環境では404。",
         "operationId": "replaceAdminDevContestPhase",
         "security": [{ "AdminSession": [] }],
         "requestBody": {
@@ -1658,6 +1658,23 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "delete": {
+        "tags": ["Admin Competition"],
+        "summary": "開発用の競技状態の切り替えを戻す",
+        "description": "開発モードかつ二次予選モードでのみ使える。PUTでずらしたセクションをschedule.yamlの日時に戻す。ずらしていなければ何もしない。無効な環境では404。",
+        "operationId": "resetAdminDevContestPhase",
+        "security": [{ "AdminSession": [] }],
+        "responses": {
+          "200": {
+            "description": "戻した後の競技状態",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevContestPhaseResponse" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }
@@ -2874,10 +2891,14 @@
       "DevContestPhase": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "phase", "sections"],
+        "required": ["enabled", "phase", "sections", "shifted"],
         "properties": {
           "enabled": { "type": "boolean" },
           "phase": { "$ref": "#/components/schemas/ContestPhase" },
+          "shifted": {
+            "type": "boolean",
+            "description": "開発用の切り替えでsectionsをschedule.yamlの日時からずらしているときtrue。ずらした量は新しいcommitのコンテンツ更新後も保たれ、DELETEでschedule.yamlの日時に戻る。"
+          },
           "sections": {
             "type": "array",
             "description": "beginning昇順、同時刻の場合slug辞書順。",

@@ -34,7 +34,17 @@ const setPhase = (phase: keyof typeof phaseLabels) =>
   run(
     `競技状態を${phaseLabels[phase]}に切り替え`,
     () => actions.setDevContestPhase(phase),
-    "有効なコンテンツのセクション時刻を、現在時刻を基準にずらして書き換えます。",
+    "有効なコンテンツのセクション時刻を、現在時刻を基準にずらして書き換えます。ずらした量はコンテンツ更新後も保たれます。",
+  );
+const resetPhase = () =>
+  run(
+    "セクション時刻をschedule.yamlの日時に復元",
+    () => actions.resetDevContestPhase(),
+    {
+      message:
+        "有効なコンテンツのセクション時刻を、schedule.yaml に書かれた日時に戻します。",
+      confirmLabel: "schedule.yaml の日時に戻す",
+    },
   );
 </script>
 <template>
@@ -49,6 +59,7 @@ const setPhase = (phase: keyof typeof phaseLabels) =>
       :contest-phase="data?.contestPhase"
       :secondary-qualifier="data?.secondaryQualifier"
       @set-phase="setPhase"
+      @reset-phase="resetPhase"
       @retry="refresh"
     />
   </main>

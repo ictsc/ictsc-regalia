@@ -460,6 +460,11 @@ func (s *Service) RefreshContent(ctx context.Context, claims ActionsClaims, comm
 		s.setContentFailure(commit, err, activeErr == nil)
 		return core.ContentSnapshot{}, core.WrapError(http.StatusUnprocessableEntity, "content_invalid", "Content snapshot is invalid", err)
 	}
+	if activeErr == nil && s.DevContestPhaseEnabled() {
+		// Keep a contest phase switched in development; schedule.yaml alone
+		// would put the dates back.
+		snapshot.Manifest = core.KeepScheduleShift(active.Manifest, snapshot.Manifest)
+	}
 	snapshot, err = s.Store.ActivateContent(ctx, snapshot, expectedCurrent)
 	if err != nil {
 		s.setContentFailure(commit, err, activeErr == nil)
