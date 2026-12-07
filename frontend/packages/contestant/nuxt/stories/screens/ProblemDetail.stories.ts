@@ -4,7 +4,6 @@ import MarkdownContent from "@ictsc/ui/components/MarkdownContent.vue";
 import CompetitionHeaderView from "~/components/header/CompetitionHeaderView.vue";
 import AnswerForm from "~/components/problem/AnswerForm.vue";
 import AnswerHistory from "~/components/problem/AnswerHistory.vue";
-import AnswerResizer from "~/components/problem/AnswerResizer.vue";
 import DeploymentHistory from "~/components/problem/DeploymentHistory.vue";
 import ProblemHero from "~/components/problem/ProblemHero.vue";
 import ProblemRail from "~/components/problem/ProblemRail.vue";
@@ -39,7 +38,6 @@ const meta = {
     components: {
       AnswerForm,
       AnswerHistory,
-      AnswerResizer,
       CompetitionHeaderView,
       DeploymentHistory,
       MarkdownContent,
@@ -51,6 +49,7 @@ const meta = {
       body: ref(""),
       contentGrid: ref<HTMLElement | null>(null),
       answerWidth: ref<number>(),
+      answerHeight: ref<number>(),
       header: {
         compact: true,
         rankingItems: headerRankingItems(ranking, ownTeamCode),
@@ -92,12 +91,14 @@ const meta = {
         class="content-grid"
         :style="answerWidth ? { '--answer-width': answerWidth + 'px' } : {}"
       >
-        <AnswerResizer v-model:width="answerWidth" :container="contentGrid" />
         <section class="reading-section">
           <div class="reading-copy"><MarkdownContent :source="problemBody" /></div>
         </section>
         <AnswerForm
           v-model:body="body"
+          v-model:width="answerWidth"
+          v-model:height="answerHeight"
+          :container="contentGrid"
           :open="true"
           :sending="false"
           :submitted="false"

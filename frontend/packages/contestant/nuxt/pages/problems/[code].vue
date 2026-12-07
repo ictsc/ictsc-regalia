@@ -13,9 +13,10 @@ import { fetchActivity } from "~/features/activity";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
 import AnswerForm from "~/components/problem/AnswerForm.vue";
-import AnswerResizer from "~/components/problem/AnswerResizer.vue";
 import {
+  loadAnswerHeight,
   loadAnswerWidth,
+  saveAnswerHeight,
   saveAnswerWidth,
 } from "~/features/problem/answer-width";
 import AnswerHistory from "~/components/problem/AnswerHistory.vue";
@@ -81,11 +82,13 @@ useHead({
 });
 const contentGrid = ref<HTMLElement | null>(null);
 const answerWidth = ref<number>();
+const answerHeight = ref<number>();
 onMounted(() => {
   try {
     answerWidth.value = loadAnswerWidth(localStorage);
+    answerHeight.value = loadAnswerHeight(localStorage);
   } catch {
-    /* The default width works without storage. */
+    /* The default sizes work without storage. */
   }
 });
 watch(answerWidth, (width) => {
@@ -93,6 +96,13 @@ watch(answerWidth, (width) => {
     saveAnswerWidth(localStorage, width);
   } catch {
     /* The width just is not remembered. */
+  }
+});
+watch(answerHeight, (height) => {
+  try {
+    saveAnswerHeight(localStorage, height);
+  } catch {
+    /* The height just is not remembered. */
   }
 });
 const body = ref(""),
@@ -305,10 +315,6 @@ const score = computed(
                 answerWidth ? { '--answer-width': `${answerWidth}px` } : {}
               "
             >
-              <AnswerResizer
-                v-model:width="answerWidth"
-                :container="contentGrid"
-              />
               <section class="reading-section">
                 <div class="reading-copy">
                   <MarkdownContent :source="data.problem.body" diagrams />
@@ -317,6 +323,9 @@ const score = computed(
               <AnswerForm
                 v-model:body="body"
                 v-model:attachments="attachments"
+                v-model:width="answerWidth"
+                v-model:height="answerHeight"
+                :container="contentGrid"
                 :open="open"
                 :sending="sending"
                 :submitted="submitted"

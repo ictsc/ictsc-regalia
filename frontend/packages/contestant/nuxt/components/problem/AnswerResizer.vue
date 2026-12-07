@@ -1,22 +1,40 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { clampAnswerWidth } from "~/features/problem/answer-width";
+import {
+  clampAnswerHeight,
+  clampAnswerWidth,
+  minAnswerHeight,
+} from "~/features/problem/answer-width";
 
-/** Answer panel width in pixels; undefined keeps the layout default. */
+/**
+ * One corner handle for the answer panel: dragging it resizes the panel's
+ * width and the answer field's height at once (down-left grows both). It
+ * replaces the old column-edge bar and the textarea's native corner.
+ */
 const width = defineModel<number | undefined>("width");
+const height = defineModel<number | undefined>("height");
 const props = defineProps<{
   /** The content grid, whose width bounds the answer panel. */
   container: HTMLElement | null;
+  /** The answer field, whose current height starts the drag. */
+  field: HTMLElement | null;
 }>();
 
 const step = 24;
 const dragging = ref(false);
 function currentWidth() {
-  const answer = props.container?.querySelector<HTMLElement>(".answer-section");
-  return width.value ?? answer?.offsetWidth ?? 0;
+  return (
+    width.value ??
+    props.container?.querySelector<HTMLElement>(".answer-section")
+      ?.offsetWidth ??
+    0
+  );
 }
 function setWidth(next: number) {
   width.value = clampAnswerWidth(next, props.container?.clientWidth ?? next);
+}
+function setHeight(next: number) {
+  height.value = clampAnswerHeight(next);
 }
 function onPointerDown(event: PointerEvent) {
   if (event.button !== 0) return;
@@ -24,10 +42,17 @@ function onPointerDown(event: PointerEvent) {
   const handle = event.currentTarget as HTMLElement;
   handle.setPointerCapture(event.pointerId);
   const startX = event.clientX;
+  const startY = event.clientY;
   const startWidth = currentWidth();
-  const move = (moveEvent: PointerEvent) =>
-    // Dragging left widens the answer panel.
+  const startHeight =
+    height.value ??
+    props.field?.offsetHeight ??
+    minAnswerHeight;
+  const move = (moveEvent: PointerEvent) => {
+    // Dragging left widens the panel and dragging down grows the field.
     setWidth(startWidth + startX - moveEvent.clientX);
+    setHeight(startHeight + moveEvent.clientY - startY);
+  };
   const stop = () => {
     handle.removeEventListener("pointermove", move);
     handle.removeEventListener("pointerup", stop);
@@ -44,10 +69,16 @@ function onPointerDown(event: PointerEvent) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "ArrowLeft") setWidth(currentWidth() + step);
   else if (event.key === "ArrowRight") setWidth(currentWidth() - step);
-  else if (event.key === "Home" || event.key === "Escape")
+  else if (event.key === "ArrowUp") setHeight(currentHeight() + step);
+  else if (event.key === "ArrowDown") setHeight(currentHeight() - step);
+  else if (event.key === "Home" || event.key === "Escape") {
     width.value = undefined;
-  else return;
+    height.value = undefined;
+  } else return;
   event.preventDefault();
+}
+function currentHeight() {
+  return height.value ?? props.field?.offsetHeight ?? minAnswerHeight;
 }
 </script>
 <template>
@@ -55,55 +86,48 @@ function onKeydown(event: KeyboardEvent) {
     class="answer-resizer"
     :class="{ 'is-dragging': dragging }"
     role="separator"
-    aria-orientation="vertical"
-    aria-label="回答欄の幅（← で広げる、→ で狭める、ダブルクリックで元に戻す）"
+    aria-label="回答欄の大きさ（ドラッグで幅と高さ、矢印キーで微調整、ダブルクリックで元に戻す）"
     :aria-valuenow="width"
     tabindex="0"
-    title="ドラッグで回答欄の幅を変更（ダブルクリックで元に戻す）"
+    title="ドラッグで回答欄の幅と高さを変更（ダブルクリックで元に戻す）"
     @pointerdown="onPointerDown"
     @keydown="onKeydown"
-    @dblclick="width = undefined"
+    @dblclick="
+      width = undefined;
+      height = undefined;
+    "
   />
 </template>
 <style scoped>
-/* A 24px hit area centered on the panel edge; both columns keep padding
-   there, so it never covers text. */
+/* A 22px hit area on the field's bottom-left corner; the answer panel keeps
+   padding there, so it never covers text. */
 .answer-resizer {
-  grid-column: 2;
-  grid-row: 1 / span 4;
-  justify-self: start;
-  position: sticky;
-  z-index: 3;
-  top: 20px;
-  width: 24px;
-  height: calc(100vh - 40px);
-  margin-left: -12px;
-  cursor: col-resize;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nesw-resize;
   touch-action: none;
+  z-index: 3;
 }
-/* The line shows only while the pointer is in the hit area or dragging. */
+/* The grip shows only while the pointer is in the hit area or dragging. */
 .answer-resizer::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 11px;
-  width: 1px;
-  background: transparent;
+  left: 3px;
+  bottom: 3px;
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid transparent;
+  border-bottom: 2px solid transparent;
 }
 .answer-resizer:hover::after,
 .answer-resizer:focus-visible::after,
 .answer-resizer.is-dragging::after {
-  left: 10px;
-  width: 3px;
-  background: var(--accent);
+  border-color: var(--accent);
 }
 .answer-resizer:focus-visible {
   outline: none;
-}
-@media (max-width: 1000px) {
-  .answer-resizer {
-    display: none;
-  }
 }
 </style>

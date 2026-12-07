@@ -7,12 +7,19 @@ import UiIcon from "@ictsc/ui/components/UiIcon.vue";
 import { useTabIndent } from "@ictsc/ui/textarea";
 import AnswerAttachments from "./AnswerAttachments.vue";
 import AnswerConfirmDialog from "./AnswerConfirmDialog.vue";
+import AnswerResizer from "./AnswerResizer.vue";
 
 const body = defineModel<string>("body", { required: true });
 const attachments = defineModel<AttachmentFile[]>("attachments", {
   default: () => [],
 });
+/** Answer panel width in pixels; undefined keeps the layout default. */
+const width = defineModel<number | undefined>("width");
+/** Answer field height in pixels; undefined keeps the layout default. */
+const height = defineModel<number | undefined>("height");
 const props = defineProps<{
+  /** The content grid, whose width bounds the answer panel. */
+  container?: HTMLElement | null;
   /** Answers are being accepted now. */
   open: boolean;
   sending: boolean;
@@ -142,11 +149,18 @@ function confirm() {
           required
           :disabled="!open || sending"
           :aria-describedby="'answer-length'"
+          :style="height ? { height: `${height}px` } : undefined"
           placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
           @keydown="onKeydown"
           @blur="onBlur"
         />
         <TabHint :visible="hintVisible" />
+        <AnswerResizer
+          v-model:width="width"
+          v-model:height="height"
+          :container="props.container ?? null"
+          :field="editor"
+        />
       </div>
       <div
         v-if="preview"
@@ -270,6 +284,9 @@ function confirm() {
 .answer-editor textarea {
   display: block;
   font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+  /* The corner handle resizes both the panel width and this height, so the
+     native corner is replaced by it. */
+  resize: none;
 }
 .answer-preview :deep(.markdown > :first-child) {
   margin-top: 0;
