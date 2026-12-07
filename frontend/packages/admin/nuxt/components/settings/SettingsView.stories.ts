@@ -40,6 +40,7 @@ export const DevContestPhase: Story = {
     contestPhase: {
       enabled: true,
       phase: "DURING",
+      shifted: true,
       sections: [
         {
           slug: "day1-am",

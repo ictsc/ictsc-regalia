@@ -205,6 +205,8 @@ PostgreSQL統合テストは通常Dockerを起動します。Dockerを使用で�
 
 `ICTSC_SECONDARY_QUALIFIER_MODE=true` で、競技終了後に各チーム・問題の最新回答だけを採点し、最終公開まで競技者に採点結果と順位を返しません。順位凍結は使わず、`schedule.yaml` はスケジュール1つ、問題は `submissionable_schedules` なしで書きます。開発モード（`ICTSC_DEV_FAKE_MODE=true`）では、管理画面の競技設定から競技前・競技中・競技後を切り替えられます。
 
+二次予選モードでは最新回答だけが採点されるため、回答の提出間隔は20分ではなく、二重送信を防ぐための短い間隔になります。既定は60秒で、`ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS`（0以上86400以下の整数、秒）で変えられます。`0`で間隔なしです。二次予選モード以外では、この値に関係なく20分です。
+
 ## Web Push
 
 競技者向けのお知らせはWeb Pushで配信できます。VAPID鍵は一度だけ生成し、公開鍵と秘密鍵を同じ組み合わせのまま使います。

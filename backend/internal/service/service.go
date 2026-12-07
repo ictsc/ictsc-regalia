@@ -42,6 +42,12 @@ type Config struct {
 	// SecondaryQualifierMode grades only each team's latest answer after the
 	// contest ends and keeps scores private until the final reveal.
 	SecondaryQualifierMode bool
+	// SecondaryQualifierAnswerInterval is the minimum interval between a
+	// team's answers to one problem in secondary qualifier mode. Only the
+	// latest answer is graded there and scores stay hidden until the final
+	// reveal, so it only needs to stop accidental double submits. Outside
+	// secondary qualifier mode core.AnswerInterval always applies.
+	SecondaryQualifierAnswerInterval time.Duration
 	// DevTools enables development-only operations such as moving the
 	// schedule. It is set only in development fake mode.
 	DevTools bool
@@ -70,6 +76,15 @@ type Service struct {
 	// because a gateway without callbacks never resends them.
 	unpublishedMu          sync.Mutex
 	unpublishedDeployments map[string]core.Deployment
+}
+
+// AnswerInterval returns the minimum interval between a team's answers to one
+// problem for the current competition mode.
+func (s *Service) AnswerInterval() time.Duration {
+	if s.Config.SecondaryQualifierMode {
+		return s.Config.SecondaryQualifierAnswerInterval
+	}
+	return core.AnswerInterval
 }
 
 func (s *Service) WebPushConfig() (bool, string) {
@@ -461,6 +476,11 @@ func (s *Service) RefreshContent(ctx context.Context, claims ActionsClaims, comm
 		s.setContentFailure(commit, err, activeErr == nil)
 		return core.ContentSnapshot{}, core.WrapError(http.StatusUnprocessableEntity, "content_invalid", "Content snapshot is invalid", err)
 	}
+	if activeErr == nil && s.DevContestPhaseEnabled() {
+		// Keep a contest phase switched in development; schedule.yaml alone
+		// would put the dates back.
+		snapshot.Manifest = core.KeepScheduleShift(active.Manifest, snapshot.Manifest)
+	}
 	snapshot, err = s.Store.ActivateContent(ctx, snapshot, expectedCurrent)
 	if err != nil {
 		s.setContentFailure(commit, err, activeErr == nil)
@@ -625,7 +645,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, contestant core.Contestant, 
 		Body: body, SubmittedAt: now, ContentCommit: snapshot.CommitSHA, MaxScore: problem.MaxScore,
 		RedeployRule: problem.Redeploy, DeploymentsBefore: int32(len(deployments)), Attachments: attachments,
 	}
-	stored, retryAfter, err := s.Store.SubmitAnswer(ctx, answer, core.AnswerInterval)
+	stored, retryAfter, err := s.Store.SubmitAnswer(ctx, answer, s.AnswerInterval())
 	if err == nil {
 		s.PublishAnswerChange(ctx, core.AnswerChange{
 			TeamCode: stored.TeamCode, ProblemCode: stored.ProblemCode, AnswerNumber: stored.Number, Kind: core.AnswerSubmitted,

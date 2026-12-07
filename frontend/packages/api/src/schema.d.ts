@@ -1254,11 +1254,15 @@ export interface paths {
         get: operations["getAdminDevContestPhase"];
         /**
          * 開発用に競技状態を切り替える
-         * @description 開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。無効な環境では404。
+         * @description 開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。ずらした量はschedule.yamlの日時との差として保存し、新しいcommitのコンテンツ更新後も同じだけずらす。無効な環境では404。
          */
         put: operations["replaceAdminDevContestPhase"];
         post?: never;
-        delete?: never;
+        /**
+         * 開発用の競技状態の切り替えを戻す
+         * @description 開発モードかつ二次予選モードでのみ使える。PUTでずらしたセクションをschedule.yamlの日時に戻す。ずらしていなければ何もしない。無効な環境では404。
+         */
+        delete: operations["resetAdminDevContestPhase"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1884,6 +1888,8 @@ export interface components {
         DevContestPhase: {
             enabled: boolean;
             phase: components["schemas"]["ContestPhase"];
+            /** @description 開発用の切り替えでsectionsをschedule.yamlの日時からずらしているときtrue。ずらした量は新しいcommitのコンテンツ更新後も保たれ、DELETEでschedule.yamlの日時に戻る。 */
+            shifted: boolean;
             /** @description beginning昇順、同時刻の場合slug辞書順。 */
             sections: components["schemas"]["ContestantScheduleSection"][];
         };
@@ -4271,6 +4277,30 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    resetAdminDevContestPhase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 戻した後の競技状態 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevContestPhaseResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalServerError"];
         };
     };

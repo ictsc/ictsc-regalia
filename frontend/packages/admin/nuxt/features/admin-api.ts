@@ -186,6 +186,8 @@ export function createAdminActions(api: ApiClient) {
       expectData(
         await api.PUT("/api/v1/admin/dev/contest-phase", { body: { phase } }),
       ),
+    resetDevContestPhase: async () =>
+      expectData(await api.DELETE("/api/v1/admin/dev/contest-phase")),
   };
 }
 

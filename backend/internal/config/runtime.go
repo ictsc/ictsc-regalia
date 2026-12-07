@@ -23,6 +23,9 @@ type Runtime struct {
 	// every score from contestants until the final reveal, and redeploys
 	// problems through rstate instead of SState.
 	SecondaryQualifierMode bool
+	// SecondaryQualifierAnswerInterval replaces the 20-minute answer interval
+	// in secondary qualifier mode, where only the latest answer is graded.
+	SecondaryQualifierAnswerInterval time.Duration
 
 	DiscordClientID          string
 	DiscordClientSecret      string
@@ -162,6 +165,13 @@ func LoadRuntime() (Runtime, error) {
 			return Runtime{}, err
 		}
 	}
+	cfg.SecondaryQualifierAnswerInterval = defaultSecondaryQualifierAnswerInterval
+	if raw := strings.TrimSpace(os.Getenv("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS")); raw != "" {
+		cfg.SecondaryQualifierAnswerInterval, err = nonNegativeSeconds("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS", raw)
+		if err != nil {
+			return Runtime{}, err
+		}
+	}
 	if raw := os.Getenv("ICTSC_RSTATE_POLL_INTERVAL"); raw != "" {
 		cfg.RStatePollInterval, err = positiveDuration("ICTSC_RSTATE_POLL_INTERVAL", raw)
 		if err != nil {
@@ -192,6 +202,9 @@ func LoadRuntime() (Runtime, error) {
 func (c Runtime) Validate() error {
 	if strings.TrimSpace(c.Address) == "" {
 		return fmt.Errorf("ICTSC_API_ADDRESS is required")
+	}
+	if c.SecondaryQualifierAnswerInterval < 0 {
+		return fmt.Errorf("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS must not be negative")
 	}
 	if len(c.AllowedOrigins) == 0 {
 		return fmt.Errorf("ICTSC_ALLOWED_ORIGINS must contain at least one origin")
@@ -300,6 +313,23 @@ func nonNegativeIntEnv(name string, fallback int) (int, error) {
 		return 0, fmt.Errorf("%s must be a non-negative integer", name)
 	}
 	return value, nil
+}
+
+// defaultSecondaryQualifierAnswerInterval only guards against accidental
+// double submits: secondary qualifier mode grades just the latest answer and
+// hides scores until the final reveal, so resubmitting gains nothing.
+const defaultSecondaryQualifierAnswerInterval = time.Minute
+
+// maxAnswerIntervalSeconds bounds the configurable answer interval to one
+// day, which is far longer than any contest needs and avoids overflow.
+const maxAnswerIntervalSeconds = 24 * 60 * 60
+
+func nonNegativeSeconds(name, value string) (time.Duration, error) {
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds < 0 || seconds > maxAnswerIntervalSeconds {
+		return 0, fmt.Errorf("%s must be an integer number of seconds between 0 and %d", name, maxAnswerIntervalSeconds)
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 func boolEnv(name string, fallback bool) (bool, error) {

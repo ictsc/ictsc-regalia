@@ -17,6 +17,7 @@ var runtimeEnvKeys = []string{
 	"ICTSC_CALLBACK_BASE_URL", "ICTSC_API_READ_HEADER_TIMEOUT", "ICTSC_API_SHUTDOWN_TIMEOUT",
 	"ICTSC_DISCORD_ROLE_TEAMS", "ICTSC_RSTATE_BASE_URL", "ICTSC_RSTATE_ADMIN_USER", "ICTSC_RSTATE_ADMIN_PASSWORD", "ICTSC_RSTATE_POLL_INTERVAL", "ICTSC_RSTATE_ALLOW_HTTP",
 	"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", "ICTSC_SSE_MAX_STREAMS_PER_ADMIN", "ICTSC_SSE_MAX_STREAMS_PER_INSTANCE",
+	"ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS",
 }
 
 func clearRuntimeEnv(t *testing.T) {
@@ -219,6 +220,35 @@ func TestLoadRuntimeSSEStreamLimits(t *testing.T) {
 		t.Setenv("ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", value)
 		if _, err := LoadRuntime(); err == nil || !strings.Contains(err.Error(), "ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT") {
 			t.Errorf("%q: error = %v", value, err)
+		}
+	}
+}
+
+func TestLoadRuntimeSecondaryQualifierAnswerInterval(t *testing.T) {
+	setValidSecondaryQualifierRuntimeEnv(t)
+	cfg, err := LoadRuntime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SecondaryQualifierAnswerInterval != time.Minute {
+		t.Fatalf("default interval = %v, want 1m", cfg.SecondaryQualifierAnswerInterval)
+	}
+
+	for raw, want := range map[string]time.Duration{"0": 0, "5": 5 * time.Second, " 90 ": 90 * time.Second, "86400": 24 * time.Hour} {
+		t.Setenv("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS", raw)
+		cfg, err := LoadRuntime()
+		if err != nil {
+			t.Fatalf("%q: %v", raw, err)
+		}
+		if cfg.SecondaryQualifierAnswerInterval != want {
+			t.Fatalf("%q: interval = %v, want %v", raw, cfg.SecondaryQualifierAnswerInterval, want)
+		}
+	}
+
+	for _, raw := range []string{"-1", "1m", "1.5", "abc", "86401"} {
+		t.Setenv("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS", raw)
+		if _, err := LoadRuntime(); err == nil || !strings.Contains(err.Error(), "ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS") {
+			t.Fatalf("%q: error = %v", raw, err)
 		}
 	}
 }
