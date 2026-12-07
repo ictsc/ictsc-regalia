@@ -111,7 +111,8 @@ function currentHeight() {
   touch-action: none;
   z-index: 3;
 }
-/* The grip in ink is always visible; it accents while interacting. */
+/* The grip in ink is always visible; interacting grows it before it
+   accents, so the state never relies on color alone. */
 .answer-resizer::after {
   content: "";
   position: absolute;
@@ -121,13 +122,22 @@ function currentHeight() {
   height: 12px;
   border-left: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
+  transition:
+    width 0.12s,
+    height 0.12s,
+    border-width 0.12s;
 }
 .answer-resizer:hover::after,
 .answer-resizer:focus-visible::after,
 .answer-resizer.is-dragging::after {
+  width: 18px;
+  height: 18px;
+  border-left-width: 3px;
+  border-bottom-width: 3px;
   border-color: var(--accent);
 }
 .answer-resizer:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 </style>
