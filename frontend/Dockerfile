@@ -14,7 +14,7 @@ ARG SOURCE_DATE_EPOCH
 RUN pnpm run build && \
     if [ -n "$SOURCE_DATE_EPOCH" ]; then node scripts/fix-prerendered-at.mjs; fi
 
-FROM nginx:1.31.8 AS frontend
+FROM nginx:1.31.10 AS frontend
 ENV API_UPSTREAM=http://api:8080
 ENV NGINX_RESOLVER=127.0.0.11
 ENV ICTSC_DEMO_MODE=false
