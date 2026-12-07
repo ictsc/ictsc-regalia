@@ -40,7 +40,7 @@ func (h *Handler) ListContestantAnswers(ctx context.Context, request api.ListCon
 		}
 	}
 	return api.ListContestantAnswers200JSONResponse{
-		Answers: mapped, SubmitIntervalSeconds: int(core.AnswerInterval / time.Second), LastSubmittedAt: last,
+		Answers: mapped, SubmitIntervalSeconds: int(h.service.AnswerInterval() / time.Second), LastSubmittedAt: last,
 	}, nil
 }
 
