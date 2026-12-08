@@ -2046,7 +2046,7 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   margin: 0;
 }
 body.is-resizing-answer {
-  cursor: col-resize;
+  cursor: nesw-resize;
   user-select: none;
 }
 .answer-section {

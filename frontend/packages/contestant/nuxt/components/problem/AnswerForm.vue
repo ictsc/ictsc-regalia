@@ -7,12 +7,19 @@ import UiIcon from "@ictsc/ui/components/UiIcon.vue";
 import { useTabIndent } from "@ictsc/ui/textarea";
 import AnswerAttachments from "./AnswerAttachments.vue";
 import AnswerConfirmDialog from "./AnswerConfirmDialog.vue";
+import AnswerResizer from "./AnswerResizer.vue";
 
 const body = defineModel<string>("body", { required: true });
 const attachments = defineModel<AttachmentFile[]>("attachments", {
   default: () => [],
 });
+/** Answer panel width in pixels; undefined keeps the layout default. */
+const width = defineModel<number | undefined>("width");
+/** Answer field height in pixels; undefined keeps the layout default. */
+const height = defineModel<number | undefined>("height");
 const props = defineProps<{
+  /** The content grid, whose width bounds the answer panel. */
+  container?: HTMLElement | null;
   /** Answers are being accepted now. */
   open: boolean;
   sending: boolean;
@@ -44,7 +51,11 @@ const canSubmit = computed(
     body.value.trim() !== "" &&
     remaining.value >= 0,
 );
-// The preview keeps the editor's size and scrolls inside it.
+// The preview keeps the editor's size and scrolls inside it. A dragged
+// height wins over the copied one so dragging during preview is visible.
+const previewStyle = computed(() => ({
+  height: height.value ? `${height.value}px` : previewHeight.value,
+}));
 watch(
   preview,
   (showing) => {
@@ -133,35 +144,44 @@ function confirm() {
         </div>
       </div>
       <label class="visually-hidden" for="answer">回答</label>
-      <div v-show="!preview" class="answer-editor">
-        <textarea
-          id="answer"
-          ref="editor"
-          v-model="body"
-          rows="10"
-          required
-          :disabled="!open || sending"
-          :aria-describedby="'answer-length'"
-          placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
-          @keydown="onKeydown"
-          @blur="onBlur"
+      <div class="answer-edit-area">
+        <div v-show="!preview" class="answer-editor">
+          <textarea
+            id="answer"
+            ref="editor"
+            v-model="body"
+            rows="10"
+            required
+            :disabled="!open || sending"
+            :aria-describedby="'answer-length'"
+            :style="height ? { height: `${height}px` } : undefined"
+            placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
+            @keydown="onKeydown"
+            @blur="onBlur"
+          />
+          <TabHint :visible="hintVisible" />
+        </div>
+        <div
+          v-if="preview"
+          class="answer-preview"
+          aria-label="回答のプレビュー"
+          tabindex="0"
+          :style="previewStyle"
+        >
+          <MarkdownContent
+            v-if="body.trim()"
+            :source="body"
+            block-external-images
+            diagrams
+          />
+          <p v-else class="answer-preview-empty">回答が入力されていません</p>
+        </div>
+        <AnswerResizer
+          v-model:width="width"
+          v-model:height="height"
+          :container="props.container ?? null"
+          :field="editor"
         />
-        <TabHint :visible="hintVisible" />
-      </div>
-      <div
-        v-if="preview"
-        class="answer-preview"
-        aria-label="回答のプレビュー"
-        tabindex="0"
-        :style="{ height: previewHeight }"
-      >
-        <MarkdownContent
-          v-if="body.trim()"
-          :source="body"
-          block-external-images
-          diagrams
-        />
-        <p v-else class="answer-preview-empty">回答が入力されていません</p>
       </div>
       <p
         id="answer-length"
@@ -175,8 +195,10 @@ function confirm() {
       <AnswerAttachments
         v-if="allowAttachments"
         v-model="attachments"
+        v-model:width="width"
         :open="open"
         :sending="sending"
+        :container="props.container ?? null"
       />
       <p v-if="submitted" role="status">回答を提出しました</p>
       <p v-if="cooldownSeconds" role="status">
@@ -264,12 +286,20 @@ function confirm() {
   border: 1px solid var(--ink);
   overflow-wrap: anywhere;
 }
+/* Wraps the editor and its preview so the corner handle sits outside the
+   box and stays visible in both modes. */
+.answer-edit-area {
+  position: relative;
+}
 .answer-editor {
   position: relative;
 }
 .answer-editor textarea {
   display: block;
   font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+  /* The corner handle resizes both the panel width and this height, so the
+     native corner is replaced by it. */
+  resize: none;
 }
 .answer-preview :deep(.markdown > :first-child) {
   margin-top: 0;
