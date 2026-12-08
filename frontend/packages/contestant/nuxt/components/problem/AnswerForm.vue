@@ -51,7 +51,11 @@ const canSubmit = computed(
     body.value.trim() !== "" &&
     remaining.value >= 0,
 );
-// The preview keeps the editor's size and scrolls inside it.
+// The preview keeps the editor's size and scrolls inside it. A dragged
+// height wins over the copied one so dragging during preview is visible.
+const previewStyle = computed(() => ({
+  height: height.value ? `${height.value}px` : previewHeight.value,
+}));
 watch(
   preview,
   (showing) => {
@@ -140,42 +144,44 @@ function confirm() {
         </div>
       </div>
       <label class="visually-hidden" for="answer">回答</label>
-      <div v-show="!preview" class="answer-editor">
-        <textarea
-          id="answer"
-          ref="editor"
-          v-model="body"
-          rows="10"
-          required
-          :disabled="!open || sending"
-          :aria-describedby="'answer-length'"
-          :style="height ? { height: `${height}px` } : undefined"
-          placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
-          @keydown="onKeydown"
-          @blur="onBlur"
-        />
-        <TabHint :visible="hintVisible" />
+      <div class="answer-edit-area">
+        <div v-show="!preview" class="answer-editor">
+          <textarea
+            id="answer"
+            ref="editor"
+            v-model="body"
+            rows="10"
+            required
+            :disabled="!open || sending"
+            :aria-describedby="'answer-length'"
+            :style="height ? { height: `${height}px` } : undefined"
+            placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
+            @keydown="onKeydown"
+            @blur="onBlur"
+          />
+          <TabHint :visible="hintVisible" />
+        </div>
+        <div
+          v-if="preview"
+          class="answer-preview"
+          aria-label="回答のプレビュー"
+          tabindex="0"
+          :style="previewStyle"
+        >
+          <MarkdownContent
+            v-if="body.trim()"
+            :source="body"
+            block-external-images
+            diagrams
+          />
+          <p v-else class="answer-preview-empty">回答が入力されていません</p>
+        </div>
         <AnswerResizer
           v-model:width="width"
           v-model:height="height"
           :container="props.container ?? null"
           :field="editor"
         />
-      </div>
-      <div
-        v-if="preview"
-        class="answer-preview"
-        aria-label="回答のプレビュー"
-        tabindex="0"
-        :style="{ height: previewHeight }"
-      >
-        <MarkdownContent
-          v-if="body.trim()"
-          :source="body"
-          block-external-images
-          diagrams
-        />
-        <p v-else class="answer-preview-empty">回答が入力されていません</p>
       </div>
       <p
         id="answer-length"
@@ -277,6 +283,11 @@ function confirm() {
   overflow: auto;
   border: 1px solid var(--ink);
   overflow-wrap: anywhere;
+}
+/* Wraps the editor and its preview so the corner handle sits outside the
+   box and stays visible in both modes. */
+.answer-edit-area {
+  position: relative;
 }
 .answer-editor {
   position: relative;

@@ -45,7 +45,7 @@ function onPointerDown(event: PointerEvent) {
   const startY = event.clientY;
   const startWidth = currentWidth();
   const startHeight =
-    height.value ?? props.field?.offsetHeight ?? minAnswerHeight;
+    (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
   const move = (moveEvent: PointerEvent) => {
     // Dragging left widens the panel and dragging down grows the field.
     setWidth(startWidth + startX - moveEvent.clientX);
@@ -76,7 +76,9 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault();
 }
 function currentHeight() {
-  return height.value ?? props.field?.offsetHeight ?? minAnswerHeight;
+  // While the preview is shown the editor is display:none and reports 0,
+  // so fall back to the editor's default min-height.
+  return (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
 }
 </script>
 <template>
@@ -97,12 +99,12 @@ function currentHeight() {
   />
 </template>
 <style scoped>
-/* A 22px hit area on the field's bottom-left corner; the answer panel keeps
-   padding there, so it never covers text. */
+/* A 22px hit area just below the box's bottom-left corner: it hangs outside
+   the answer field so it never overlaps the text. */
 .answer-resizer {
   position: absolute;
   left: 0;
-  bottom: 0;
+  bottom: -11px;
   width: 22px;
   height: 22px;
   cursor: nesw-resize;
