@@ -195,8 +195,10 @@ function confirm() {
       <AnswerAttachments
         v-if="allowAttachments"
         v-model="attachments"
+        v-model:width="width"
         :open="open"
         :sending="sending"
+        :container="props.container ?? null"
       />
       <p v-if="submitted" role="status">回答を提出しました</p>
       <p v-if="cooldownSeconds" role="status">

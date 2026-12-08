@@ -15,10 +15,14 @@ import LogComposer from "./LogComposer.vue";
  * itself as the drop target as soon as a file is dragged over the page.
  */
 const attachments = defineModel<AttachmentFile[]>({ required: true });
+/** The answer panel width, shared with the answer field's handle. */
+const width = defineModel<number | undefined>("width");
 const props = defineProps<{
   /** Answers are being accepted now. */
   open: boolean;
   sending: boolean;
+  /** The content grid, whose width bounds the answer panel. */
+  container?: HTMLElement | null;
 }>();
 
 const composing = ref(false);
@@ -169,8 +173,10 @@ function removeAttachment(name: string) {
     </ul>
     <LogComposer
       v-if="composing && canAttach"
+      v-model:width="width"
       :suggested-name="suggestedName"
       :taken-names="takenNames"
+      :container="props.container ?? null"
       @attach="addAttachment"
       @cancel="composing = false"
     />

@@ -1,24 +1,34 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import {
-  clampAnswerHeight,
+  answerHeightVh,
+  clampFieldHeight,
   clampAnswerWidth,
   minAnswerHeight,
 } from "~/features/problem/answer-width";
 
 /**
- * One corner handle for the answer panel: dragging it resizes the panel's
- * width and the answer field's height at once (down-left grows both). It
- * replaces the old column-edge bar and the textarea's native corner.
+ * One corner handle for a field: dragging it resizes the panel's width and
+ * the field's height at once (down-left grows both). It replaces the old
+ * column-edge bar and the textarea's native corner.
  */
 const width = defineModel<number | undefined>("width");
 const height = defineModel<number | undefined>("height");
-const props = defineProps<{
-  /** The content grid, whose width bounds the answer panel. */
-  container: HTMLElement | null;
-  /** The answer field, whose current height starts the drag. */
-  field: HTMLElement | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** The content grid, whose width bounds the answer panel. */
+    container: HTMLElement | null;
+    /** The field, whose current height starts the drag. */
+    field: HTMLElement | null;
+    /** Shortest field height; defaults to the answer editor's minimum. */
+    minHeight?: number;
+    /** Highest field height as a viewport fraction; defaults to 70vh. */
+    maxHeightVh?: number;
+    /** The field's name, for the screen reader and the title. */
+    name?: string;
+  }>(),
+  { minHeight: minAnswerHeight, maxHeightVh: answerHeightVh, name: "回答欄" },
+);
 
 const step = 24;
 const dragging = ref(false);
@@ -34,7 +44,12 @@ function setWidth(next: number) {
   width.value = clampAnswerWidth(next, props.container?.clientWidth ?? next);
 }
 function setHeight(next: number) {
-  height.value = clampAnswerHeight(next);
+  height.value = clampFieldHeight(
+    next,
+    undefined,
+    props.minHeight,
+    props.maxHeightVh,
+  );
 }
 function onPointerDown(event: PointerEvent) {
   if (event.button !== 0) return;
@@ -86,10 +101,10 @@ function currentHeight() {
     class="answer-resizer"
     :class="{ 'is-dragging': dragging }"
     role="separator"
-    aria-label="回答欄の大きさ（ドラッグで幅と高さ、矢印キーで微調整、ダブルクリックで元に戻す）"
+    :aria-label="`${props.name}の大きさ（ドラッグで幅と高さ、矢印キーで微調整、ダブルクリックで元に戻す）`"
     :aria-valuenow="width"
     tabindex="0"
-    title="ドラッグで回答欄の幅と高さを変更（ダブルクリックで元に戻す）"
+    :title="`ドラッグで${props.name}の幅と高さを変更（ダブルクリックで元に戻す）`"
     @pointerdown="onPointerDown"
     @keydown="onKeydown"
     @dblclick="
@@ -99,12 +114,12 @@ function currentHeight() {
   />
 </template>
 <style scoped>
-/* A 22px hit area just below the box's bottom-left corner: it hangs outside
-   the answer field so it never overlaps the text. */
+/* A 22px hit area on the field's bottom-left corner; the answer panel keeps
+   padding there, so it never covers text. */
 .answer-resizer {
   position: absolute;
   left: 0;
-  bottom: -11px;
+  bottom: 0;
   width: 22px;
   height: 22px;
   cursor: nesw-resize;
