@@ -99,25 +99,25 @@ function currentHeight() {
   />
 </template>
 <style scoped>
-/* A 22px hit area attached just below the box's bottom-left corner, fully
-   outside the answer field so it never overlaps the text. */
+/* A 22px hit area just below the box's bottom-left corner: it hangs outside
+   the answer field so it never overlaps the text. */
 .answer-resizer {
   position: absolute;
   left: 0;
-  bottom: -22px;
+  bottom: -11px;
   width: 22px;
   height: 22px;
   cursor: nesw-resize;
   touch-action: none;
   z-index: 3;
 }
-/* The grip in ink is always visible; it grows downward from the box's
-   corner before it accents, so the state never relies on color alone. */
+/* The grip in ink is always visible; interacting grows it before it
+   accents, so the state never relies on color alone. */
 .answer-resizer::after {
   content: "";
   position: absolute;
-  top: 0;
   left: 3px;
+  bottom: 3px;
   width: 12px;
   height: 12px;
   border-left: 2px solid var(--ink);
