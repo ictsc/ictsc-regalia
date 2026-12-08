@@ -21,7 +21,7 @@ onUnmounted(() => stopWatchingStreams?.());
     <CompetitionHeader v-if="viewer?.state === 'CONTESTANT'" />
     <header v-else class="admin-header">
       <NuxtLink class="brand" to="/" aria-label="ICTSC 2026 REGALIA ホーム">
-        <AsciiLogo />
+        <BrandLogo />
       </NuxtLink>
       <ThemeToggle />
     </header>
