@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.27.4-bookworm AS base
+FROM golang:1.27.5-bookworm AS base
 
 ENV GOTOOLCHAIN=auto
 WORKDIR /workspace
