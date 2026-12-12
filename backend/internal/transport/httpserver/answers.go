@@ -101,17 +101,24 @@ func (h *Handler) ListAdminAnswers(ctx context.Context, request api.ListAdminAns
 	if err != nil {
 		return nil, err
 	}
-	// Every answer in the list repeats a few teams, authors and content
-	// commits, so each is read once for the whole list.
-	ctx = withAdminAnswerMemo(ctx)
-	mapped := make([]api.AdminAnswer, 0, len(answers))
+	visible := make([]core.Answer, 0, len(answers))
+	visibleScores := make([]*core.Score, 0, len(answers))
 	for _, answer := range answers {
 		score := h.scoreFor(scores, answer, false)
 		if score != nil && !includeMarked {
 			continue
 		}
+		visible = append(visible, answer)
+		visibleScores = append(visibleScores, score)
+	}
+	details, err := h.service.Store.LoadAdminAnswerDetails(ctx, visible)
+	if err != nil {
+		return nil, err
+	}
+	mapped := make([]api.AdminAnswer, 0, len(visible))
+	for i, answer := range visible {
 		latest, blocked := h.service.Grading(answer, latestNumbers, gradingStartsAt)
-		mappedAnswer, err := h.toAdminAnswer(ctx, answer, score, latest, blocked)
+		mappedAnswer, err := h.toAdminAnswer(answer, details[i], visibleScores[i], latest, blocked)
 		if err != nil {
 			return nil, err
 		}
@@ -154,29 +161,15 @@ func (h *Handler) toAdminAnswerGraded(ctx context.Context, answer core.Answer, s
 	if err != nil {
 		return api.AdminAnswer{}, err
 	}
-	return h.toAdminAnswer(ctx, answer, score, latest, blocked)
+	details, err := h.service.Store.LoadAdminAnswerDetails(ctx, []core.Answer{answer})
+	if err != nil {
+		return api.AdminAnswer{}, err
+	}
+	return h.toAdminAnswer(answer, details[0], score, latest, blocked)
 }
 
-func (h *Handler) toAdminAnswer(ctx context.Context, answer core.Answer, score *core.Score, latest bool, blocked string) (api.AdminAnswer, error) {
-	memo := adminAnswerMemoFrom(ctx)
-	team, err := memoized(memo.teams, answer.TeamCode, func() (core.Team, error) {
-		return h.service.Store.GetTeam(ctx, answer.TeamCode)
-	})
-	if err != nil {
-		return api.AdminAnswer{}, err
-	}
-	author, err := memoized(memo.contestants, answer.AuthorName, func() (core.Contestant, error) {
-		return h.service.Store.GetContestant(ctx, answer.AuthorName)
-	})
-	if err != nil {
-		return api.AdminAnswer{}, err
-	}
-	snapshot, err := memoized(memo.contents, answer.ContentCommit, func() (core.ContentSnapshot, error) {
-		return h.service.Store.GetContent(ctx, answer.ContentCommit)
-	})
-	if err != nil {
-		return api.AdminAnswer{}, err
-	}
+func (h *Handler) toAdminAnswer(answer core.Answer, details core.AdminAnswerDetails, score *core.Score, latest bool, blocked string) (api.AdminAnswer, error) {
+	team, author, snapshot, workflow := details.Team, details.Author, details.Snapshot, details.Workflow
 	problem, ok := snapshot.Problem(answer.ProblemCode)
 	if !ok {
 		return api.AdminAnswer{}, core.NewError(http.StatusInternalServerError, "internal_error", "Answer references missing problem snapshot")
@@ -184,10 +177,6 @@ func (h *Handler) toAdminAnswer(ctx context.Context, answer core.Answer, score *
 	var markingScore *api.MarkingScore
 	if score != nil {
 		markingScore = &api.MarkingScore{Marked: score.MarkedScore, Penalty: score.Penalty, Total: score.EffectiveScore, Max: score.MaxScore}
-	}
-	workflow, err := h.service.Store.GetAnswerWorkflow(ctx, answer.TeamCode, answer.ProblemCode, answer.Number)
-	if err != nil {
-		return api.AdminAnswer{}, err
 	}
 	var blockedReason *api.MarkingBlockedReason
 	if blocked != "" {
