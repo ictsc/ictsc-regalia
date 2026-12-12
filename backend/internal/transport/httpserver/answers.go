@@ -101,6 +101,9 @@ func (h *Handler) ListAdminAnswers(ctx context.Context, request api.ListAdminAns
 	if err != nil {
 		return nil, err
 	}
+	// Every answer in the list repeats a few teams, authors and content
+	// commits, so each is read once for the whole list.
+	ctx = withAdminAnswerMemo(ctx)
 	mapped := make([]api.AdminAnswer, 0, len(answers))
 	for _, answer := range answers {
 		score := h.scoreFor(scores, answer, false)
@@ -155,15 +158,22 @@ func (h *Handler) toAdminAnswerGraded(ctx context.Context, answer core.Answer, s
 }
 
 func (h *Handler) toAdminAnswer(ctx context.Context, answer core.Answer, score *core.Score, latest bool, blocked string) (api.AdminAnswer, error) {
-	team, err := h.service.Store.GetTeam(ctx, answer.TeamCode)
+	memo := adminAnswerMemoFrom(ctx)
+	team, err := memoized(memo.teams, answer.TeamCode, func() (core.Team, error) {
+		return h.service.Store.GetTeam(ctx, answer.TeamCode)
+	})
 	if err != nil {
 		return api.AdminAnswer{}, err
 	}
-	author, err := h.service.Store.GetContestant(ctx, answer.AuthorName)
+	author, err := memoized(memo.contestants, answer.AuthorName, func() (core.Contestant, error) {
+		return h.service.Store.GetContestant(ctx, answer.AuthorName)
+	})
 	if err != nil {
 		return api.AdminAnswer{}, err
 	}
-	snapshot, err := h.service.Store.GetContent(ctx, answer.ContentCommit)
+	snapshot, err := memoized(memo.contents, answer.ContentCommit, func() (core.ContentSnapshot, error) {
+		return h.service.Store.GetContent(ctx, answer.ContentCommit)
+	})
 	if err != nil {
 		return api.AdminAnswer{}, err
 	}
