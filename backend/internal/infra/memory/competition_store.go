@@ -695,3 +695,24 @@ func (s *CompetitionStore) RegisterContestant(_ context.Context, contestant core
 	s.contestants[contestant.Name] = contestant
 	return contestant, nil
 }
+
+func (s *CompetitionStore) LoadAdminAnswerDetails(ctx context.Context, answers []core.Answer) ([]core.AdminAnswerDetails, error) {
+	details := make([]core.AdminAnswerDetails, len(answers))
+	for i, a := range answers {
+		var err error
+		d := &details[i]
+		if d.Team, err = s.GetTeam(ctx, a.TeamCode); err != nil {
+			return nil, err
+		}
+		if d.Author, err = s.GetContestant(ctx, a.AuthorName); err != nil {
+			return nil, err
+		}
+		if d.Snapshot, err = s.GetContent(ctx, a.ContentCommit); err != nil {
+			return nil, err
+		}
+		if d.Workflow, err = s.GetAnswerWorkflow(ctx, a.TeamCode, a.ProblemCode, a.Number); err != nil {
+			return nil, err
+		}
+	}
+	return details, nil
+}
