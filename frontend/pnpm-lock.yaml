@@ -56,7 +56,7 @@ importers:
         version: 10.6.0(storybook@10.6.2(@types/react@19.2.18)(prettier@3.9.6)(react@19.2.8))(typescript@6.0.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
-        version: 6.1.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
+        version: 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vue/test-utils':
         specifier: ^2.4.6
         version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))
@@ -170,7 +170,7 @@ importers:
         version: 10.6.0(storybook@10.6.2(@types/react@19.2.18)(prettier@3.9.6)(react@19.2.8))(typescript@6.0.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
-        version: 6.1.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
+        version: 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vue/test-utils':
         specifier: ^2.4.6
         version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))
@@ -243,7 +243,7 @@ importers:
         version: 10.6.0(storybook@10.6.2(@types/react@19.2.18)(prettier@3.9.6)(react@19.2.8))(typescript@6.0.3)(vite@8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
-        version: 6.1.1(vite@8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
+        version: 6.1.2(vite@8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       prettier:
         specifier: ^3.3.3
         version: 3.9.6
@@ -1763,9 +1763,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
-
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
@@ -2479,8 +2476,8 @@ packages:
       vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
       vue: ^3.0.0
 
-  '@vitejs/plugin-vue@6.1.1':
-    resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
+  '@vitejs/plugin-vue@6.1.2':
+    resolution: {integrity: sha512-y8jggAgWIHNKA9/L15iEosqYrxIev4pj2akrYMfJ2VSLpLjRSJOakEj36g/QF1pxwN+I68B1PfayJ6kPREBdAA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -8757,7 +8754,7 @@ snapshots:
   '@nuxt/vite-builder@4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.17))(@nuxt/schema@4.7.1)(@types/node@26.6.12)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0))(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.1(211bf02daf67f107f76c93bd8e93f673))(optionator@0.9.4)(rolldown@1.5.1)(rollup-plugin-visualizer@7.3.0(rolldown@1.5.1)(rollup@4.70.0))(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.70.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)))(vue-tsc@3.4.3(typescript@6.0.3))(vue@3.5.47(typescript@6.0.3))(yaml@2.9.0)':
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.5.1)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.70.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)))
-      '@vitejs/plugin-vue': 6.1.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
+      '@vitejs/plugin-vue': 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue-jsx': 5.1.7(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       autoprefixer: 10.7.1(postcss@8.5.35)
       clickable-path: 0.1.1
@@ -8828,7 +8825,7 @@ snapshots:
   '@nuxt/vite-builder@4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.17))(@nuxt/schema@4.7.1)(@types/node@26.6.12)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0))(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.1(dc9b3777bb8985070678273a2b87724a))(optionator@0.9.4)(rolldown@1.5.1)(rollup-plugin-visualizer@7.3.0(rolldown@1.5.1)(rollup@4.70.0))(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.70.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)))(vue-tsc@3.4.3(typescript@6.0.3))(vue@3.5.47(typescript@6.0.3))(yaml@2.9.0)':
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.5.1)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.70.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)))
-      '@vitejs/plugin-vue': 6.1.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
+      '@vitejs/plugin-vue': 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue-jsx': 5.1.7(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))
       autoprefixer: 10.7.1(postcss@8.5.35)
       clickable-path: 0.1.1
@@ -9292,8 +9289,6 @@ snapshots:
 
   '@rolldown/binding-win32-x64-msvc@1.5.1':
     optional: true
-
-  '@rolldown/pluginutils@1.1.1': {}
 
   '@rolldown/pluginutils@1.1.2': {}
 
@@ -10100,15 +10095,15 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@6.1.1(vite@8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.1.2(vite@8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
       vite: 8.2.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)
       vue: 3.5.47(typescript@6.0.3)
 
-  '@vitejs/plugin-vue@6.1.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.0)
       vue: 3.5.47(typescript@6.0.3)
 
