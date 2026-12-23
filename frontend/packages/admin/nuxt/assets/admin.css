@@ -4,54 +4,64 @@
 }
 /* The admin screen is anchored to the left edge, not centered: the header
    and navigation stay put on every page and only the content width varies.
-   The brand lines up with the nav labels (14px nav padding + 3px marker +
-   12px link padding). */
+   It runs on the same twelve columns as the contestant site, between the
+   same page margins: the menu takes columns 1-2 and the page 3-12. */
+:root {
+  --admin-max-width: 1920px;
+}
 .admin-app .admin-header {
   width: 100%;
-  max-width: none;
-  min-height: 72px;
-  padding: 0 clamp(20px, 3vw, 48px) 0 29px;
+  max-width: var(--admin-max-width);
+  min-height: var(--header-height);
+  margin: 0;
+  padding: 0 var(--page-gutter);
 }
 .admin-app .admin-header .actions {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .admin-app .admin-header .actions > span {
   font-weight: 600;
 }
 .admin-app .admin-header .button-secondary {
-  min-height: 38px;
-  padding: 7px 12px;
+  min-height: 32px;
+  padding: 0 12px;
+}
+.admin-app .admin-header .theme-toggle {
+  padding-block: 3px;
 }
 .admin-shell {
+  max-width: var(--admin-max-width);
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  padding: 0 var(--page-gutter);
 }
+/* The gutter, not a rule, separates the menu from the page. */
 .admin-shell .admin-nav {
-  align-self: stretch;
+  grid-column: 1 / span 2;
+  align-self: start;
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 3px;
-  min-height: calc(100vh - 72px);
-  padding: 30px 14px;
-  border-right: 1px solid var(--line-light);
-  border-bottom: 0;
+  gap: 0;
+  padding: 48px 0;
+  border: 0;
 }
 .admin-nav-heading {
-  margin: 0 10px 12px;
+  margin: 0 0 8px;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
   letter-spacing: 0.08em;
 }
 .admin-shell .admin-nav a {
   display: block;
-  padding: 11px 12px;
-  border-left: 3px solid transparent;
+  padding: 8px 0;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--leading-body);
 }
 /* Same states as the contestant top bar: hover is accent with an
    underline, the current page is bold with a thicker underline. */
@@ -68,27 +78,36 @@
   text-underline-offset: 4px;
 }
 .admin-shell > .workspace {
+  grid-column: 3 / -1;
   width: 100%;
   min-width: 0;
-  max-width: 1464px;
-  margin: 0;
-  padding: 34px clamp(20px, 3vw, 48px) 80px;
-}
-/* Grading needs the room: the board's columns and the detail's panes use
-   the full width. They start at the same left edge as every other page. */
-.admin-shell > .workspace:is(.grading-workspace, .grading-detail-workspace) {
   max-width: none;
+  margin: 0;
+  padding: 48px 0 96px;
+}
+/* The page's own fields count the ten columns it spans. */
+@media (min-width: 1001px) {
+  .admin-shell > .workspace {
+    --grid-columns: 10;
+  }
 }
 /* AdminPage: every page starts with the same back link, title, lead and
    page actions, so switching pages does not move the content around. */
+/* The title sits at the same height on every page, 48px under the top
+   bar. A back link takes no room of its own: it sits in that space, 16px
+   under the bar, like the contestant site's back links. */
 .admin-page-header {
-  margin: 0 0 30px;
+  position: relative;
+  margin: 0 0 32px;
 }
 .admin-back {
-  display: inline-block;
-  margin-bottom: 10px;
-  font-size: 13px;
+  position: absolute;
+  top: -32px;
+  left: 0;
+  width: max-content;
+  font-size: var(--type-caption);
   font-weight: 600;
+  line-height: var(--leading-caption);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -97,34 +116,46 @@
   color: var(--accent);
 }
 .workspace .admin-page-header h1 {
-  margin: 0 0 10px;
-  font-size: clamp(27px, 3vw, 36px);
+  margin: 0 0 8px;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
+}
+/* Another typeface inside a line of text must not make the line taller. */
+.admin-lead .numeric,
+.grading-detail-meta .numeric,
+.grading-history .numeric {
+  line-height: 0;
 }
 .admin-lead {
+  max-width: var(--span-8);
   margin: 0;
   color: var(--muted);
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .admin-page-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 16px 12px;
+  margin-top: 24px;
 }
 .admin-page-actions .button-primary,
 .admin-page-actions .button-secondary {
   width: fit-content;
-  min-height: 42px;
-  padding: 9px 16px;
+  min-height: 40px;
+  padding: 0 16px;
+}
+.workspace.admin-login {
+  padding-top: 48px;
 }
 .admin-status {
-  margin: -12px 0 24px;
+  margin: -8px 0 24px;
+  line-height: var(--leading-body);
   font-weight: 600;
 }
 .admin-panel {
   min-width: 0;
   margin: 0 0 48px;
-  padding: 20px 0 0;
+  padding: calc(24px - 1px) 0 0;
   border-top: 1px solid var(--line);
 }
 .admin-panel > :first-child {
@@ -138,35 +169,44 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+/* A badge is a box, so it is centred on the title rather than its text. */
+.admin-panel-heading:has(.admin-badge) {
+  align-items: center;
 }
 .workspace .admin-panel-heading h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--type-lead);
+  line-height: var(--leading-body);
 }
 /* Count, badge, link or button on the right of a panel heading. */
 .admin-panel-aside {
   flex: none;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
+  margin: 0;
+  line-height: var(--leading-caption);
 }
 .admin-panel-aside a {
   color: var(--ink);
 }
 /* Label and value pairs (AdminFacts). */
+/* Labels take two columns, so values start on the same line on every
+   page. */
 .admin-facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 24px;
-  margin: 0 0 20px;
+  grid-template-columns: minmax(max-content, var(--span-2)) minmax(0, 1fr);
+  gap: 8px var(--grid-gutter);
+  margin: 0 0 24px;
 }
 .admin-facts > div {
   display: contents;
 }
 .admin-facts dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 .admin-facts dd {
@@ -175,7 +215,7 @@
   overflow-wrap: anywhere;
 }
 .admin-facts dd.admin-code {
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .admin-panel .data-table {
   margin: 0;
@@ -183,18 +223,14 @@
 /* Forms stay at a readable width instead of stretching across the page. */
 .admin-panel .form-grid {
   margin: 0;
-  max-width: 640px;
+  max-width: var(--span-5);
 }
 .admin-panel .form-grid + .table-scroll,
 .admin-panel .form-grid + .admin-empty {
-  margin-top: 28px;
+  margin-top: 32px;
 }
 .admin-panel .table-scroll {
   max-width: 100%;
-}
-.admin-panel .data-table th,
-.admin-panel .data-table td {
-  border-color: var(--line-light);
 }
 .admin-panel .data-table th:first-child,
 .admin-panel .data-table td:first-child {
@@ -205,21 +241,23 @@
   padding-right: 0;
 }
 .admin-panel .data-table tr:last-child td {
-  border-bottom: 0;
+  box-shadow: none;
 }
+/* Each figure takes two columns under a rule, with no box around it. */
 .admin-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 28px;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: 32px var(--grid-gutter);
+  margin-bottom: 48px;
 }
 .admin-summary-card {
+  grid-column: span 2;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--line-light);
+  gap: 8px;
+  padding: calc(16px - 1px) 0 0;
+  border-top: 1px solid var(--line);
 }
 .admin-summary-card:hover .admin-summary-footer,
 .admin-summary-card:focus-visible .admin-summary-footer {
@@ -227,55 +265,57 @@
   text-underline-offset: 3px;
 }
 .admin-summary-label {
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 .admin-summary-number {
   font-family: var(--mono);
-  font-size: clamp(30px, 3vw, 45px);
+  font-size: var(--type-display);
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--leading-display);
 }
 .admin-summary-footer {
   margin-top: auto;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 .admin-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 8px 24px;
   align-items: center;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 .admin-meta code,
 .admin-code {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   overflow-wrap: anywhere;
 }
 .admin-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border: 1px solid var(--line-light);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: var(--leading-caption);
+  vertical-align: top;
+  margin: 0;
 }
 .admin-badge.is-active {
   border-color: var(--accent);
   color: var(--accent);
 }
 .admin-empty {
-  padding: 28px 12px;
+  padding: 24px 0;
   color: var(--muted);
-  text-align: center;
 }
+/* Two halves of an even number of columns meet on a column line. */
 .admin-grid-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px;
+  gap: 0 var(--grid-gutter);
   margin-bottom: 48px;
 }
 .admin-grid-two > .admin-panel {
@@ -284,7 +324,7 @@
 .admin-filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 16px var(--grid-gutter);
 }
 .admin-filter-grid label {
   min-width: 0;
@@ -295,20 +335,22 @@
 .admin-filter-grid select,
 .admin-filter-grid input {
   width: 100%;
+  height: 48px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: calc(12px - 1px) 12px;
+  line-height: var(--leading-body);
   border: 1px solid var(--line-light);
   background: var(--paper);
   color: var(--ink);
 }
 .admin-panel .actions {
   margin: 16px 0 0;
-  gap: 10px;
+  gap: 16px 12px;
 }
 .admin-panel .button-primary,
 .admin-panel .button-secondary {
-  min-height: 42px;
-  padding: 9px 16px;
+  min-height: 40px;
+  padding: 0 16px;
 }
 .admin-panel .button-primary {
   width: fit-content;
@@ -318,13 +360,17 @@
 .admin-panel .data-table .button-secondary,
 .admin-panel-aside .button-secondary {
   min-height: 32px;
-  padding: 4px 10px;
-  font-size: 13px;
+  padding: 3px 12px;
+  font-size: var(--type-caption);
+}
+.admin-panel .data-table .button-primary,
+.admin-panel .data-table .button-secondary {
+  vertical-align: top;
 }
 .admin-row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .admin-panel .form-grid label {
   min-width: 0;
@@ -334,6 +380,10 @@
 .admin-panel .form-grid select {
   width: 100%;
   border-color: var(--line-light);
+}
+/* A list of choices: five text lines and the field's padding. */
+.admin-filter-grid select[multiple] {
+  height: 144px;
 }
 .admin-panel .form-grid textarea {
   resize: vertical;
@@ -346,17 +396,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Markdown headings stay below the page title and panel headings. */
+/* Markdown headings stay at or below the panel headings and still step
+   down from h1 to h4 (see .markdown in application.css). */
 .workspace .admin-panel .markdown h1 {
-  margin: 1.2em 0 0.6em;
-  font-size: 22px;
+  font-size: 1.25em;
 }
 .workspace .admin-panel .markdown h2 {
-  margin: 1.2em 0 0.6em;
-  font-size: 18px;
+  font-size: 1.125em;
 }
 .workspace .admin-panel .markdown h3 {
-  font-size: 16px;
+  font-size: 1.0625em;
 }
 .workspace .admin-panel .markdown > :first-child {
   margin-top: 0;
@@ -375,8 +424,8 @@
 .admin-panel .actions label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: var(--type-caption);
   cursor: pointer;
 }
 .admin-panel .actions input[type="checkbox"] {
@@ -384,6 +433,7 @@
 }
 .admin-danger {
   border-top: 2px solid var(--accent);
+  padding-top: calc(24px - 2px);
 }
 .admin-danger h2 {
   color: var(--accent);
@@ -394,39 +444,36 @@
 .admin-panel p[role="status"]:empty {
   display: none;
 }
-@media (max-width: 980px) {
+/* On eight columns and fewer the menu becomes one row above the page. */
+@media (max-width: 1000px) {
   .admin-shell {
     display: block;
   }
   .admin-shell .admin-nav {
-    min-height: 0;
     overflow-x: auto;
     flex-direction: row;
-    gap: 2px;
-    padding: 8px 14px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line-light);
+    gap: var(--grid-gutter);
+    padding: 8px 0;
+    box-shadow: inset 0 -1px var(--line-light);
     scrollbar-width: thin;
   }
   .admin-shell .admin-nav a {
     white-space: nowrap;
-    border-left: 0;
-    border-bottom: 3px solid transparent;
   }
   .admin-nav-heading {
     display: none;
   }
   .admin-shell > .workspace {
-    padding: 28px 20px 64px;
+    padding: 32px 0 64px;
   }
-  .admin-app .admin-header {
-    padding-inline: 20px;
+  .admin-back {
+    top: -24px;
   }
 }
 @media (max-width: 650px) {
   .admin-app .admin-header {
     gap: 8px;
-    padding: 10px 14px;
+    padding-block: 8px;
   }
   .admin-app .admin-header .actions {
     gap: 8px;
@@ -434,31 +481,17 @@
   .admin-app .admin-header .actions > span {
     display: none;
   }
-  .admin-shell > .workspace {
-    padding: 24px 14px 60px;
-  }
   .admin-panel {
     margin-bottom: 40px;
-    padding-top: 16px;
+    padding-top: calc(16px - 1px);
   }
-  .admin-summary-grid,
+  .admin-danger {
+    padding-top: calc(16px - 2px);
+  }
   .admin-grid-two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .admin-summary-card {
-    padding: 14px;
-  }
-  .admin-summary-number {
-    font-size: 30px;
-  }
-  .admin-filter-grid {
     grid-template-columns: 1fr;
   }
-}
-@media (max-width: 410px) {
-  .admin-summary-grid,
-  .admin-grid-two {
+  .admin-filter-grid {
     grid-template-columns: 1fr;
   }
 }

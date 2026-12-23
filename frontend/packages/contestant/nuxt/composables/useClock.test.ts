@@ -18,6 +18,13 @@ describe("demo clock", () => {
     expect(loadDemoClock()).toBe(first);
   });
 
+  it("starts again from a time left by an earlier demo", () => {
+    loadDemoClock();
+    vi.setSystemTime(new Date("2026-12-23T03:00:00Z"));
+    expect(loadDemoClock()).toBe(Date.now());
+    expect(localStorage.getItem("ictsc-demo-now")).toBe(String(Date.now()));
+  });
+
   it("replaces an invalid stored reference", () => {
     localStorage.setItem("ictsc-demo-now", "invalid");
     expect(loadDemoClock()).toBe(Date.now());

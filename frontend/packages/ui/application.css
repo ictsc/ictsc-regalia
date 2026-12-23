@@ -18,24 +18,33 @@ button:disabled {
   outline-offset: 3px;
 }
 .workspace {
-  padding-top: 36px;
+  padding-top: 48px;
 }
 /* Page headings stop at Markdown content; .markdown styles its own. */
 .workspace h1:where(:not(.markdown *)) {
-  margin: 0 0 28px;
-  font-size: 30px;
+  margin: 0 0 32px;
+  font-size: var(--type-title);
+  line-height: var(--leading-title);
   letter-spacing: -0.04em;
   font-family: var(--sans-id);
 }
 .workspace h2:where(:not(.markdown *)) {
-  margin-top: 32px;
-  font-size: 20px;
+  margin: 48px 0 16px;
+  font-size: var(--type-lead);
+  line-height: var(--leading-lead);
   font-family: var(--sans-id);
 }
+.workspace h3:where(:not(.markdown *)) {
+  margin: 24px 0 16px;
+  font-size: var(--type-lead);
+  line-height: var(--leading-lead);
+  font-family: var(--sans-id);
+}
+/* Forms take six columns: wide enough for a URL, narrow enough to read. */
 .form-grid {
   display: grid;
-  gap: 20px;
-  max-width: 720px;
+  gap: 24px;
+  max-width: var(--span-6);
   margin: 24px 0;
 }
 .form-grid label {
@@ -43,15 +52,23 @@ button:disabled {
   gap: 8px;
   font-weight: 500;
 }
+/* A field is two modules of padding around one 24px line: 48px with its
+   border. */
 .form-grid input,
 .form-grid select,
 .form-grid textarea,
 .field {
   border: 1px solid var(--ink);
-  padding: 10px 12px;
+  padding: calc(12px - 1px) 12px;
+  line-height: var(--leading-body);
   background: var(--paper);
   color: var(--ink);
   min-width: 0;
+}
+/* Browsers give selects and date fields a height of their own. */
+.form-grid input:not([type="checkbox"], [type="radio"]),
+.form-grid select:not([multiple]) {
+  height: 48px;
 }
 .form-grid textarea {
   min-height: 160px;
@@ -66,7 +83,7 @@ button:disabled {
   gap: 16px;
   flex-wrap: wrap;
   align-items: center;
-  margin: 20px 0;
+  margin: 24px 0;
 }
 .actions a:not(.button-primary):not(.button-secondary),
 .text-link,
@@ -90,24 +107,41 @@ button:disabled {
   font-family: var(--sans-id);
   text-align: left;
 }
+/* Columns are separated by a gutter, half on each side of the line, and
+   the first and last columns sit on the margins. */
 .data-table th,
 .data-table td {
-  border-bottom: 1px solid var(--ink);
-  padding: 0 var(--table-cell-padding);
+  /* Drawn inside the cell, so a row stays whole modules high. */
+  box-shadow: inset 0 -1px var(--line-light);
+  padding: 0 calc(var(--grid-gutter) / 2);
   vertical-align: middle;
+}
+.data-table th:first-child,
+.data-table td:first-child {
+  padding-left: 0;
+}
+.data-table th:last-child,
+.data-table td:last-child {
+  padding-right: 0;
 }
 /* Plain data tables are denser than the ranking and problem rows; cells
    still grow when their content wraps. */
 .data-table th {
-  height: 32px;
+  height: 40px;
   color: var(--muted);
   font-size: var(--table-header-size);
   font-weight: 500;
 }
 .data-table td {
-  height: 36px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: var(--leading-body);
+}
+/* Smaller type, or another typeface, in a cell must not make its line
+   taller. */
+.data-table td :is(small, .numeric) {
+  line-height: 0;
 }
 .data-table a {
   text-decoration: underline;
@@ -120,6 +154,43 @@ button:disabled {
 }
 .table-scroll {
   overflow-x: auto;
+}
+/* A problem's answers, in the reading column: the answer link takes two
+   columns, the time two and the score the rest. */
+@media (min-width: 761px) {
+  #answer-history .data-table {
+    table-layout: fixed;
+  }
+  #answer-history th:nth-child(1),
+  #answer-history th:nth-child(2) {
+    width: calc(var(--span-2) + var(--grid-gutter));
+  }
+  #answer-history th:nth-child(1) {
+    width: calc(var(--span-2) + var(--grid-gutter) / 2);
+  }
+}
+/* Submission history: the time takes columns 1-2, the problem 3-8, the
+   answer link 9-10 and the score 11-12. A cell's half gutter of padding
+   puts its text on the column line. */
+@media (min-width: 761px) {
+  .activity-table .data-table {
+    table-layout: fixed;
+  }
+  .activity-table th:nth-child(1) {
+    width: calc(var(--span-2) + var(--grid-gutter) / 2);
+  }
+  .activity-table th:nth-child(2) {
+    width: calc(var(--span-6) + var(--grid-gutter));
+  }
+  .activity-table th:nth-child(3) {
+    width: calc(var(--span-2) + var(--grid-gutter));
+  }
+}
+/* On eight columns every field takes two. */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .activity-table th:nth-child(2) {
+    width: calc(var(--span-2) + var(--grid-gutter));
+  }
 }
 @media (max-width: 760px) {
   .activity-table {
@@ -148,27 +219,27 @@ button:disabled {
       "date date"
       "problem problem"
       "score answer";
-    gap: 10px 12px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--line-light);
+    gap: 8px 12px;
+    padding: 16px 0 calc(16px - 1px);
+    border-bottom: var(--table-rule);
   }
   .activity-table tbody td {
     display: block;
     min-width: 0;
     height: auto;
     padding: 0;
-    border: 0;
+    /* One rule under each submission, not one per field. */
+    box-shadow: none;
     overflow-wrap: anywhere;
   }
   .activity-table tbody td:nth-child(1) {
     grid-area: date;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .activity-table tbody td:nth-child(2) {
     grid-area: problem;
     font-weight: 600;
-    line-height: 1.6;
   }
   .activity-table tbody td:nth-child(3) {
     grid-area: answer;
@@ -183,11 +254,12 @@ button:disabled {
   .activity-table tbody td:nth-child(4)::before {
     content: attr(data-label) " ";
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--type-caption);
+    line-height: 0;
   }
 }
 .state-message {
-  padding: 24px;
+  padding: calc(24px - 1px);
   border: 1px solid var(--ink);
   margin: 24px 0;
 }
@@ -201,8 +273,8 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 80px;
-  border-bottom: 1px solid var(--ink);
+  min-height: var(--header-height);
+  box-shadow: inset 0 -1px var(--ink);
   padding-inline: var(--page-gutter);
 }
 .admin-header .brand {
@@ -215,7 +287,7 @@ button:disabled {
   gap: 24px;
   padding: 16px 24px;
   border-bottom: 1px solid var(--ink);
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .admin-nav .router-link-exact-active {
   font-weight: 700;
@@ -238,19 +310,100 @@ button:disabled {
   color: var(--team-text);
 }
 .markdown {
+  /* The text line every block of the document keeps to. */
+  --md-line: var(--leading-reading);
   font-family: var(--sans-read);
-  line-height: 1.9;
+  line-height: var(--md-line);
   overflow-wrap: anywhere;
 }
-/* Headings in Markdown scale with the text around them and always step
-   down from h1 to h4; h4 stays at the text size. */
+/* Vertical rhythm: every block is a whole number of text lines high and
+   blocks are one empty line apart, so the text after any block, a list, a
+   table or a code block included, is back on the same lines. Blocks whose
+   height CSS cannot fix (code, math, drawings, wrapped table cells) get
+   --baseline-fill from baseline.ts: the space down to the next line. */
+.markdown > * {
+  margin: 0 0 calc(var(--md-line) + var(--baseline-fill, 0px));
+}
+.markdown > :last-child {
+  margin-bottom: var(--baseline-fill, 0px);
+}
+/* KaTeX's stylesheet loads after this one and sets its own margin and
+   centring on display formulas; they keep the rhythm and start flush left
+   like everything else. */
+.markdown > .katex-display {
+  margin: 0 0 calc(var(--md-line) + var(--baseline-fill, 0px));
+  text-align: left;
+}
+.markdown > .katex-display:last-child {
+  margin-bottom: var(--baseline-fill, 0px);
+}
+.markdown .katex-display > .katex {
+  text-align: left;
+}
+/* Lines of running text end on the column's edge too, where that does not
+   pull the characters apart (justify.ts). */
+.markdown :is(p, li) {
+  text-align: left;
+}
+.markdown .is-justified {
+  text-align: justify;
+}
+.markdown li :is(pre, table) {
+  text-align: left;
+}
+.markdown li,
+.markdown li > p,
+.markdown :is(ul, ol) :is(ul, ol) {
+  margin: 0;
+}
+.markdown :is(ul, ol) {
+  padding-left: var(--grid-gutter);
+}
+/* A task list shows its check boxes in place of the bullets. */
+.markdown .contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+.markdown .task-list-item input {
+  margin: 0 8px 0 0;
+  accent-color: var(--ink);
+}
+/* Footnotes close the text under a caption-sized label. */
+.markdown .footnotes {
+  font-size: var(--type-caption);
+}
+.markdown .footnotes > :is(h2, h3, h4) {
+  margin-top: 0;
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+.markdown blockquote > * {
+  margin: 0 0 var(--md-line);
+}
+.markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+/* A rule takes one line and is drawn across its middle, ending on the 8px
+   module. */
+.markdown hr {
+  height: var(--md-line);
+  border: 0;
+  background: linear-gradient(var(--line-light), var(--line-light)) left 0 top
+    15px / 100% 1px no-repeat;
+}
+/* Headings in Markdown are the one exception to the five type sizes:
+   authors write h1 to h4, and each level must stay smaller than the one
+   above it without falling below the text, so they scale with the text in
+   em. They keep the text's 32px line, so a heading never breaks the
+   baseline grid of the paragraphs around it. */
 .markdown h1,
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  margin: 1.5em 0 0.5em;
+  /* An empty line above, none below: a heading goes with its text. */
+  margin: var(--md-line) 0 var(--baseline-fill, 0px);
   font-family: var(--sans-id);
-  line-height: 1.5;
+  line-height: var(--md-line);
   letter-spacing: normal;
 }
 .markdown h1 {
@@ -271,14 +424,14 @@ button:disabled {
   font-weight: 600;
 }
 .profile-account {
-  max-width: 720px;
+  max-width: var(--span-6);
   margin: 48px 0;
-  padding-top: 8px;
+  padding-top: calc(8px - 1px);
   border-top: 1px solid var(--line-light);
 }
 .profile-logout {
-  min-height: 44px;
-  padding: 0 20px;
+  min-height: 48px;
+  padding: 0 24px;
   font-family: var(--sans-id);
 }
 .reading-copy > .markdown {
@@ -294,14 +447,25 @@ button:disabled {
   font-family: var(--mono);
   font-size: 0.875em;
 }
+/* Smaller or raised text inside a line must not make the line taller than
+   the text line: inline code, footnote marks and sub- and superscripts. */
+.markdown :not(pre) > code,
+.markdown sup,
+.markdown sub {
+  line-height: 0;
+}
+.markdown :is(sup, sub) {
+  font-size: var(--type-caption);
+}
 .markdown pre {
-  padding: 12px 16px;
+  padding: calc(16px - 1px) 16px;
   overflow: auto;
   border: 1px solid var(--ink);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 0.875em;
+  line-height: var(--leading-body);
 }
 .markdown pre code {
+  display: block;
   font-size: inherit;
 }
 /* Shiki inlines the light colors and keeps the dark ones in --shiki-dark.
@@ -317,17 +481,16 @@ html[data-theme="dark"] .markdown .shiki span {
    corner while the code scrolls sideways. */
 .markdown .code-block {
   position: relative;
-  margin: 1em 0;
 }
 .markdown .code-block > pre {
   margin: 0;
 }
 .markdown .code-copy {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 28px;
-  height: 28px;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -359,7 +522,6 @@ html[data-theme="dark"] .markdown .shiki span {
 /* A ```mermaid block: its source until the diagram is drawn, then the
    diagram alone; a diagram that fails keeps the source with a note. */
 .markdown .mermaid-diagram {
-  margin: 1em 0;
   overflow-x: auto;
 }
 .markdown .mermaid-source {
@@ -381,6 +543,69 @@ html[data-theme="dark"] .markdown .shiki span {
   margin-top: 4px;
   color: var(--muted);
   font-size: 0.875em;
+}
+/* Images and diagrams in grid fields (figure-field.ts): the field's
+   columns wide on the page's grid, at the field's exact ratio. On a page
+   with fewer columns the field takes the full width, at the same ratio. */
+.markdown .grid-figure {
+  display: block;
+  width: calc(
+    var(--figure-columns) * var(--col) + (var(--figure-columns) - 1) *
+      var(--grid-gutter)
+  );
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: var(--figure-ratio);
+}
+/* An image that is not its field's ratio is shown whole, not cropped; the
+   content import keeps such images out. */
+.markdown img.grid-figure {
+  object-fit: contain;
+  object-position: left top;
+}
+/* A diagram takes its field's columns and the height it is drawn at:
+   Mermaid lays it out by itself and cannot be made to fill a ratio. It
+   keeps its own size, --drawing-width (figure-field.ts), flush left, and is
+   only scaled down when it is wider than the field. */
+.markdown .mermaid-diagram.grid-figure {
+  aspect-ratio: auto;
+}
+.markdown .mermaid-diagram.grid-figure .mermaid-output svg {
+  width: var(--drawing-width);
+  max-width: 100% !important;
+  height: auto;
+  margin: 0;
+}
+/* A picture or a drawn diagram on its own (.is-figure, baseline.ts) is set
+   off by a rule above and below, the same 1px rule as a table row, and
+   none at the sides. The block is whole text lines high: half a line of
+   space above and below, plus what the figure leaves of its last line,
+   split evenly so it stays in the middle. Each rule fills the last pixel
+   of an 8px module, 7px in from the block's edge, so it is always on the
+   grid whatever height the figure has. An image keeps its field's exact
+   ratio on the content box, inside the space. */
+.markdown > .is-figure {
+  margin-bottom: var(--md-line);
+}
+/* Safari paints a selected figure over with the selection colour. A figure
+   opens on a click and has no text to copy, so a selection passes it by. */
+.markdown > .is-figure {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.markdown > .is-figure:last-child {
+  margin-bottom: 0;
+}
+.markdown > .is-figure img,
+.markdown > .mermaid-diagram.is-figure {
+  display: block;
+  box-sizing: content-box;
+  padding-block: calc((var(--md-line) + var(--baseline-fill, 0px)) / 2);
+  background:
+    linear-gradient(var(--line-light), var(--line-light)) left 0 top 7px / 100%
+      1px no-repeat,
+    linear-gradient(var(--line-light), var(--line-light)) left 0 bottom 8px /
+      100% 1px no-repeat;
 }
 /* An image from another host in contestant text, shown as its URL. */
 .markdown .blocked-image {
@@ -454,43 +679,88 @@ html[data-theme="dark"] .markdown .shiki span {
   overflow-x: auto;
   font-family: var(--sans-read);
 }
-/* Same density as .data-table. */
+/* Flush left like the text around it. A row is one text line high, and a
+   cell that wraps grows by whole lines; the rule under it is drawn inside
+   the row, so it adds no height. */
 .markdown td,
 .markdown th {
-  min-width: 120px;
-  /* One row is one 32px line of problem text. */
-  height: 32px;
-  padding: 4px var(--table-cell-padding);
-  line-height: 1.5;
+  min-width: 96px;
+  height: var(--md-line);
+  padding: 0 calc(var(--grid-gutter) / 2);
+  /* An address breaks only where it cannot fit the whole table. */
+  overflow-wrap: break-word;
+  line-height: var(--md-line);
   border: 0;
-  border-bottom: 1px solid var(--ink);
-  text-align: center;
-  vertical-align: middle;
+  box-shadow: inset 0 -1px var(--line-light);
+  text-align: left;
+  vertical-align: top;
+}
+.markdown td:first-child,
+.markdown th:first-child {
+  padding-left: 0;
+}
+/* MarkdownContent wraps each table so it can scroll sideways, and puts its
+   columns on the grid (table-grid.ts): every column takes whole grid
+   columns, its text starts on a column line, and the gutter is the space
+   after each cell. */
+.markdown .markdown-table {
+  overflow-x: auto;
+}
+.markdown .markdown-table > table {
+  display: table;
+  width: auto;
+  margin: 0;
+  overflow: visible;
+}
+.markdown table.is-measured :is(td, th) {
+  min-width: 0;
+}
+.markdown table.is-on-grid {
+  table-layout: fixed;
+}
+.markdown table.is-on-grid td,
+.markdown table.is-on-grid th {
+  min-width: 0;
+  padding-right: var(--grid-gutter);
+  padding-left: 0;
+}
+.markdown table.is-on-grid td:last-child,
+.markdown table.is-on-grid th:last-child {
+  padding-right: 0;
 }
 .markdown th {
-  height: 28px;
   color: var(--muted);
   font-size: var(--table-header-size);
   font-weight: 500;
 }
 .markdown blockquote {
+  padding-left: var(--grid-gutter);
   border-left: 3px solid var(--accent);
-  margin-left: 0;
-  padding-left: 20px;
 }
 .mono {
   font-family: var(--mono);
+}
+/* Selects are set like the other fields, not as the browser draws them. */
+select {
+  border: 1px solid var(--line-light);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+:where(.workspace) code:where(:not(.markdown *)) {
+  font-family: var(--mono);
+  font-size: 0.875em;
 }
 .numeric {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 .content-section {
   border-top: 1px solid var(--ink);
-  padding: 24px 0;
+  padding: calc(24px - 1px) 0 24px;
 }
 .detail-page .content-section {
   border-top: 0;
@@ -507,47 +777,47 @@ html[data-theme="dark"] .markdown .shiki span {
 }
 @media (max-width: 760px) {
   .workspace {
-    padding-top: 24px;
+    padding-top: 32px;
   }
   .account-nav {
-    gap: 14px;
+    gap: 16px;
     padding: 12px;
   }
   .admin-header {
     flex-wrap: wrap;
   }
-  .data-table th,
-  .data-table td {
-    padding-right: var(--table-cell-padding);
-    padding-left: var(--table-cell-padding);
-  }
 }
 
 .content-grid > .content-section {
   grid-column: 1;
-  padding: 28px 46px;
-}
-@media (max-width: 1280px) {
-  .content-grid > .content-section {
-    padding-right: 26px;
-    padding-left: 26px;
-  }
+  padding: 24px 0 48px;
 }
 .actions > .button-primary,
 .form-grid > .button-primary {
   width: auto;
-  min-height: 44px;
-  padding: 12px 24px;
+  min-height: 48px;
+  padding: 0 24px;
   justify-content: center;
 }
 .form-grid .button-secondary {
   min-height: 40px;
 }
 @media (max-width: 760px) {
-  .content-grid > .content-section {
-    padding: 28px 18px;
-  }
   .competition-clock time {
-    font-size: 15px;
+    font-size: var(--type-body);
+  }
+}
+
+/* High contrast mode drops shadows and gradients, which draw these rules. */
+@media (forced-colors: active) {
+  .data-table :is(th, td),
+  .markdown :is(th, td),
+  .admin-header,
+  .admin-shell .admin-nav {
+    border-bottom: 1px solid;
+  }
+  .markdown > .is-figure img,
+  .markdown > .mermaid-diagram.is-figure {
+    border-block: 1px solid;
   }
 }

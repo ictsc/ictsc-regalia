@@ -15,22 +15,21 @@ const problemCooldown = useProblemCooldown();
 const resultsHidden = computed(() => data.value?.ranking.hidden ?? false);
 const items = computed<ProblemListItem[]>(() =>
   (data.value?.problems ?? []).map((problem) => {
-    const submitted = activity.value?.some(
-      (a) => a.problemCode === problem.code,
-    );
+    // Newest first.
+    const latest = activity.value?.find((a) => a.problemCode === problem.code);
+    const submitted = !!latest;
     return {
       problem,
       status: problemStatus(
         problem,
         submitted,
-        activity.value?.find((a) => a.problemCode === problem.code)?.score ===
-          undefined && !!submitted,
+        submitted && latest.score === undefined,
         resultsHidden.value,
       ),
       cooldownMinutes: problemCooldown.remainingMinutes(
-        problem.code,
         problem.nextSubmittableAt,
         now.value,
+        latest?.submittedAt,
       ),
     };
   }),

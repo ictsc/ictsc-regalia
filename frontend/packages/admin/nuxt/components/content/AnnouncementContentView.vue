@@ -27,6 +27,7 @@ defineEmits<{ retry: [] }>();
               value: new Date(announcement.effective_from).toLocaleString(
                 'ja-JP',
               ),
+              numeric: true,
             },
           ]" />
         <MarkdownContent :source="announcement.markdown" /></AdminPanel

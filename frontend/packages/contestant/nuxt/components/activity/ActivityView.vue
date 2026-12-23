@@ -33,7 +33,7 @@ defineEmits<{ retry: [] }>();
               {{ new Date(a.submittedAt).toLocaleString("ja-JP") }}
             </td>
             <td data-label="問題">
-              <span class="numeric">{{ a.problemCode }}</span>
+              <span>{{ a.problemCode }}</span>
               {{ a.problemTitle }}
             </td>
             <td data-label="回答">
@@ -45,11 +45,11 @@ defineEmits<{ retry: [] }>();
                 }"
                 :aria-label="`${a.problemCode}の回答 #${a.answerId} を見る`"
               >
-                <span class="numeric">回答 #{{ a.answerId }}</span> を見る
+                回答 <span class="numeric">#{{ a.answerId }}</span> を見る
               </NuxtLink>
             </td>
             <td data-label="得点">
-              <span class="numeric">{{
+              <span :class="{ numeric: a.score }">{{
                 a.score?.score ?? (resultsHidden ? "提出済み" : "採点中")
               }}</span>
               / <span class="numeric">{{ a.maxScore }}</span>

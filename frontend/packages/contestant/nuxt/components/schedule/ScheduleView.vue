@@ -76,11 +76,37 @@ const format = (iso: string) =>
   >
 </template>
 <style scoped>
-.schedule-table tr.is-running td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
+/* The slot takes columns 1-2, start and end three columns each and the
+   state the rest. A cell's half gutter of padding puts its text on the
+   column line. */
+@media (min-width: 761px) {
+  .schedule-table :deep(.data-table) {
+    table-layout: fixed;
+  }
+  .schedule-table th:nth-child(1) {
+    width: calc(var(--span-2) + var(--grid-gutter) / 2);
+  }
+  .schedule-table th:nth-child(2),
+  .schedule-table th:nth-child(3) {
+    width: calc(var(--span-3) + var(--grid-gutter));
+  }
+}
+/* On eight columns every field takes two. */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .schedule-table th:nth-child(2),
+  .schedule-table th:nth-child(3) {
+    width: calc(var(--span-2) + var(--grid-gutter));
+  }
+}
+/* The running slot is bold as well as labelled, not marked by color. */
+.schedule-table tr.is-running td {
+  font-weight: 700;
 }
 .schedule-state {
-  font-size: 12px;
+  /* A line of its own height, so the smaller type does not stretch the row. */
+  display: inline-block;
+  vertical-align: top;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 .schedule-state.is-running {

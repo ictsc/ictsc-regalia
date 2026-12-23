@@ -70,8 +70,8 @@ jobs:
         uses: actions/checkout@v7
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
       - name: Test contestant and Admin browser flows
         run: pnpm run e2e
 

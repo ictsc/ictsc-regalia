@@ -1,3 +1,4 @@
+import { expectEdges, expectOnGrid } from "./support/grid";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { emitSse, fulfillJson, installEventSourceMock } from "./support/http";
 
@@ -926,22 +927,25 @@ test("採点看板は遅れて届いた担当変更のレスポンスでSSEの�
   const patchHeld = new Promise<void>((resolve) => (releasePatch = resolve));
   let patchStarted!: () => void;
   const patchSeen = new Promise<void>((resolve) => (patchStarted = resolve));
-  await page.route("**/api/v1/admin/answers/12/A01/2/workflow", async (route) => {
-    patchStarted();
-    await patchHeld;
-    // 自分の引き受け(revision 1)のレスポンス。届く前に他の運営が更新している。
-    await fulfillJson(route, {
-      answer: {
-        ...second,
-        workflow: {
-          status: "WAITING",
-          assignee_discord_id: "123456789012345678",
-          assignment_source: "CLAIMED",
-          revision: 1,
+  await page.route(
+    "**/api/v1/admin/answers/12/A01/2/workflow",
+    async (route) => {
+      patchStarted();
+      await patchHeld;
+      // 自分の引き受け(revision 1)のレスポンス。届く前に他の運営が更新している。
+      await fulfillJson(route, {
+        answer: {
+          ...second,
+          workflow: {
+            status: "WAITING",
+            assignee_discord_id: "123456789012345678",
+            assignment_source: "CLAIMED",
+            revision: 1,
+          },
         },
-      },
-    });
-  });
+      });
+    },
+  );
 
   await page.goto("/admin/submissions/");
   const waiting = page.getByRole("region", { name: "採点待ち" });
@@ -1088,4 +1092,54 @@ test("運営がチームカラーを保存し再読込できる", async ({ page 
     path: testInfo.outputPath("admin-team-mobile.png"),
     fullPage: true,
   });
+});
+
+for (const paths of [
+  ["/admin/", "/admin/teams", "/admin/teams/12", "/admin/contestants"],
+  ["/admin/scores", "/admin/settings", "/admin/deployments"],
+  ["/admin/content", "/admin/submissions/", "/admin/submissions/A01/12/1"],
+])
+  test(`運営画面の箱・罫線・文字サイズもグリッドを守る ${paths.join(" ")}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await installAdminApi(page);
+    await expectOnGrid(page, paths);
+  });
+
+test("運営のログイン画面の題は、ほかのページと同じ高さにある", async ({
+  page,
+}) => {
+  await installAdminApi(page);
+  await page.goto("/admin/teams");
+  const title = page.locator("h1");
+  await expect(title).toBeVisible();
+  const expected = (await title.boundingBox())!.y;
+  await page.route("**/api/v1/admin/viewer", (route) =>
+    fulfillJson(route, { viewer: { state: "ANONYMOUS" } }),
+  );
+  await page.goto("/admin/");
+  await expect(title).toHaveText("ICTSC Admin");
+  expect((await title.boundingBox())!.y).toBe(expected);
+});
+
+test("採点の差分とコメント欄もグリッドを守る", async ({ page }) => {
+  const state = await installAdminApi(page);
+  state.answers.push({
+    ...structuredClone(answer),
+    reference: { ...answer.reference, answer_number: 2 },
+    body: { type: "DESCRIPTIVE", body: "# 回答\n\n設定を直しました。" },
+    marking_blocked_reason: null,
+  });
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/submissions/A01/12/2");
+    await expect(page.locator(".grading-diff-hunk")).toBeVisible();
+    await page.locator(".grading-line-number").last().click();
+    await expect(page.locator(".grading-line-editor textarea")).toBeVisible();
+    await page
+      .locator(".grading-pane-content")
+      .evaluateAll((panes) => panes.forEach((pane) => (pane.scrollTop = 0)));
+    await expectEdges(page);
+  }
 });

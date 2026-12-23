@@ -3,5 +3,6 @@ packages:
   - packages/admin
   - packages/api
   - packages/config
+  - packages/layout-check
 
   - packages/ui

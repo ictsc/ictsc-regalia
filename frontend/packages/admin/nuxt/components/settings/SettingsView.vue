@@ -68,6 +68,7 @@ defineEmits<{
               value: initialFreeze
                 ? new Date(initialFreeze).toLocaleString('ja-JP')
                 : '未設定',
+              numeric: !!initialFreeze,
             },
           ]"
         /> </AdminPanel

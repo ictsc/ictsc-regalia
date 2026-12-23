@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GridOverlay from "@ictsc/ui/components/GridOverlay.vue";
 import AdminConfirmationDialog from "~/components/confirmation/AdminConfirmationDialog.vue";
 import { useAdminConfirmation } from "~/features/confirmation";
 
@@ -14,4 +15,5 @@ onBeforeUnmount(() => closeConfirmation(false));
     :request="confirmation"
     @settle="closeConfirmation"
   />
+  <GridOverlay anchor="start" />
 </template>

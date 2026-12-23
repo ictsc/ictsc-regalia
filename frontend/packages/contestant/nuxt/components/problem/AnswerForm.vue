@@ -150,7 +150,7 @@ function confirm() {
             id="answer"
             ref="editor"
             v-model="body"
-            rows="10"
+            rows="8"
             required
             :disabled="!open || sending"
             :aria-describedby="'answer-length'"
@@ -201,10 +201,11 @@ function confirm() {
         :container="props.container ?? null"
       />
       <p v-if="submitted" role="status">回答を提出しました</p>
-      <p v-if="cooldownSeconds" role="status">
-        再回答可能まで {{ Math.floor(cooldownSeconds / 60) }}分{{
-          cooldownSeconds % 60
-        }}秒
+      <p v-if="cooldownSeconds" role="status" class="answer-cooldown">
+        再提出まで
+        <span class="numeric">{{ Math.floor(cooldownSeconds / 60) }}</span
+        >分<span class="numeric">{{ cooldownSeconds % 60 }}</span
+        >秒
       </p>
       <div class="answer-actions">
         <button class="button-primary button-submit" :disabled="!canSubmit">
@@ -229,6 +230,19 @@ function confirm() {
   </section>
 </template>
 <style scoped>
+/* The same state label as the problem list and rail (styles.css). */
+.answer-cooldown {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-family: var(--sans-id);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  line-height: var(--leading-caption);
+}
+.answer-cooldown .numeric {
+  font-weight: 600;
+  line-height: 0;
+}
 .answer-heading-tools {
   display: flex;
   align-items: center;
@@ -237,7 +251,7 @@ function confirm() {
 .answer-preview-switch {
   position: relative;
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--ink);
   border-radius: 0;
   background: transparent;
@@ -247,10 +261,10 @@ function confirm() {
 .answer-preview-switch::before {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 3px;
+  left: 3px;
   width: 30px;
-  height: 26px;
+  height: 24px;
   border-radius: 0;
   background: var(--ink);
   transition: transform 0.15s;
@@ -265,7 +279,7 @@ function confirm() {
 .answer-preview-option {
   position: relative;
   width: 30px;
-  height: 26px;
+  height: 24px;
   display: grid;
   place-items: center;
   color: var(--muted);
@@ -279,9 +293,9 @@ function confirm() {
   height: 16px;
 }
 .answer-preview {
-  min-height: 250px;
+  min-height: 240px;
   max-height: 70vh;
-  padding: 20px;
+  padding: calc(24px - 1px) 24px;
   overflow: auto;
   border: 1px solid var(--ink);
   overflow-wrap: anywhere;
@@ -309,12 +323,13 @@ function confirm() {
 }
 .answer-length {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--type-caption);
   text-align: right;
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-caption);
 }
 .answer-length.is-over {
-  color: var(--danger, #c0392b);
+  color: var(--accent);
   font-weight: 700;
 }
 </style>
