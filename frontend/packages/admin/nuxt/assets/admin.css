@@ -311,16 +311,6 @@
   padding: 24px 0;
   color: var(--muted);
 }
-/* Two halves of an even number of columns meet on a column line. */
-.admin-grid-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--grid-gutter);
-  margin-bottom: 48px;
-}
-.admin-grid-two > .admin-panel {
-  margin-bottom: 0;
-}
 .admin-filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -487,9 +477,6 @@
   }
   .admin-danger {
     padding-top: calc(16px - 2px);
-  }
-  .admin-grid-two {
-    grid-template-columns: 1fr;
   }
   .admin-filter-grid {
     grid-template-columns: 1fr;

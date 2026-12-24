@@ -56,8 +56,7 @@ button:disabled {
    border. */
 .form-grid input,
 .form-grid select,
-.form-grid textarea,
-.field {
+.form-grid textarea {
   border: 1px solid var(--ink);
   padding: calc(12px - 1px) 12px;
   line-height: var(--leading-body);
@@ -280,8 +279,7 @@ button:disabled {
 .admin-header .brand {
   padding: 0;
 }
-.admin-nav,
-.account-nav {
+.admin-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
@@ -294,15 +292,6 @@ button:disabled {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
-}
-.account-nav {
-  justify-content: flex-end;
-  align-items: center;
-}
-.account-nav button {
-  border: 0;
-  background: transparent;
-  padding: 0;
 }
 .team-badge {
   padding: 8px 16px;
@@ -755,9 +744,6 @@ select {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.muted {
-  font-size: var(--type-caption);
-}
 .content-section {
   border-top: 1px solid var(--ink);
   padding: calc(24px - 1px) 0 24px;
@@ -778,10 +764,6 @@ select {
 @media (max-width: 760px) {
   .workspace {
     padding-top: 32px;
-  }
-  .account-nav {
-    gap: 16px;
-    padding: 12px;
   }
   .admin-header {
     flex-wrap: wrap;

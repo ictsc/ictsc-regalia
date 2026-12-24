@@ -43,7 +43,6 @@
        span whole columns and text starts flush left on a column line;
        the gutter, not padding or rules, separates neighboring fields.
      ui/grid.test.ts checks the stylesheets keep to this. */
-  --unit: 8px;
   --baseline: 24px;
   --type-caption: 12px;
   --type-body: 16px;
@@ -93,11 +92,10 @@
 /* Declared again in each container, whose own --grid-columns (ten in the
    admin workspace) then sizes them. */
 :root,
-main,
-.grid-container {
+main {
   /* Width of one column and of n columns with the gutters between them.
      They use container query units, so they measure the nearest
-     .grid-container (the page's <main> or the admin workspace). */
+     container (the page's <main> or the admin workspace). */
   --col: calc(
     (100cqw - (var(--grid-columns) - 1) * var(--grid-gutter)) /
       var(--grid-columns)
@@ -107,22 +105,11 @@ main,
   --span-4: calc(4 * var(--col) + 3 * var(--grid-gutter));
   --span-5: calc(5 * var(--col) + 4 * var(--grid-gutter));
   --span-6: calc(6 * var(--col) + 5 * var(--grid-gutter));
-  --span-7: calc(7 * var(--col) + 6 * var(--grid-gutter));
   --span-8: calc(8 * var(--col) + 7 * var(--grid-gutter));
-}
-/* The element whose width the column tokens measure. */
-.grid-container {
-  container-type: inline-size;
 }
 /* The browser's own size for it is off the scale. */
 small {
   font-size: var(--type-caption);
-}
-/* A row of fields on the page's columns. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-  column-gap: var(--grid-gutter);
 }
 
 :root[data-theme="dark"] {
@@ -216,12 +203,6 @@ button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
-}
-.eyebrow {
-  font-family: var(--sans-id);
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: 0.14em;
 }
 
 /* The top bar runs on the page's columns: the brand takes columns 1-2,
@@ -543,84 +524,6 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   display: flex;
   opacity: 1;
 }
-.global-nav {
-  display: flex;
-  align-items: stretch;
-}
-.global-nav a {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 0 24px;
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-.global-nav a::after {
-  content: "";
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: -1px;
-  height: 3px;
-  transform: scaleX(0);
-  background: var(--accent);
-}
-.global-nav a::after {
-  display: none;
-}
-.global-nav a:hover,
-.global-nav a:focus-visible {
-  color: var(--accent);
-}
-.global-nav a.is-current {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.global-nav a:hover,
-.global-nav a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.team-identity {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 3px;
-  padding: 24px 16px 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--header-value-size);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.team-identity .eyebrow {
-  color: inherit;
-  font-size: var(--header-label-size);
-}
-.team-identity.has-selector {
-  justify-content: center;
-  padding-top: 0;
-}
-.team-select {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font-family: var(--sans-id);
-  font-size: var(--header-label-size);
-  font-weight: 600;
-  cursor: pointer;
-}
-.team-select:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 /* Placed explicitly: when the compact header hides its nav, auto placement
    would otherwise pull the clock into the empty flexible middle column. */
 /* The clock is set like the ranking beside it, without a box: a 16px
@@ -749,12 +652,6 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 .mobile-menu-primary {
   display: none;
 }
-
-@media (min-width: 761px) {
-  .detail-page .team-identity {
-    padding-top: 12px;
-  }
-}
 /* Every page's content sits between the same margins, and its fields are
    measured in the columns of <main>. */
 main {
@@ -785,131 +682,6 @@ main.workspace {
 }
 .workspace > .page-title + .markdown > :first-child {
   margin-top: 0;
-}
-.page-intro {
-  min-height: 240px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 48px 0 40px;
-  border-bottom: 1px solid var(--ink);
-}
-.title-lockup .eyebrow {
-  margin: 0 0 16px;
-  color: var(--accent);
-}
-.page-intro h1 {
-  margin: 0;
-  font-family: var(--sans-id);
-  font-size: var(--type-display);
-  font-weight: 700;
-  line-height: 0.78;
-  letter-spacing: -0.075em;
-}
-.completion {
-  width: 270px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: auto auto;
-  align-items: end;
-  gap: 0 16px;
-  font-family: var(--sans-id);
-}
-.completion-number {
-  font-size: var(--type-display);
-  font-weight: 700;
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-}
-.completion-rule {
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--ink);
-}
-.completion-total {
-  font-size: var(--type-title);
-  font-weight: 500;
-  line-height: 0.9;
-}
-.completion-label {
-  grid-column: 1 / -1;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: var(--type-caption);
-  letter-spacing: 0.16em;
-  text-align: right;
-}
-
-.control-band {
-  display: grid;
-  grid-template-columns: minmax(500px, 1fr) auto;
-  align-items: stretch;
-  border-bottom: 1px solid var(--ink);
-}
-.filters {
-  display: flex;
-  min-width: 0;
-}
-.filters a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 0 24px;
-  border-right: 1px solid var(--line-light);
-  font-family: var(--sans-id);
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.filters a:first-child {
-  padding-left: 0;
-}
-.filters a span {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--type-caption);
-}
-.filters a.is-active::after {
-  content: "";
-  position: absolute;
-  right: 20px;
-  bottom: -1px;
-  left: 20px;
-  height: 4px;
-  background: var(--accent);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
-}
-.filters a:first-child::after {
-  left: 0;
-}
-.status-legend {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-  font-family: var(--sans-id);
-  white-space: nowrap;
-}
-.legend-title {
-  color: var(--muted);
-  font-size: var(--type-caption);
-  letter-spacing: 0.14em;
-}
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--type-caption);
-  font-weight: 500;
-}
-.status-swatch {
-  width: 19px;
-  height: 19px;
-  display: inline-block;
-  border: 1px solid var(--line);
 }
 
 .problem-table {
@@ -1037,7 +809,6 @@ a.problem-row.is-answer-closed:hover {
   color: var(--disabled-hover);
 }
 a.problem-row.is-answer-closed .problem-id,
-a.problem-row.is-answer-closed .problem-day,
 a.problem-row.is-answer-closed .problem-category,
 a.problem-row.is-answer-closed .problem-score,
 a.problem-row.is-answer-closed .problem-score small {
@@ -1189,7 +960,6 @@ a.problem-row.is-answer-closed .problem-score small {
 .problem-id b {
   font-size: var(--type-lead);
 }
-.problem-day,
 .problem-category {
   color: var(--muted);
   font-family: var(--sans-id);
@@ -1277,13 +1047,6 @@ a.problem-row.is-answer-closed .problem-score small {
     line-height: var(--leading-caption);
   }
 }
-.problem-score.is-pending {
-  color: var(--status-pending);
-}
-.problem-score.is-pending small {
-  color: var(--status-pending);
-  letter-spacing: 0.05em;
-}
 /* State labels, the same in the list, the rail, the problem's header and
    its preview: one 12px bold line in words, no box. The wait before the
    next answer is in the accent, since it is the one state that stops the
@@ -1320,200 +1083,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   background: none;
   color: inherit;
 }
-.problem-score.is-unanswered {
-  color: var(--muted);
-}
-.problem-score.is-unanswered small {
-  color: var(--muted);
-  font-size: var(--type-caption);
-  letter-spacing: 0.04em;
-}
-
-.status-unanswered {
-  background: transparent;
-}
-.status-zero {
-  background-color: var(--status-zero-pale);
-  background-image: linear-gradient(
-    153deg,
-    transparent 48.5%,
-    var(--status-zero) 49%,
-    var(--status-zero) 50%,
-    transparent 50.5%
-  );
-}
-.status-zero::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 10px 15px;
-  border: 1px solid var(--status-zero);
-  clip-path: polygon(0 0, 80% 0, 100% 38%, 100% 100%, 20% 100%, 0 65%);
-}
-.status-partial {
-  background-color: var(--status-partial-pale);
-  background-image: linear-gradient(
-    153deg,
-    transparent 50%,
-    var(--status-partial) 50%
-  );
-}
-.status-partial::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 48% 0 0;
-  background: var(--status-partial);
-  clip-path: polygon(0 0, 78% 0, 100% 50%, 74% 100%, 0 100%);
-  opacity: 0.26;
-}
-.status-pending {
-  background-color: var(--status-pending-pale);
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 9px,
-    var(--status-pending) 9px 12px
-  );
-}
-.status-pending::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: 55%;
-  width: 16px;
-  background: var(--status-pending);
-  clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
-  opacity: 0.24;
-}
-.status-complete {
-  background-color: var(--status-complete-pale);
-  background-image:
-    linear-gradient(145deg, transparent 0 32%, white 32% 52%, transparent 52%),
-    linear-gradient(32deg, transparent 0 62%, var(--status-complete) 62%);
-}
-.status-complete::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 0 66%;
-  background: var(--ink);
-  clip-path: polygon(35% 0, 100% 0, 100% 100%, 0 100%);
-  opacity: 0.12;
-}
-.status-complete::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 48% 0 0;
-  background: var(--status-complete);
-  clip-path: polygon(0 0, 75% 0, 100% 48%, 72% 100%, 0 100%);
-  opacity: 0.24;
-}
-.status-swatch.status-unanswered,
-.status-swatch.status-zero,
-.status-swatch.status-partial,
-.status-swatch.status-pending,
-.status-swatch.status-complete {
-  position: relative;
-  padding: 0;
-}
-.status-swatch.status-unanswered {
-  background: var(--paper);
-}
-.status-swatch.status-zero::after {
-  inset: 3px;
-}
-.status-swatch.status-partial::before {
-  inset: 0 46% 0 0;
-}
-.status-swatch.status-pending::before {
-  left: 50%;
-  width: 5px;
-}
-.status-swatch.status-complete::after {
-  inset: 0 46% 0 0;
-}
-
-/* 問題ナビゲーションでは状態の色と形を小さな記号に限定する */
-.problem-rail a.status-unanswered,
-.problem-rail a.status-zero,
-.problem-rail a.status-partial,
-.problem-rail a.status-pending,
-.problem-rail a.status-complete {
-  background-color: transparent;
-  background-image: none;
-}
-
-.problem-rail a.status-unanswered::before,
-.problem-rail a.status-unanswered::after,
-.problem-rail a.status-zero::before,
-.problem-rail a.status-zero::after,
-.problem-rail a.status-partial::before,
-.problem-rail a.status-partial::after,
-.problem-rail a.status-pending::before,
-.problem-rail a.status-pending::after,
-.problem-rail a.status-complete::before,
-.problem-rail a.status-complete::after {
-  content: none;
-}
-
-.problem-rail a.status-unanswered::before,
-.problem-rail a.status-zero::before,
-.problem-rail a.status-partial::before,
-.problem-rail a.status-pending::before,
-.problem-rail a.status-complete::before {
-  position: absolute;
-  left: 10px;
-  top: 0;
-  bottom: 0;
-  width: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: none;
-  clip-path: none;
-  font-family: var(--sans-id);
-  font-size: var(--type-lead);
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  opacity: 1;
-  transform: none;
-}
-
-.problem-rail a.status-unanswered::before {
-  content: "—";
-  color: var(--muted);
-  font-weight: 500;
-}
-.problem-rail a.status-zero::before {
-  content: "×";
-  color: var(--status-zero);
-}
-.problem-rail a.status-partial::before {
-  content: "◐";
-  color: var(--ink);
-}
-.problem-rail a.status-pending::before {
-  content: "…";
-  color: var(--status-pending);
-}
-.problem-rail a.status-complete::before {
-  content: "✓";
-  color: var(--status-complete);
-}
-.problem-rail a.is-cooldown::before {
-  content: attr(data-cooldown);
-  width: 38px;
-  color: var(--accent);
-  font-family: var(--sans-id);
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
 
 .site-footer {
   max-width: var(--page-max-width);
@@ -1527,23 +1096,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-family: var(--mono);
   font-size: var(--type-caption);
   letter-spacing: 0.1em;
-}
-.site-footer b {
-  color: var(--success);
-  font-weight: 500;
-}
-.site-footer b::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-right: 8px;
-  display: inline-block;
-  background: var(--success);
-  transform: rotate(45deg);
-}
-
-.linked-page {
-  padding-top: 0;
 }
 /* The title takes columns 1-8 and a note starts on column 9, flush left on
    the title's last line. */
@@ -1583,16 +1135,12 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
-.history-row,
 .ranking-row {
   min-height: var(--table-row-height);
   display: grid;
   align-items: center;
   border-bottom: var(--table-rule);
   font-family: var(--sans-id);
-}
-.history-row {
-  grid-template-columns: 110px minmax(320px, 1fr) 250px 150px;
 }
 /* The rank takes column 1, the team 2-10 and the score 11-12, ending on
    the right margin. */
@@ -1623,19 +1171,10 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
     grid-column: -3 / -1;
   }
 }
-.history-row > * {
-  padding: 0 var(--table-cell-padding);
-}
-.history-heading,
 .ranking-heading {
   min-height: var(--table-header-height);
   color: var(--muted);
   font-size: var(--table-header-size);
-  font-weight: 500;
-}
-.history-row time,
-.history-row strong {
-  font-family: var(--mono);
   font-weight: 500;
 }
 .ranking-position,
@@ -1643,7 +1182,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.history-row > :last-child,
 .ranking-row > :last-child {
   text-align: right;
 }
@@ -1686,11 +1224,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .ranking-own-marker::before {
   content: "◆";
   font-size: var(--type-caption);
-}
-.ranking-gap {
-  padding: 24px 16px;
-  color: var(--muted);
-  font-family: var(--mono);
 }
 /* The date takes columns 1-2 and the notice 3-10, a measure that stays
    readable on wide screens. */
@@ -1791,20 +1324,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
-
-/* Problem detail */
-.detail-main {
-  padding-right: 32px;
-  padding-bottom: 96px;
-  padding-left: 24px;
-}
-.detail-crumb {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 0;
-  color: var(--muted);
-}
 /* The problem list takes columns 1-2 and the problem 3-12. */
 .detail-layout {
   display: grid;
@@ -1832,7 +1351,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 }
 .detail-layout.is-rail-hidden .problem-hero,
 .detail-layout.is-rail-hidden .reading-section,
-.detail-layout.is-rail-hidden .environment-section,
 .detail-layout.is-rail-hidden .content-grid > .content-section {
   padding-left: 0;
 }
@@ -2048,37 +1566,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   line-height: 1;
   text-align: center;
 }
-.preview-status.is-unanswered {
-  color: inherit;
-}
-.preview-status.is-zero {
-  color: inherit;
-}
-.preview-status.is-partial {
-  color: inherit;
-}
-.preview-status.is-pending {
-  color: inherit;
-}
-.preview-status.is-complete {
-  color: inherit;
-}
-.preview-status.is-unanswered::before {
-  content: "—";
-  font-weight: 500;
-}
-.preview-status.is-zero::before {
-  content: "×";
-}
-.preview-status.is-partial::before {
-  content: "◐";
-}
-.preview-status.is-pending::before {
-  content: "…";
-}
-.preview-status.is-complete::before {
-  content: "✓";
-}
 .preview-score {
   color: inherit;
   font-family: var(--mono);
@@ -2109,25 +1596,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   justify-content: space-between;
   gap: 32px;
   padding: 0 0 32px;
-}
-.hero-index {
-  align-self: stretch;
-  padding: 48px 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-family: var(--sans-id);
-}
-.hero-index span {
-  color: var(--muted);
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-}
-.hero-index strong {
-  font-size: var(--type-display);
-  line-height: 0.85;
-  letter-spacing: -0.05em;
 }
 .hero-copy {
   position: relative;
@@ -2237,31 +1705,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   color: var(--disabled);
   font-weight: 600;
 }
-.hero-facet {
-  display: none;
-}
-.hero-facet i {
-  position: absolute;
-  display: block;
-}
-.hero-facet i:nth-child(1) {
-  inset: 0 0 48% 44%;
-  background: var(--accent-pale);
-  clip-path: polygon(42% 0, 100% 0, 100% 100%, 0 100%);
-}
-.hero-facet i:nth-child(2) {
-  inset: 26% 0 0 18%;
-  background: var(--accent-pale);
-  clip-path: polygon(55% 0, 100% 22%, 100% 100%, 0 100%, 20% 44%);
-}
-.hero-facet i:nth-child(3) {
-  right: 0;
-  bottom: 0;
-  width: 44%;
-  height: 34%;
-  background: var(--accent-light);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
 /* The problem text takes columns 3-8 and the answer 9-12. */
 .content-grid {
   display: grid;
@@ -2276,7 +1719,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   padding-left: 0;
 }
 .reading-section,
-.environment-section,
 .answer-section {
   padding: 0 0 48px;
 }
@@ -2312,26 +1754,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 }
 .reading-copy > .markdown > :first-child {
   margin-top: 0;
-}
-.environment-section {
-  grid-column: 1;
-  display: block;
-}
-.environment-list {
-  max-width: 760px;
-  margin: 24px 0 0;
-  font-family: var(--mono);
-}
-.environment-list div {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  padding: 8px 0;
-}
-.environment-list dt {
-  color: var(--muted);
-}
-.environment-list dd {
-  margin: 0;
 }
 body.is-resizing-answer {
   cursor: nesw-resize;
@@ -2417,14 +1839,6 @@ body.is-resizing-answer {
 .draft-save-status:focus-within .draft-save-tooltip {
   opacity: 1;
   visibility: visible;
-}
-.answer-heading-row p i {
-  width: 7px;
-  height: 7px;
-  display: inline-block;
-  margin-right: 8px;
-  background: var(--success);
-  transform: rotate(45deg);
 }
 textarea {
   width: 100%;
@@ -2556,9 +1970,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     padding: calc(24px - 4px) 24px calc(24px - 1px);
   }
 }
-.button-primary span {
-  font-size: var(--type-lead);
-}
 /* The least a button is high; each place sets its own above it. */
 :where(.button-secondary) {
   min-height: 32px;
@@ -2570,12 +1981,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
 .button-secondary:hover {
   background: var(--inverse);
   color: white;
-}
-.button-secondary small {
-  margin-left: 16px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--type-caption);
 }
 .answer-actions button:focus-visible {
   outline: 3px solid var(--accent-light);
@@ -2599,9 +2004,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .brand-edition {
     display: none;
   }
-  .team-identity {
-    display: none;
-  }
   .header-ranking {
     flex-basis: 320px;
   }
@@ -2612,18 +2014,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-column: 12;
     grid-row: 1;
     display: block;
-  }
-  .global-nav a {
-    padding: 0 16px;
-  }
-  .control-band {
-    grid-template-columns: 1fr;
-  }
-  .status-legend {
-    min-height: 56px;
-    padding-left: 0;
-    border-top: 1px solid var(--line-light);
-    border-left: 0;
   }
 }
 
@@ -2829,9 +2219,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .linked-page {
-    padding-top: 24px;
-  }
   .linked-page-heading {
     gap: 16px;
     padding: 32px 0 24px;
@@ -2858,13 +2245,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .table-tools {
     height: auto;
     justify-content: flex-start;
-  }
-  .history-list,
-  .ranking-list {
-    overflow-x: auto;
-  }
-  .history-row {
-    min-width: 830px;
   }
   .ranking-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2940,15 +2320,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .notice-entry h2:where(:not(.markdown *)) {
     font-size: var(--type-body);
   }
-  .detail-main {
-    padding-right: 0;
-    padding-left: 0;
-  }
-  .detail-crumb {
-    min-height: 56px;
-    margin-bottom: 0;
-    padding: 0 16px;
-  }
   .detail-layout {
     display: block;
   }
@@ -3018,8 +2389,7 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .content-grid {
     display: block;
   }
-  .reading-section,
-  .environment-section {
+  .reading-section {
     padding: 0 0 48px;
   }
   .answer-section {
