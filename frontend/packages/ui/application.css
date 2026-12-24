@@ -587,7 +587,7 @@ html[data-theme="dark"] .markdown .shiki span {
 .markdown > .is-figure {
   margin-bottom: var(--md-line);
 }
-/* Safari paints a selected figure over with the selection colour. A figure
+/* Safari paints a selected figure over with the selection color. A figure
    opens on a click and has no text to copy, so a selection passes it by. */
 .markdown > .is-figure {
   -webkit-user-select: none;

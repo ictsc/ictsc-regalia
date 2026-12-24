@@ -8,7 +8,7 @@ const layout = defineLayout({
   typeSizes: [14],
   typeSizesIn: { code: [13] },
   onColumns: [{ selector: ".lead", from: 0 }],
-  rows: [{ row: ".row", cells: [".a", ".b"], centredFrom: 0 }],
+  rows: [{ row: ".row", cells: [".a", ".b"], centeredFrom: 0 }],
   mayCut: [".short"],
   ignore: ["svg"],
 });
@@ -46,7 +46,7 @@ for (const [rule, body] of [
     `<div class="row"><span class="a">a</span><span class="b" style="position:relative;top:3px">b</span></div>`,
   ],
   [
-    "centre",
+    "center",
     `<div class="row" style="height:42px"><span class="a">a</span><span class="b">b</span></div>`,
   ],
   [

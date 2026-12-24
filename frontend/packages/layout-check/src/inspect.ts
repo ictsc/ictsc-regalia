@@ -133,7 +133,7 @@ export function inspectInPage(layout: Layout): Finding[] {
   };
 
   // Rows: cells side by side share a baseline and keep clear of each other.
-  for (const { row, cells, centredFrom } of layout.rows) {
+  for (const { row, cells, centeredFrom } of layout.rows) {
     for (const element of document.querySelectorAll(row)) {
       if (!visible(element)) continue;
       const measured = cells.flatMap((selector) => {
@@ -162,19 +162,19 @@ export function inspectInPage(layout: Layout): Finding[] {
           },
         ];
       });
-      // Cells of different sizes on one baseline cannot all be centred, so
+      // Cells of different sizes on one baseline cannot all be centered, so
       // the largest type stands for the row.
       const main = measured.reduce<(typeof measured)[number] | undefined>(
         (best, cell) =>
           best && best.capHeight >= cell.capHeight ? best : cell,
         undefined,
       );
-      if (main && centredFrom !== undefined && innerWidth >= centredFrom) {
+      if (main && centeredFrom !== undefined && innerWidth >= centeredFrom) {
         const box = element.getBoundingClientRect();
         const off =
           main.baseline - main.capHeight / 2 - (box.top + box.height / 2);
         if (Math.abs(off) > 1.5)
-          report("centre", element, `${main.selector} ${off.toFixed(1)}px`);
+          report("center", element, `${main.selector} ${off.toFixed(1)}px`);
       }
       measured.forEach((one, index) => {
         for (const other of measured.slice(index + 1)) {

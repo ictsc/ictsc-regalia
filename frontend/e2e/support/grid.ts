@@ -39,7 +39,7 @@ export const layout = defineLayout({
         ".problem-category",
         ".problem-title-text",
       ],
-      centredFrom: 761,
+      centeredFrom: 761,
     },
     {
       row: ".ranking-row:not(.ranking-heading)",
@@ -50,7 +50,7 @@ export const layout = defineLayout({
         ".ranking-own-marker",
         ".ranking-score",
       ],
-      centredFrom: 761,
+      centeredFrom: 761,
     },
   ],
   mayCut: [".rail-title", ".problem-title-text"],

@@ -13,7 +13,7 @@ const layout = defineLayout({
   },
   typeSizes: [12, 16, 20, 32, 48],
   onColumns: [{ selector: "h1", from: 0 }],
-  rows: [{ row: "a.row", cells: [".id", ".title"], centredFrom: 761 }],
+  rows: [{ row: "a.row", cells: [".id", ".title"], centeredFrom: 761 }],
   mayCut: [".title"],
   ignore: ["svg"],
 });
@@ -26,7 +26,7 @@ await expectLayout(page, layout);
 | `edge`      | 上下の端が `module` に乗らない箱と罫線（影やグラデーションで引いた線も含む） |
 | `column`    | 列の線から始まらない `onColumns` の要素                                      |
 | `baseline`  | 同じ行の `cells` で、文字の下端が揃わないもの                                |
-| `centre`    | `centredFrom` 以上の画面幅で、文字が行の高さの中央にない行                   |
+| `center`    | `centeredFrom` 以上の画面幅で、文字が行の高さの中央にない行                  |
 | `overlap`   | 同じ行の `cells` で、重なっているもの                                        |
 | `type-size` | `typeSizes` にない文字サイズ                                                 |
 | `cut`       | 途中で切れている文字（`mayCut` を除く）                                      |

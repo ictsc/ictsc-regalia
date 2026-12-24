@@ -171,7 +171,7 @@
   gap: 16px;
   margin-bottom: 16px;
 }
-/* A badge is a box, so it is centred on the title rather than its text. */
+/* A badge is a box, so it is centered on the title rather than its text. */
 .admin-panel-heading:has(.admin-badge) {
   align-items: center;
 }

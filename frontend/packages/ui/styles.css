@@ -41,7 +41,7 @@
        position before size.
      - Twelve columns with a 24px gutter inside the page margins. Fields
        span whole columns and text starts flush left on a column line;
-       the gutter, not padding or rules, separates neighbouring fields.
+       the gutter, not padding or rules, separates neighboring fields.
      ui/grid.test.ts checks the stylesheets keep to this. */
   --unit: 8px;
   --baseline: 24px;
@@ -72,7 +72,7 @@
   --table-cell-padding: 16px;
   --table-header-size: var(--type-caption);
   /* Every rule of a table or list, its heading's included, and those around
-     a figure: one weight and one colour on every page. In the dark theme a
+     a figure: one weight and one color on every page. In the dark theme a
      white rule looks heavier than a grey one of the same width. */
   --table-rule: 1px solid var(--line-light);
 }
@@ -180,7 +180,7 @@ body {
 }
 /* Selected text is in the theme's red. On a red surface, the own team's
    row, the pair is swapped so the selection still shows. Safari fades an
-   opaque selection colour but takes a translucent one as it is, hence the
+   opaque selection color but takes a translucent one as it is, hence the
    99%. */
 ::selection {
   background: color-mix(in srgb, var(--accent-interactive) 99%, transparent);
@@ -1247,7 +1247,7 @@ a.problem-row.is-answer-closed .problem-score small {
   font-size: var(--type-caption);
   white-space: nowrap;
 }
-/* The ID, score, category and title share one baseline, centred in the row
+/* The ID, score, category and title share one baseline, centered in the row
    at the same height in every row; the score's state hangs under it, in the
    space below, and does not move it. */
 @media (min-width: 761px) {
@@ -1602,7 +1602,7 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 }
 @media (min-width: 761px) {
   /* The three cells mix typefaces, so they share a baseline, and that line
-     as a whole is centred in the row. */
+     as a whole is centered in the row. */
   .ranking-row:not(.ranking-heading) {
     align-items: baseline;
     align-content: center;
@@ -2085,7 +2085,7 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   text-align: right;
 }
 /* In the preview the state is a line of its own, like the others: on the
-   dark card it keeps the card's text colour and says what it is. */
+   dark card it keeps the card's text color and says what it is. */
 .preview-cooldown,
 .preview-closed {
   grid-column: 1 / -1;

@@ -2,7 +2,7 @@
 import { onMounted } from "vue";
 import { initializeGridOverlay, useGridOverlay } from "../grid-overlay";
 
-// The contestant site centres its page; the admin screen is anchored to the
+// The contestant site centers its page; the admin screen is anchored to the
 // left edge and wider. The overlay follows the same frame.
 withDefaults(defineProps<{ anchor?: "center" | "start" }>(), {
   anchor: "center",

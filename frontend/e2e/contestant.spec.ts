@@ -921,8 +921,13 @@ test("以前のデモで止めた時計が残っていても、待ち時間は�
 });
 
 test("本文は右端まで揃い、字間が広がりすぎる段落だけ左揃えにする @layout", async ({
+  browserName,
   page,
 }) => {
+  // LinuxのWebKitは、justifyでも日本語の字間を広げない（Safariは広げる）。
+  const spreadsJapanese = !(
+    browserName === "webkit" && process.platform === "linux"
+  );
   const plain =
     "監視の記録を見ると、応答しなくなる直前まで目立った変化はなく、機器にも異常は残っていません。".repeat(
       5,
@@ -937,6 +942,7 @@ test("本文は右端まで揃い、字間が広がりすぎる段落だけ左�
     const paragraphs = page.locator(".reading-copy .markdown > p");
     await expect(paragraphs.nth(0)).toHaveCSS("text-align", "justify");
     await expect(paragraphs.nth(1)).toHaveCSS("text-align", "left");
+    if (!spreadsJapanese) continue;
     const short = await paragraphs.nth(0).evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);

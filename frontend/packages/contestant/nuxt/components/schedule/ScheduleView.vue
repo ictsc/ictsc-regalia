@@ -98,7 +98,7 @@ const format = (iso: string) =>
     width: calc(var(--span-2) + var(--grid-gutter));
   }
 }
-/* The running slot is bold as well as labelled, not marked by color. */
+/* The running slot is bold as well as labeled, not marked by color. */
 .schedule-table tr.is-running td {
   font-weight: 700;
 }
