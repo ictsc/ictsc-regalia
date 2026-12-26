@@ -8,13 +8,43 @@
 
 | 環境変数 | 内容 |
 | -------- | ---- |
-| `ICTSC_RSTATE_BASE_URL` | rstateのURL（例: `https://rstate.example`）。二次予選モードで必須 |
-| `ICTSC_RSTATE_ADMIN_USER` | Basic認証のユーザー。既定`ictsc`（rstateの固定アカウント）。前段のproxyで別の認証をかける場合だけ変える |
-| `ICTSC_RSTATE_ADMIN_PASSWORD` | rstateの`adminpass`。二次予選モードで必須 |
+| `ICTSC_RSTATE_BASE_URL` | rstateのURL（例: `https://rstate.ictsc.net`）。二次予選モードで必須 |
+| `ICTSC_RSTATE_ADMIN_USER` | Regaliaが送るBasic認証のユーザー。既定`ictsc`。前段のproxyのユーザーを`ictsc`以外にした場合だけ変える |
+| `ICTSC_RSTATE_ADMIN_PASSWORD` | Regaliaが送るBasic認証のパスワード。前段のproxyがあればproxyのパスワード、rstateへ直接つなぐならrstateの`adminpass`。二次予選モードで必須 |
 | `ICTSC_RSTATE_POLL_INTERVAL` | 状態を取りに行く間隔。既定`10s` |
-| `ICTSC_RSTATE_ALLOW_HTTP` | `true`でrstateへのHTTP接続を許可（rstateは既定でHTTPのみで待ち受ける）。既定`false` |
+| `ICTSC_RSTATE_ALLOW_HTTP` | `true`でrstateへのHTTP接続を許可。前段のproxyを通さずrstateへ直接つなぐ場合だけ使う（rstateはHTTPでしか待ち受けない）。既定`false` |
 
 二次予選モードでは`ICTSC_SSTATE_*`と`ICTSC_CALLBACK_BASE_URL`は不要です。
+
+Regaliaが送れるBasic認証は1組だけです。Regaliaは`Authorization`ヘッダーに
+`ICTSC_RSTATE_ADMIN_USER`と`ICTSC_RSTATE_ADMIN_PASSWORD`を入れ、URLに認証情報は書けません。
+
+### 前段のproxy（HTTPS + Basic認証）
+
+2026年の二次予選では、rstateの前にnginxを置いてHTTPSで公開しています（構成は
+[ictsc/infra-ictsc2026pr](https://github.com/ictsc/infra-ictsc2026pr)の`rstate/compose.yaml`）。
+
+```text
+Regalia ──(nginxのuser/pass)──▶ nginx ──(Authorizationをictsc:adminpassに差し替え)──▶ rstate
+```
+
+- nginxは`rstate.ictsc.net`をLet's Encryptの証明書でHTTPSで受け、全パスに独自のBasic認証
+  （`htpasswd`）をかけます。rstate自身では認証のない`POST /backend/:teamid/:probcode`も、
+  ここで塞がれます。
+- nginxは自分の認証を通ったリクエストの`Authorization`を、rstateの`/admin`用
+  （`ictsc:<adminpass>`）に差し替えてから渡します。rstateのユーザー名は`ictsc`で固定です。
+- rstateの8089番はVMの中（`127.0.0.1`）でしか待ち受けません。
+
+この構成でのRegaliaの設定は次のとおりです。`htpasswd`のユーザーを`ictsc`にしているので、
+`ICTSC_RSTATE_ADMIN_USER`は既定のままでよく、`ICTSC_RSTATE_ALLOW_HTTP`も使いません。
+
+```text
+ICTSC_RSTATE_BASE_URL=https://rstate.ictsc.net
+ICTSC_RSTATE_ADMIN_PASSWORD=<nginxのhtpasswdのパスワード>
+```
+
+ictsc-k8s-devでは`ICTSC_RSTATE_ADMIN_PASSWORD`を、Secret `regalia-rstate`の`admin-password`から
+渡しています。値を変えたらbackendを再起動してください（環境変数は自動では更新されません）。
 
 ## 使うrstateのAPI
 
@@ -47,8 +77,12 @@ rstateの準備期間判定（`pkg/utils/util.go`）は2022年の固定日時と
 デプロイしてください（設定から読めるようにする件は
 [ictsc/rstate#43](https://github.com/ictsc/rstate/issues/43)）。
 
-`POST /backend/:teamid/:probcode`はBasic認証の外にあり、誰でも再展開を依頼できます。
-Regaliaは使わないので、rstateは外部から届かない場所に置いてください。
+`POST /backend/:teamid/:probcode`はrstateのBasic認証の外にあり、誰でも再展開を依頼できます。
+Regaliaは使わないので、rstateは外部から直接届かない場所に置き、公開するときは前段のproxyで
+認証をかけてください。
+
+rstateは`adminpass`を`TF_VAR_infra_password`としてTerraformにも渡します。`adminpass`は
+年度のインフラパスにし、Regaliaには渡しません（前段のproxyを使う場合）。
 
 ## 状態の対応
 
