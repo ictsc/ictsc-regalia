@@ -31,7 +31,7 @@
     "jsdom": "^31.0.0",
     "msw": "^2.4.6",
     "prettier": "^3.3.3",
-    "storybook": "10.6.2"
+    "storybook": "10.6.11"
   },
   "prettier": "@ictsc/config/prettier"
 }
