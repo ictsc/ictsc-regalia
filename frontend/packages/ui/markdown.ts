@@ -13,6 +13,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeKatex from "rehype-katex";
 import rehypeShiki from "@shikijs/rehype";
 import rehypeStringify from "rehype-stringify";
+import { fieldStyle, parseFigureField } from "./figure-field";
 
 type HastNode = {
   type: string;
@@ -21,6 +22,47 @@ type HastNode = {
   children?: HastNode[];
   value?: string;
 };
+
+type MdastNode = {
+  type: string;
+  lang?: string | null;
+  meta?: string | null;
+  data?: { hProperties?: Record<string, unknown> };
+  children?: MdastNode[];
+};
+
+/**
+ * Carries a ```mermaid block's field ("```mermaid 6x12") to the code element,
+ * where the sanitizer keeps it only if it looks like a field.
+ */
+function remarkMermaidField() {
+  return (tree: MdastNode) => {
+    const visit = (node: MdastNode) => {
+      if (node.type === "code" && node.lang === "mermaid" && node.meta) {
+        const field = node.meta.trim().split(/\s+/)[0];
+        node.data = {
+          ...node.data,
+          hProperties: { ...node.data?.hProperties, dataFigure: field },
+        };
+      }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
+/** Sizes an element to its grid field (figure-field.ts). */
+function markFigure(node: HastNode, fieldText: unknown, className: string[]) {
+  const field = parseFigureField(fieldText);
+  if (!field) return false;
+  node.properties = {
+    ...node.properties,
+    className: [...className, "grid-figure"],
+    dataFigure: `${field.columns}x${field.lines}`,
+    style: fieldStyle(field),
+  };
+  return true;
+}
 
 /** Maps a content image file name to the URL that serves it. */
 export type ImageUrl = (name: string) => string;
@@ -66,6 +108,10 @@ function rehypeContentImages() {
           return;
         }
         node.properties.src = rewriteImageSource(src, imageUrl);
+        // The title declares the image's field; it is not shown.
+        if (markFigure(node, node.properties.title, [])) {
+          delete node.properties.title;
+        }
       }
       node.children?.forEach(visit);
     };
@@ -92,7 +138,7 @@ function rehypeMermaidBlocks() {
           const source = (code.children ?? [])
             .map((text) => text.value ?? "")
             .join("");
-          node.children![index] = {
+          const box: HastNode = {
             type: "element",
             tagName: "div",
             properties: { className: ["mermaid-diagram"] },
@@ -105,6 +151,8 @@ function rehypeMermaidBlocks() {
               },
             ],
           };
+          markFigure(box, code.properties?.dataFigure, ["mermaid-diagram"]);
+          node.children![index] = box;
           return;
         }
         visit(child);
@@ -118,12 +166,19 @@ const processor = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkRehype)
+  .use(remarkMermaidField)
+  .use(remarkRehype, {
+    footnoteLabel: "脚注",
+    footnoteBackLabel: "本文へ戻る",
+  })
   .use(rehypeSanitize, {
     ...defaultSchema,
     attributes: {
       ...defaultSchema.attributes,
-      code: [["className", /^language-./, "math-inline", "math-display"]],
+      code: [
+        ["className", /^language-./, "math-inline", "math-display"],
+        ["dataFigure", /^\d{1,2}x\d{1,2}$/],
+      ],
     },
   })
   .use(rehypeContentImages)

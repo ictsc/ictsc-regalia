@@ -27,6 +27,20 @@ export default defineConfig({
       },
     },
     {
+      name: "contestant-webkit",
+      testMatch: "contestant.spec.ts",
+      grep: /@layout/,
+      use: {
+        ...devices["Desktop Safari"],
+        baseURL: process.env.E2E_STATIC_ORIGIN ?? "http://127.0.0.1:3000",
+      },
+    },
+    {
+      name: "layout-check",
+      testMatch: "layout-check.spec.ts",
+      use: devices["Desktop Chrome"],
+    },
+    {
       name: "admin-chromium",
       testMatch: "admin.spec.ts",
       use: {

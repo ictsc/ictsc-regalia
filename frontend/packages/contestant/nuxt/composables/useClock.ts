@@ -17,6 +17,12 @@ export function useDemoMode() {
   return useState<boolean>("demo-mode", runtimeDemoMode);
 }
 
+/**
+ * A demo shows one fixed time, across reloads too. A time kept from an
+ * earlier demo would show waits of months, so it lasts a day.
+ */
+const demoClockLifetime = 24 * 60 * 60 * 1000;
+
 export function loadDemoClock() {
   const now = Date.now();
   if (typeof window === "undefined") return now;
@@ -24,7 +30,8 @@ export function loadDemoClock() {
     const key = "ictsc-demo-now";
     const saved = localStorage.getItem(key);
     const parsed = saved == null ? Number.NaN : Number(saved);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    if (parsed > 0 && parsed <= now && now - parsed <= demoClockLifetime)
+      return parsed;
     localStorage.setItem(key, String(now));
   } catch {
     // When storage is unavailable, keep the clock fixed until page reload.

@@ -159,9 +159,9 @@ const cooldown = computed(() =>
 );
 const displayCooldown = computed(() =>
   problemCooldown.remainingSeconds(
-    code,
     nextSubmittableAt.value,
     displayNow.value,
+    data.value?.answers.metadata?.lastSubmittedAt,
   ),
 );
 const cooldownMinutes = computed(() => Math.ceil(displayCooldown.value / 60));
@@ -179,9 +179,9 @@ const railItems = computed<ProblemRailItem[]>(() =>
         problem.code === code
           ? cooldownMinutes.value
           : problemCooldown.remainingMinutes(
-              problem.code,
               problem.nextSubmittableAt,
               displayNow.value,
+              latest?.submittedAt,
             ),
       pending: !resultsHidden.value && !!latest && latest.score == null,
       submitted: resultsHidden.value && !!latest,

@@ -21,7 +21,7 @@ export function saveAnswerWidth(storage: Storage, width: number | undefined) {
 }
 
 /** Shortest answer field; matches the editor's CSS min-height. */
-export const minAnswerHeight = 250;
+export const minAnswerHeight = 240;
 /** The preview caps at 70vh, so the editor does too. */
 export const answerHeightVh = 0.7;
 export const answerHeightStorageKey = "regalia/answer-height";
@@ -32,7 +32,12 @@ export const minLogHeight = 160;
 export const logHeightVh = 0.5;
 export const logHeightStorageKey = "regalia/log-height";
 
-/** Keeps a requested field height between the minimum and the viewport cap. */
+const heightModule = 8;
+
+/**
+ * Keeps a requested field height between the minimum and the viewport cap,
+ * in whole 8px modules so what follows the field stays on the page's grid.
+ */
 export function clampFieldHeight(
   height: number,
   viewportHeight = typeof window === "undefined"
@@ -42,7 +47,10 @@ export function clampFieldHeight(
   maxHeightVh: number = answerHeightVh,
 ): number {
   const max = Math.max(minHeight, viewportHeight * maxHeightVh);
-  return Math.round(Math.min(Math.max(height, minHeight), max));
+  return (
+    Math.floor(Math.min(Math.max(height, minHeight), max) / heightModule) *
+    heightModule
+  );
 }
 
 export function loadAnswerHeight(storage: Storage): number | undefined {

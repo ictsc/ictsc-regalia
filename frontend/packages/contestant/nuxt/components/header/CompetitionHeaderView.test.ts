@@ -85,3 +85,57 @@ describe("CompetitionHeaderView", () => {
     expect(clock?.text()).toContain("02:13:48");
   });
 });
+
+describe("CompetitionHeaderView ranking menu", () => {
+  it("keeps the browser's menu outside demo mode", async () => {
+    const wrapper = mountHeader();
+    const event = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+    });
+    wrapper.find(".header-ranking").element.dispatchEvent(event);
+    await wrapper.vm.$nextTick();
+    expect(event.defaultPrevented).toBe(false);
+    expect(wrapper.find(".header-ranking-menu").exists()).toBe(false);
+  });
+
+  it("picks a ranking state from the context menu in demo mode", async () => {
+    const wrapper = mountHeader({
+      rankingMenu: true,
+      rankingPreview: "actual",
+    });
+    await wrapper
+      .find(".header-ranking")
+      .trigger("contextmenu", { clientX: 300, clientY: 40 });
+    const items = wrapper.findAll(".header-ranking-menu [role=menuitemradio]");
+    expect(items.map((item) => item.text())).toEqual([
+      "実際の順位",
+      "1位",
+      "途中の順位",
+      "最下位",
+      "同率あり",
+      "自チームが順位表にない",
+      "順位を出さない（二次予選）",
+    ]);
+    expect(items[0]!.attributes("aria-checked")).toBe("true");
+    await items[4]!.trigger("click");
+    expect(wrapper.emitted("update:rankingPreview")).toEqual([["tie"]]);
+    expect(wrapper.find(".header-ranking-menu").exists()).toBe(false);
+  });
+
+  it("leaves links their own menu and closes on Escape", async () => {
+    const wrapper = mountHeader({ rankingMenu: true });
+    const link = wrapper.find(".header-account a").element;
+    const event = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+    });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    await wrapper.find(".header-ranking").trigger("contextmenu");
+    expect(wrapper.find(".header-ranking-menu").exists()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".header-ranking-menu").exists()).toBe(false);
+  });
+});

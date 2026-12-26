@@ -22,7 +22,6 @@
   --inverse: #1d1d1d;
   --disabled: #6f6f6f;
   --disabled-hover: #1d1d1d;
-  --surface-hover: #f2f2f2;
   --clock-background: #1d1d1d;
   --clock-foreground: #ffffff;
   --preview-background: #1d1d1d;
@@ -32,15 +31,85 @@
   --sans-id: "IBM Plex Sans JP", "Zen Kaku Gothic New", sans-serif;
   --sans-read: "Noto Sans JP", sans-serif;
   --mono: "IBM Plex Mono", monospace;
-  --header-label-size: 12px;
-  --header-value-size: 13px;
-  --header-primary-size: 18px;
+
+  /* Grid system, after Josef Müller-Brockmann's "Grid systems in graphic
+     design":
+     - One module of 8px. Every margin, padding and gap is a multiple of it
+       (4px and 12px are the half steps for small parts), and the text line
+       is three modules, so rows, fields and text share one baseline grid.
+     - Five type sizes and no others. Hierarchy comes from weight and
+       position before size.
+     - Twelve columns with a 24px gutter inside the page margins. Fields
+       span whole columns and text starts flush left on a column line;
+       the gutter, not padding or rules, separates neighboring fields.
+     ui/grid.test.ts checks the stylesheets keep to this. */
+  --baseline: 24px;
+  --type-caption: 12px;
+  --type-body: 16px;
+  --type-lead: 20px;
+  --type-title: 32px;
+  --type-display: 48px;
+  --leading-caption: 16px;
+  --leading-body: 24px;
+  --leading-reading: 32px;
+  --leading-lead: 32px;
+  --leading-title: 40px;
+  --leading-display: 48px;
+  --grid-columns: 12;
+  --grid-gutter: 24px;
+  --header-label-size: var(--type-caption);
+  --header-value-size: var(--type-caption);
+  --header-primary-size: var(--type-lead);
+  /* 1416px of content: twelve 96px columns and eleven 24px gutters. */
   --page-max-width: 1480px;
-  --page-gutter: 34px;
-  --table-header-height: 46px;
-  --table-row-height: 58px;
+  --page-gutter: 32px;
+  /* The top bar: six modules, the 16px label line and 24px figure line of
+     the ranking and clock with 4px above and below. */
+  --header-height: 48px;
+  --table-header-height: 48px;
+  --table-row-height: 56px;
   --table-cell-padding: 16px;
-  --table-header-size: 13px;
+  --table-header-size: var(--type-caption);
+  /* Every rule of a table or list, its heading's included, and those around
+     a figure: one weight and one color on every page. In the dark theme a
+     white rule looks heavier than a grey one of the same width. */
+  --table-rule: 1px solid var(--line-light);
+}
+
+/* Eight columns on tablets, four on phones. */
+@media (max-width: 1000px) {
+  :root {
+    --grid-columns: 8;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --grid-columns: 4;
+    --grid-gutter: 16px;
+  }
+}
+
+/* Declared again in each container, whose own --grid-columns (ten in the
+   admin workspace) then sizes them. */
+:root,
+main {
+  /* Width of one column and of n columns with the gutters between them.
+     They use container query units, so they measure the nearest
+     container (the page's <main> or the admin workspace). */
+  --col: calc(
+    (100cqw - (var(--grid-columns) - 1) * var(--grid-gutter)) /
+      var(--grid-columns)
+  );
+  --span-2: calc(2 * var(--col) + var(--grid-gutter));
+  --span-3: calc(3 * var(--col) + 2 * var(--grid-gutter));
+  --span-4: calc(4 * var(--col) + 3 * var(--grid-gutter));
+  --span-5: calc(5 * var(--col) + 4 * var(--grid-gutter));
+  --span-6: calc(6 * var(--col) + 5 * var(--grid-gutter));
+  --span-8: calc(8 * var(--col) + 7 * var(--grid-gutter));
+}
+/* The browser's own size for it is off the scale. */
+small {
+  font-size: var(--type-caption);
 }
 
 :root[data-theme="dark"] {
@@ -67,7 +136,6 @@
   --inverse: #1e1e1e;
   --disabled: #b3b3b3;
   --disabled-hover: #ffffff;
-  --surface-hover: #242424;
   --clock-background: #ffffff;
   --clock-foreground: #1d1d1d;
   --preview-background: #ffffff;
@@ -92,7 +160,26 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans-id);
-  font-size: 15px;
+  font-size: var(--type-body);
+  /* Every line without a height of its own is three modules, not the
+     face's "normal", which is a different fraction for each face. */
+  line-height: var(--leading-body);
+}
+/* Selected text is in the theme's red. On a red surface, the own team's
+   row, the pair is swapped so the selection still shows. Safari fades an
+   opaque selection color but takes a translucent one as it is, hence the
+   99%. */
+::selection {
+  background: color-mix(in srgb, var(--accent-interactive) 99%, transparent);
+  color: var(--accent-interactive-text);
+}
+.ranking-row.is-team ::selection {
+  background: color-mix(
+    in srgb,
+    var(--accent-interactive-text) 99%,
+    transparent
+  );
+  color: var(--accent-interactive);
 }
 a {
   color: inherit;
@@ -117,47 +204,50 @@ button {
   white-space: nowrap;
   border: 0;
 }
-.eyebrow {
-  font-family: var(--sans-id);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-}
 
+/* The top bar runs on the page's columns: the brand takes columns 1-2,
+   the ranking and menu 3-10 and the clock 11-12. */
 .competition-header {
   width: min(100%, var(--page-max-width));
-  min-height: 64px;
+  min-height: var(--header-height);
   margin-inline: auto;
   padding-inline: var(--page-gutter);
   display: grid;
-  grid-template-columns: 155px minmax(560px, 1fr) 150px;
-  grid-template-rows: 64px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: var(--header-height);
+  column-gap: var(--grid-gutter);
   align-items: stretch;
   font-family: var(--sans-id);
+}
+.competition-header > .brand {
+  grid-column: 1 / span 2;
+}
+.competition-header > .header-performance,
+.competition-header > .simple-header-nav {
+  grid-column: 3 / span 8;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 0 10px 0 0;
+  gap: 12px;
 }
 .brand-name {
-  font-size: 20px;
+  font-size: var(--type-lead);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--leading-body);
   letter-spacing: -0.05em;
 }
 .brand-edition {
-  padding-left: 10px;
+  padding-left: 12px;
   color: var(--muted);
   font-size: var(--header-label-size);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--leading-caption);
   letter-spacing: 0.1em;
 }
 .brand-logo {
   display: block;
-  width: 145px;
+  width: 128px;
   flex: none;
 }
 /* Optical alignment, in fractions of the logo's own box:
@@ -193,8 +283,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   min-width: 0;
   display: flex;
   align-items: stretch;
-  gap: 18px;
-  padding: 0 16px 0 20px;
+  gap: var(--grid-gutter);
 }
 .header-ranking {
   flex: 0 1 300px;
@@ -207,34 +296,39 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 .header-ranking-label {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 500;
   letter-spacing: 0;
-  line-height: 1.35;
+  line-height: var(--leading-caption);
   white-space: nowrap;
 }
 .header-neighbors {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
+/* Each rank is a 16px label line over a 24px figure line, the same two
+   lines as the clock, so the header reads as one row of labels over one
+   row of figures. */
 .header-neighbors > span {
   width: 42px;
   min-width: 0;
   display: grid;
   align-content: center;
-  gap: 3px;
+  gap: 0;
 }
 .header-neighbors small {
   color: var(--muted);
   font-size: var(--header-label-size);
   font-weight: 500;
+  line-height: var(--leading-caption);
 }
 .header-neighbors b {
   font-family: var(--mono);
   font-size: var(--header-value-size);
   font-weight: 500;
+  line-height: var(--leading-body);
   white-space: nowrap;
 }
 .header-neighbors .is-team,
@@ -245,16 +339,20 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   font-size: var(--header-value-size);
   font-weight: 700;
 }
+/* The own team's score and the total can run past 100px; the item takes
+   what it needs so the tie note beside it never overlaps. */
 .header-neighbors .is-team {
-  width: 100px;
+  width: auto;
+  min-width: 100px;
+  flex: none;
 }
 .header-neighbors .is-team b {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
   font-size: var(--header-primary-size);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--leading-body);
 }
 .header-neighbors .is-team strong {
   font-size: var(--header-primary-size);
@@ -262,16 +360,15 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   letter-spacing: -0.05em;
 }
 .header-neighbors .is-team em {
-  font-family: var(--sans-id);
+  font-family: var(--mono);
   font-size: var(--header-value-size);
   font-style: normal;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 500;
 }
 .header-neighbors .is-tie {
   width: 88px;
   min-width: 0;
-  padding-left: 10px;
+  padding-left: 12px;
   border-left: 1px solid var(--line-light);
 }
 .header-neighbors .is-tie small {
@@ -291,10 +388,9 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
-  font-size: 14px;
+  gap: 16px;
+  font-size: var(--type-body);
   font-weight: 600;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 .header-account button {
@@ -305,12 +401,12 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 .theme-toggle {
   min-width: 42px;
-  padding: 6px 8px;
+  padding: calc(8px - 1px) 8px;
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -339,7 +435,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 .mobile-notifications {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .notification-dot {
   width: 8px;
@@ -347,19 +443,69 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   flex: none;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 2px var(--paper);
+}
+/* Demo mode: the states of the top bar's ranking, picked from a context
+   menu. Set like the column filter menus: ink panel, one 40px line per
+   choice; the current one is marked with a filled circle, the others with
+   an open one, and hover underlines, like everywhere else. */
+.header-ranking-menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 264px;
+  display: grid;
+  padding: 8px 0;
+  background: var(--inverse);
+  color: #ffffff;
+}
+.header-ranking-menu-label {
+  margin: 0;
+  padding: 0 16px;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+.header-ranking-menu button {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--sans-id);
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.header-ranking-menu button::before {
+  /* The mark is shown, not read: aria-checked says which is current. */
+  content: "○" / "";
+  width: 1em;
+  font-family: var(--mono);
+}
+.header-ranking-menu button[aria-checked="true"]::before {
+  content: "●" / "";
+}
+.header-ranking-menu button:hover,
+.header-ranking-menu button:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.header-ranking-menu button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
 }
 .simple-header-nav {
   display: none;
   align-items: center;
   justify-content: flex-end;
-  padding: 0 16px 0 20px;
 }
 .simple-header-nav a {
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 .simple-header-nav a:hover,
 .simple-header-nav a:focus-visible {
@@ -378,134 +524,61 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   display: flex;
   opacity: 1;
 }
-.global-nav {
-  display: flex;
-  align-items: stretch;
-}
-.global-nav a {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 0 24px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-.global-nav a::after {
-  content: "";
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: -1px;
-  height: 3px;
-  transform: scaleX(0);
-  background: var(--accent);
-}
-.global-nav a::after {
-  display: none;
-}
-.global-nav a:hover,
-.global-nav a:focus-visible {
-  color: var(--accent);
-}
-.global-nav a.is-current {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.global-nav a:hover,
-.global-nav a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.team-identity {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 3px;
-  padding: 20px 18px 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--header-value-size);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.team-identity .eyebrow {
-  color: inherit;
-  font-size: var(--header-label-size);
-}
-.team-identity.has-selector {
-  justify-content: center;
-  padding-top: 0;
-}
-.team-select {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font-family: var(--sans-id);
-  font-size: var(--header-label-size);
-  font-weight: 600;
-  cursor: pointer;
-}
-.team-select:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 /* Placed explicitly: when the compact header hides its nav, auto placement
    would otherwise pull the clock into the empty flexible middle column. */
+/* The clock is set like the ranking beside it, without a box: a 16px
+   label line over a 24px figure line, both ending on the right margin. */
 .competition-clock {
-  grid-column: 3;
+  grid-column: 11 / span 2;
   grid-row: 1;
   display: grid;
   align-content: center;
   justify-items: end;
-  padding: 0 22px;
-  background: var(--clock-background);
-  color: var(--clock-foreground);
+  padding: 0;
+  color: var(--ink);
   text-decoration: none;
-}
-.competition-clock:hover,
-.competition-clock:focus-visible {
-  outline: none;
-  box-shadow: inset 0 -3px 0 var(--accent);
 }
 .competition-clock time {
   font-family: var(--mono);
   font-size: var(--header-primary-size);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  line-height: var(--leading-body);
+  font-variant-numeric: tabular-nums;
 }
 .competition-clock span {
-  color: inherit;
+  order: -1;
+  color: var(--muted);
   font-family: var(--sans-id);
   font-size: var(--header-label-size);
-  letter-spacing: 0.15em;
+  font-weight: 500;
+  line-height: var(--leading-caption);
 }
+/* The label says it is a demo; the accent only repeats that. */
 .competition-clock span.is-demo {
-  padding: 2px 5px;
-  background: var(--accent-surface);
-  color: white;
+  color: var(--accent);
+  font-weight: 700;
+}
+.competition-clock:hover time,
+.competition-clock:focus-visible time {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .mobile-menu {
   position: relative;
   z-index: 60;
   display: none;
+  justify-self: end;
 }
 .mobile-menu summary {
-  width: 54px;
-  height: 84px;
+  width: 56px;
+  height: var(--header-height);
   display: grid;
   place-items: center;
   cursor: pointer;
   list-style: none;
 }
 .detail-page .mobile-menu summary {
-  height: 64px;
+  height: var(--header-height);
 }
 .mobile-menu summary::-webkit-details-marker {
   display: none;
@@ -520,24 +593,24 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 .mobile-menu nav {
   position: absolute;
-  top: 84px;
+  top: var(--header-height);
   right: 0;
-  width: 204px;
+  width: 216px;
   display: grid;
   background: var(--inverse);
   color: white;
 }
 .detail-page .mobile-menu nav {
-  top: 64px;
+  top: var(--header-height);
 }
 .mobile-menu nav a,
 .mobile-menu nav button,
 .mobile-team-badge {
-  padding: 15px 18px;
+  padding: 16px 16px;
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 500;
   text-align: left;
 }
@@ -546,10 +619,14 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 .mobile-menu nav .theme-toggle {
   width: auto;
-  margin: 8px 18px;
-  padding: 8px 10px;
+  margin: 8px 16px;
+  padding: calc(8px - 1px) 12px;
   border: 1px solid currentColor;
   text-align: center;
+}
+.mobile-menu nav .notification-dot {
+  display: inline-block;
+  margin-left: 4px;
 }
 /* Same states as the top bar: hover underlines, the current page is bold
    with a thicker underline. */
@@ -575,33 +652,30 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 .mobile-menu-primary {
   display: none;
 }
-
-@media (min-width: 761px) {
-  .detail-page .team-identity {
-    padding-top: 11px;
-  }
-}
+/* Every page's content sits between the same margins, and its fields are
+   measured in the columns of <main>. */
 main {
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 0 var(--page-gutter) 72px;
+  padding: 0 var(--page-gutter) 96px;
+  container-type: inline-size;
 }
+/* Every page opens the same way: 48px under the top bar, a title on two
+   modules of leading, then 32px to the first field. */
 .page-title {
   margin: 0;
   font-family: var(--sans-id);
-  font-size: 36px;
+  font-size: var(--type-title);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.05em;
+  line-height: var(--leading-title);
+  letter-spacing: -0.04em;
 }
 main.workspace {
   padding-top: 0;
 }
 .workspace > .page-title {
   margin: 0;
-  padding: 40px 0 32px;
-  font-size: 36px;
-  letter-spacing: -0.05em;
+  padding: 48px 0 32px;
 }
 .workspace > .page-title + * {
   margin-top: 0;
@@ -609,136 +683,11 @@ main.workspace {
 .workspace > .page-title + .markdown > :first-child {
   margin-top: 0;
 }
-.page-intro {
-  min-height: 250px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 54px 0 36px;
-  border-bottom: 1px solid var(--ink);
-}
-.title-lockup .eyebrow {
-  margin: 0 0 15px;
-  color: var(--accent);
-}
-.page-intro h1 {
-  margin: 0;
-  font-family: var(--sans-id);
-  font-size: clamp(66px, 8.5vw, 132px);
-  font-weight: 700;
-  line-height: 0.78;
-  letter-spacing: -0.075em;
-}
-.completion {
-  width: 270px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: auto auto;
-  align-items: end;
-  gap: 0 15px;
-  font-family: var(--sans-id);
-}
-.completion-number {
-  font-size: 66px;
-  font-weight: 700;
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-}
-.completion-rule {
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--ink);
-}
-.completion-total {
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 0.9;
-}
-.completion-label {
-  grid-column: 1 / -1;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-align: right;
-}
-
-.control-band {
-  display: grid;
-  grid-template-columns: minmax(500px, 1fr) auto;
-  align-items: stretch;
-  border-bottom: 1px solid var(--ink);
-}
-.filters {
-  display: flex;
-  min-width: 0;
-}
-.filters a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 0 20px;
-  border-right: 1px solid var(--line-light);
-  font-family: var(--sans-id);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.filters a:first-child {
-  padding-left: 0;
-}
-.filters a span {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-}
-.filters a.is-active::after {
-  content: "";
-  position: absolute;
-  right: 20px;
-  bottom: -1px;
-  left: 20px;
-  height: 4px;
-  background: var(--accent);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
-}
-.filters a:first-child::after {
-  left: 0;
-}
-.status-legend {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding-left: 26px;
-  border-left: 1px solid var(--line);
-  font-family: var(--sans-id);
-  white-space: nowrap;
-}
-.legend-title {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-}
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
-.status-swatch {
-  width: 19px;
-  height: 19px;
-  display: inline-block;
-  border: 1px solid var(--line);
-}
 
 .problem-table {
   position: relative;
   display: grid;
-  margin-top: 50px;
+  margin-top: 64px;
 }
 .problem-table[hidden],
 .problem-row[hidden] {
@@ -751,7 +700,7 @@ main.workspace {
   padding: 0 0 32px;
 }
 .problem-table:first-of-type .problem-day-heading {
-  padding-top: 40px;
+  padding-top: 48px;
 }
 .table-tools {
   position: relative;
@@ -761,22 +710,22 @@ main.workspace {
   justify-content: flex-end;
 }
 .filter-reset {
-  min-height: 38px;
-  margin-top: 40px;
+  min-height: 40px;
+  margin-top: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
   font-family: var(--sans-id);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .filter-reset::before {
   content: "×";
-  margin-right: 7px;
+  margin-right: 8px;
   color: var(--accent);
   font-family: var(--mono);
 }
@@ -790,15 +739,55 @@ main.workspace {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
+/* Each problem is a row of fields on the page's columns: the ID takes one
+   column, the score one, the category two and the title the rest. Text
+   starts on the column line, and the gutter keeps the fields apart. */
 .problem-row {
   display: grid;
-  grid-template-columns: 130px 130px 150px minmax(260px, 1fr);
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
   min-height: var(--table-row-height);
   align-items: stretch;
 }
+@media (min-width: 761px) {
+  .problem-row > :nth-child(1) {
+    grid-column: span 1;
+  }
+  .problem-row > :nth-child(2),
+  .problem-row > :nth-child(3) {
+    grid-column: span 2;
+  }
+  .problem-row > :nth-child(4) {
+    grid-column: span 7;
+  }
+}
+@media (max-width: 1000px) and (min-width: 761px) {
+  .problem-row > :nth-child(4) {
+    grid-column: span 3;
+  }
+}
+/* From here a column holds the score's longest state ("再提出まで32分"),
+   so the score takes one; in narrower columns it keeps two. */
+@media (min-width: 1440px) {
+  .problem-row > :nth-child(2) {
+    grid-column: span 1;
+  }
+  .problem-row > :nth-child(4) {
+    grid-column: span 8;
+  }
+}
+/* "問題ID / 状態" is wider than one narrow column. */
+@media (max-width: 1360px) and (min-width: 761px) {
+  .problem-heading .filter-label-desktop {
+    display: none;
+  }
+  .problem-heading .filter-label-mobile {
+    display: inline;
+  }
+}
 a.problem-row {
-  min-height: 50px;
-  border-bottom: 1px solid var(--line-light);
+  min-height: var(--table-row-height);
+  border-bottom: var(--table-rule);
   background: transparent;
   cursor: pointer;
 }
@@ -820,7 +809,6 @@ a.problem-row.is-answer-closed:hover {
   color: var(--disabled-hover);
 }
 a.problem-row.is-answer-closed .problem-id,
-a.problem-row.is-answer-closed .problem-day,
 a.problem-row.is-answer-closed .problem-category,
 a.problem-row.is-answer-closed .problem-score,
 a.problem-row.is-answer-closed .problem-score small {
@@ -829,11 +817,11 @@ a.problem-row.is-answer-closed .problem-score small {
 .problem-row > span:not(.problem-id) {
   display: flex;
   align-items: center;
-  padding: 0 var(--table-cell-padding);
+  padding: 0;
 }
 .problem-heading {
   min-height: var(--table-header-height);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--table-rule);
   color: var(--muted);
   font-family: var(--sans-id);
   font-size: var(--table-header-size);
@@ -841,10 +829,7 @@ a.problem-row.is-answer-closed .problem-score small {
   letter-spacing: 0;
 }
 .problem-heading > span {
-  padding: 0 var(--table-cell-padding);
-}
-.problem-heading > span:first-child {
-  padding-left: var(--table-cell-padding);
+  padding: 0;
 }
 /* span.problem-heading-filter outranks `.problem-row > span:not(.problem-id)`;
    the summary inside carries the cell padding, so the label lines up with
@@ -864,8 +849,8 @@ a.problem-row.is-answer-closed .problem-score small {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 var(--table-cell-padding);
+  gap: 8px;
+  padding: 0;
   color: inherit;
   cursor: pointer;
   list-style: none;
@@ -881,7 +866,7 @@ a.problem-row.is-answer-closed .problem-score small {
   content: "▾";
   color: var(--accent);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 .column-filter[open] summary::after {
   content: "▴";
@@ -912,10 +897,9 @@ a.problem-row.is-answer-closed .problem-score small {
   max-height: 320px;
   display: grid;
   gap: 8px;
-  padding: 14px;
+  padding: 16px;
   background: var(--inverse);
   color: white;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
   overflow-y: auto;
 }
 .column-filter-menu fieldset {
@@ -928,17 +912,17 @@ a.problem-row.is-answer-closed .problem-score small {
 }
 .column-filter-menu legend {
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 700;
 }
 .column-filter-menu label {
-  min-height: 34px;
+  min-height: 32px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px;
+  gap: 12px;
+  padding: 4px 8px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 500;
 }
 .column-filter-menu label:hover {
@@ -963,7 +947,7 @@ a.problem-row.is-answer-closed .problem-score small {
   isolation: isolate;
   display: flex;
   align-items: center;
-  padding: 0 var(--table-cell-padding);
+  padding: 0;
   overflow: hidden;
   font-family: var(--sans-id);
 }
@@ -974,34 +958,40 @@ a.problem-row.is-answer-closed .problem-score small {
   letter-spacing: -0.025em;
 }
 .problem-id b {
-  font-size: 21px;
+  font-size: var(--type-lead);
 }
-.problem-day,
 .problem-category {
   color: var(--muted);
   font-family: var(--sans-id);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 500;
   letter-spacing: 0;
   white-space: nowrap;
 }
 .problem-title {
   font-family: var(--sans-id);
-  font-size: 19px;
+  font-size: var(--type-lead);
   font-weight: 800;
-  word-break: auto-phrase;
+}
+/* A title never adds a line to its row. The import caps its length, so only
+   a narrow screen cuts one short; the problem page shows it whole. */
+.problem-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .problem-title .answer-closed-label {
   flex: 0 0 auto;
   margin-right: 12px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.08em;
   white-space: nowrap;
 }
 .problem-title .answer-closed-label::before {
   content: "×";
-  margin-right: 5px;
+  margin-right: 4px;
   font-family: var(--mono);
 }
 .problem-row > span.problem-score {
@@ -1019,48 +1009,73 @@ a.problem-row.is-answer-closed .problem-score small {
   gap: 8px;
 }
 .problem-score b {
-  font-size: 19px;
+  font-size: var(--type-lead);
   font-weight: 500;
 }
 .problem-score small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   white-space: nowrap;
 }
-.problem-score.is-pending {
-  color: var(--status-pending);
+/* The ID, score, category and title share one baseline, centered in the row
+   at the same height in every row; the score's state hangs under it, in the
+   space below, and does not move it. */
+@media (min-width: 761px) {
+  a.problem-row {
+    /* Fixed, as every row has one line of each: a state label or a fallback
+       font a pixel taller must not push the rows below off the grid. */
+    height: var(--table-row-height);
+    align-items: baseline;
+    padding: 16px 0 0;
+    line-height: var(--leading-body);
+  }
+  a.problem-row > span:not(.problem-id, .problem-score),
+  a.problem-row > .problem-id {
+    align-items: baseline;
+  }
+  a.problem-row > span.problem-score {
+    justify-content: flex-start;
+    gap: 0;
+  }
+  /* Closer to the score than to the rule below. */
+  a.problem-row .problem-score > :not(.problem-score-value) {
+    margin-top: -2px;
+  }
+  /* Smaller type on a shared baseline must not make the line taller. */
+  a.problem-row .problem-score-value small,
+  a.problem-row .problem-title .answer-closed-label {
+    line-height: var(--leading-caption);
+  }
 }
-.problem-score.is-pending small {
-  color: var(--status-pending);
-  letter-spacing: 0.05em;
+/* State labels, the same in the list, the rail, the problem's header and
+   its preview: one 12px bold line in words, no box. The wait before the
+   next answer is in the accent, since it is the one state that stops the
+   team; grading and submitted are information, in ink. The minutes are in
+   the mono face so the label does not shift as it counts down. */
+.problem-score .problem-pending,
+.problem-score .problem-cooldown-badge,
+.rail-cooldown,
+.rail-pending {
+  color: var(--ink);
+  font-family: var(--sans-id);
+  font-size: var(--type-caption);
+  font-style: normal;
+  font-weight: 700;
+  line-height: var(--leading-caption);
+  white-space: nowrap;
 }
-.problem-score .problem-pending {
+.problem-score .problem-cooldown-badge,
+.rail-cooldown {
   color: var(--accent);
-  font-family: var(--sans-id);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
 }
-.problem-score .problem-cooldown-badge {
-  display: inline-flex;
-  align-items: baseline;
-  padding: 0 5px;
-  background: var(--accent-surface);
-  color: white;
-  font-family: var(--sans-id);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-.problem-score .problem-cooldown-badge b {
-  margin: 0 1px 0 4px;
+.problem-score .problem-cooldown-badge b,
+.problem-rail .rail-cooldown b,
+.problem-rail .preview-cooldown b,
+.problem-cooldown strong {
+  margin: 0 2px;
   font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: inherit;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 a.problem-row.is-answer-closed .problem-score .problem-pending,
@@ -1068,204 +1083,10 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   background: none;
   color: inherit;
 }
-.problem-score.is-unanswered {
-  color: var(--muted);
-}
-.problem-score.is-unanswered small {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-
-.status-unanswered {
-  background: transparent;
-}
-.status-zero {
-  background-color: var(--status-zero-pale);
-  background-image: linear-gradient(
-    153deg,
-    transparent 48.5%,
-    var(--status-zero) 49%,
-    var(--status-zero) 50%,
-    transparent 50.5%
-  );
-}
-.status-zero::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 10px 15px;
-  border: 1px solid var(--status-zero);
-  clip-path: polygon(0 0, 80% 0, 100% 38%, 100% 100%, 20% 100%, 0 65%);
-}
-.status-partial {
-  background-color: var(--status-partial-pale);
-  background-image: linear-gradient(
-    153deg,
-    transparent 50%,
-    var(--status-partial) 50%
-  );
-}
-.status-partial::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 48% 0 0;
-  background: var(--status-partial);
-  clip-path: polygon(0 0, 78% 0, 100% 50%, 74% 100%, 0 100%);
-  opacity: 0.26;
-}
-.status-pending {
-  background-color: var(--status-pending-pale);
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 9px,
-    var(--status-pending) 9px 12px
-  );
-}
-.status-pending::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: 55%;
-  width: 16px;
-  background: var(--status-pending);
-  clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
-  opacity: 0.24;
-}
-.status-complete {
-  background-color: var(--status-complete-pale);
-  background-image:
-    linear-gradient(145deg, transparent 0 32%, white 32% 52%, transparent 52%),
-    linear-gradient(32deg, transparent 0 62%, var(--status-complete) 62%);
-}
-.status-complete::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 0 66%;
-  background: var(--ink);
-  clip-path: polygon(35% 0, 100% 0, 100% 100%, 0 100%);
-  opacity: 0.12;
-}
-.status-complete::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 48% 0 0;
-  background: var(--status-complete);
-  clip-path: polygon(0 0, 75% 0, 100% 48%, 72% 100%, 0 100%);
-  opacity: 0.24;
-}
-.status-swatch.status-unanswered,
-.status-swatch.status-zero,
-.status-swatch.status-partial,
-.status-swatch.status-pending,
-.status-swatch.status-complete {
-  position: relative;
-  padding: 0;
-}
-.status-swatch.status-unanswered {
-  background: var(--paper);
-}
-.status-swatch.status-zero::after {
-  inset: 3px;
-}
-.status-swatch.status-partial::before {
-  inset: 0 46% 0 0;
-}
-.status-swatch.status-pending::before {
-  left: 50%;
-  width: 5px;
-}
-.status-swatch.status-complete::after {
-  inset: 0 46% 0 0;
-}
-
-/* 問題ナビゲーションでは状態の色と形を小さな記号に限定する */
-.problem-rail a.status-unanswered,
-.problem-rail a.status-zero,
-.problem-rail a.status-partial,
-.problem-rail a.status-pending,
-.problem-rail a.status-complete {
-  background-color: transparent;
-  background-image: none;
-}
-
-.problem-rail a.status-unanswered::before,
-.problem-rail a.status-unanswered::after,
-.problem-rail a.status-zero::before,
-.problem-rail a.status-zero::after,
-.problem-rail a.status-partial::before,
-.problem-rail a.status-partial::after,
-.problem-rail a.status-pending::before,
-.problem-rail a.status-pending::after,
-.problem-rail a.status-complete::before,
-.problem-rail a.status-complete::after {
-  content: none;
-}
-
-.problem-rail a.status-unanswered::before,
-.problem-rail a.status-zero::before,
-.problem-rail a.status-partial::before,
-.problem-rail a.status-pending::before,
-.problem-rail a.status-complete::before {
-  position: absolute;
-  left: 10px;
-  top: 0;
-  bottom: 0;
-  width: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: none;
-  clip-path: none;
-  font-family: var(--sans-id);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  opacity: 1;
-  transform: none;
-}
-
-.problem-rail a.status-unanswered::before {
-  content: "—";
-  color: var(--muted);
-  font-weight: 500;
-}
-.problem-rail a.status-zero::before {
-  content: "×";
-  color: var(--status-zero);
-}
-.problem-rail a.status-partial::before {
-  content: "◐";
-  color: var(--ink);
-}
-.problem-rail a.status-pending::before {
-  content: "…";
-  color: var(--status-pending);
-}
-.problem-rail a.status-complete::before {
-  content: "✓";
-  color: var(--status-complete);
-}
-.problem-rail a.is-cooldown::before {
-  content: attr(data-cooldown);
-  width: 38px;
-  color: var(--accent);
-  font-family: var(--sans-id);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
 
 .site-footer {
   max-width: var(--page-max-width);
-  min-height: 56px;
+  min-height: 64px;
   margin: 0 auto;
   padding: 0 var(--page-gutter);
   display: flex;
@@ -1273,41 +1094,26 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   justify-content: space-between;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: 0.1em;
 }
-.site-footer b {
-  color: var(--success);
-  font-weight: 500;
-}
-.site-footer b::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-right: 7px;
-  display: inline-block;
-  background: var(--success);
-  transform: rotate(45deg);
-}
-
-.linked-page {
-  padding-top: 40px;
-}
+/* The title takes columns 1-8 and a note starts on column 9, flush left on
+   the title's last line. */
 .linked-page-heading {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   align-items: end;
-  gap: 24px;
-  padding: 40px 0 32px;
+  column-gap: var(--grid-gutter);
+  padding: 48px 0 32px;
   font-family: var(--sans-id);
 }
 .linked-page-heading a {
   position: absolute;
-  top: 14px;
+  top: 16px;
   left: 0;
   width: max-content;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -1319,47 +1125,56 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   text-underline-offset: 4px;
 }
 .linked-page-heading h1 {
-  grid-column: 1;
-}
-.linked-page-heading .page-title {
-  font-size: 36px;
-  letter-spacing: -0.05em;
+  grid-column: 1 / span 8;
 }
 .linked-page-heading p {
-  grid-column: 2;
+  grid-column: 9 / -1;
   align-self: end;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
 }
-.history-row,
 .ranking-row {
   min-height: var(--table-row-height);
   display: grid;
   align-items: center;
-  border-bottom: 1px solid var(--line-light);
+  border-bottom: var(--table-rule);
   font-family: var(--sans-id);
 }
-.history-row {
-  grid-template-columns: 110px minmax(320px, 1fr) 250px 150px;
-}
+/* The rank takes column 1, the team 2-10 and the score 11-12, ending on
+   the right margin. */
 .ranking-row {
-  grid-template-columns: 130px minmax(320px, 1fr) 150px 150px;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
 }
-.history-row > *,
-.ranking-row > * {
-  padding: 0 var(--table-cell-padding);
+@media (min-width: 761px) {
+  /* The three cells mix typefaces, so they share a baseline, and that line
+     as a whole is centered in the row. */
+  .ranking-row:not(.ranking-heading) {
+    align-items: baseline;
+    align-content: center;
+    /* Capitals and figures sit above the middle of their line. */
+    padding-top: 2px;
+    line-height: var(--leading-body);
+  }
+  .ranking-row.is-team {
+    padding-top: 4px;
+  }
+  .ranking-row > :nth-child(1) {
+    grid-column: 1;
+  }
+  .ranking-row > :nth-child(2) {
+    grid-column: 2 / -3;
+  }
+  .ranking-row > :nth-child(3) {
+    grid-column: -3 / -1;
+  }
 }
-.history-heading,
 .ranking-heading {
   min-height: var(--table-header-height);
   color: var(--muted);
   font-size: var(--table-header-size);
-  font-weight: 500;
-}
-.history-row time,
-.history-row strong {
-  font-family: var(--mono);
   font-weight: 500;
 }
 .ranking-position,
@@ -1367,13 +1182,16 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.history-row > :last-child,
 .ranking-row > :last-child {
   text-align: right;
 }
+/* The own team's row is filled. The fill reaches half a gutter past the
+   margins so the text inside stays on the same column lines. */
 .ranking-row.is-team {
   position: relative;
-  min-height: 70px;
+  min-height: 72px;
+  margin-inline: calc(var(--grid-gutter) / -2);
+  padding-inline: calc(var(--grid-gutter) / 2);
   background: var(--accent-interactive);
   color: var(--accent-interactive-text);
 }
@@ -1384,50 +1202,59 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 }
 .ranking-row.is-team .ranking-position,
 .ranking-row.is-team .ranking-score {
-  font-size: 18px;
+  font-size: var(--type-lead);
   font-weight: 700;
 }
 .ranking-row.is-team .ranking-team > strong {
-  font-size: 22px;
+  font-size: var(--type-lead);
   font-weight: 700;
 }
 .ranking-row.is-team .ranking-team > small {
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .ranking-own-marker {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  align-items: baseline;
+  gap: 4px;
   margin-left: 4px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 .ranking-own-marker::before {
   content: "◆";
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
-.ranking-gap {
-  padding: 20px 18px;
-  color: var(--muted);
-  font-family: var(--mono);
-}
+/* The date takes columns 1-2 and the notice 3-10, a measure that stays
+   readable on wide screens. */
 .notice-entry {
-  min-height: 92px;
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
   align-items: start;
-  padding: 22px 18px;
-  border-bottom: 1px solid var(--line-light);
+  padding: 24px 0 calc(24px - 1px);
+  border-bottom: var(--table-rule);
+}
+@media (min-width: 761px) {
+  .notice-entry > :nth-child(1) {
+    grid-column: 1 / span 2;
+  }
+  .notice-entry > :nth-child(2) {
+    grid-column: 3 / span 8;
+  }
+}
+@media (max-width: 1000px) and (min-width: 761px) {
+  .notice-entry > :nth-child(2) {
+    grid-column: 3 / -1;
+  }
 }
 .notification-settings {
-  min-height: 76px;
+  min-height: 80px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 24px;
-  margin-top: 24px;
-  padding: 16px 18px;
+  align-items: flex-start;
+  gap: 16px var(--grid-gutter);
+  padding: calc(16px - 1px) 0;
   border-block: 1px solid var(--line-light);
 }
 .notification-settings > div {
@@ -1438,15 +1265,15 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   margin: 0;
 }
 .notification-settings h2 {
-  font-size: 15px;
+  font-size: var(--type-body);
 }
 .notification-settings p {
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 0;
+  font-size: var(--type-caption);
 }
 .notification-settings .button-secondary {
-  min-height: 40px;
-  padding: 0 18px;
+  min-height: 48px;
+  padding: 0 16px;
 }
 /* "Mark all read" sits right under the settings row; each entry's toggle
    follows its body. Both are small, like the settings button. */
@@ -1459,27 +1286,28 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   min-height: 32px;
   padding: 0 12px;
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 .notice-entry .button-secondary {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .notification-settings .form-error {
   flex-basis: 100%;
   color: var(--accent);
 }
 .notice-entry > time {
-  padding-top: 3px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
 }
 /* Page headings stop at Markdown content; .markdown styles its own. */
 .notice-entry h2:where(:not(.markdown *)) {
   margin: 0 0 8px;
   font-family: var(--sans-id);
-  font-size: 15px;
+  font-size: var(--type-body);
   font-weight: 600;
+  line-height: var(--leading-body);
 }
 .notice-entry h2 a {
   text-decoration: underline;
@@ -1490,28 +1318,23 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.notice-entry p {
+/* The notice itself is Markdown and keeps to its own text line. */
+.notice-entry p:where(:not(.markdown *)) {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
 }
-
-/* Problem detail */
-.detail-main {
-  padding-right: 34px;
-  padding-bottom: 90px;
-  padding-left: 20px;
-}
-.detail-crumb {
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 0;
-  color: var(--muted);
-}
+/* The problem list takes columns 1-2 and the problem 3-12. */
 .detail-layout {
   display: grid;
-  grid-template-columns: 204px minmax(0, 1fr);
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+}
+.detail-layout > .problem-rail {
+  grid-column: 1 / span 2;
+}
+.detail-layout > .problem-content {
+  grid-column: 3 / -1;
 }
 .detail-page .actions {
   margin: 8px 0;
@@ -1523,12 +1346,11 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   border-top: 0;
   border-bottom: 0;
 }
-.detail-layout.is-rail-hidden {
-  grid-template-columns: minmax(0, 1fr);
+.detail-layout.is-rail-hidden > .problem-content {
+  grid-column: 1 / -1;
 }
 .detail-layout.is-rail-hidden .problem-hero,
 .detail-layout.is-rail-hidden .reading-section,
-.detail-layout.is-rail-hidden .environment-section,
 .detail-layout.is-rail-hidden .content-grid > .content-section {
   padding-left: 0;
 }
@@ -1537,16 +1359,15 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  padding-right: 4px;
 }
 .problem-rail-label {
-  min-height: 36px;
+  min-height: 40px;
   display: flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0;
   color: var(--muted);
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -1564,42 +1385,46 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   flex-direction: column;
 }
 .problem-rail-group + .problem-rail-group {
-  margin-top: 12px;
+  margin-top: 24px;
 }
 .problem-rail-group > h2 {
   min-height: 32px;
   display: grid;
   align-content: center;
-  margin: 6px 0 2px;
-  padding: 4px 10px;
+  margin: 0;
+  padding: 0;
   color: var(--ink);
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-caption);
   overflow-wrap: anywhere;
 }
 .rail-stage-label {
   justify-self: start;
-  padding: 3px 7px;
+  padding: 0 8px;
   background: color-mix(in srgb, var(--accent) 12%, var(--paper));
-  color: var(--accent);
-  font-size: 11px;
+  /* Red on this tint falls short of the 4.5:1 that small text needs. */
+  color: var(--ink);
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: var(--leading-caption);
 }
+/* Two lines of 24px: code and score, then the title. */
 .problem-rail-group > a {
   position: relative;
   isolation: isolate;
-  min-height: 54px;
+  min-height: 64px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "code score" "title title";
+  grid-template-rows: repeat(2, var(--leading-body));
   align-content: center;
   align-items: center;
   column-gap: 8px;
-  padding: 5px 10px 6px;
-  border-bottom: 1px solid var(--line-light);
+  padding: 8px 0 calc(8px - 1px);
+  border-bottom: var(--table-rule);
   overflow: visible;
   font-family: var(--sans-id);
 }
@@ -1607,7 +1432,7 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   grid-template-areas: "code score" "title status";
 }
 .problem-rail b {
-  font-size: 15px;
+  font-size: var(--type-body);
   font-weight: 500;
 }
 .problem-rail a > b:first-child {
@@ -1617,23 +1442,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .rail-cooldown {
   grid-area: status;
   justify-self: end;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 1px;
-  padding: 0 5px;
-  background: var(--accent-surface);
-  color: white;
-  font-family: var(--sans-id);
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.problem-rail .rail-cooldown b {
-  margin-left: 4px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 .problem-rail a.is-answer-closed .rail-cooldown {
   background: none;
@@ -1645,9 +1453,9 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .rail-title {
   grid-area: title;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--leading-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1663,22 +1471,16 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-variant-numeric: tabular-nums;
 }
 .rail-score strong {
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 500;
 }
 .rail-score small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-caption);
 }
 .rail-pending {
   grid-area: status;
   justify-self: end;
-  color: var(--accent);
-  font-family: var(--sans-id);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.04em;
 }
 .problem-rail a.is-answer-closed {
   color: var(--disabled);
@@ -1712,40 +1514,44 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* The preview starts on column 3's line, one gutter after the rail, takes
+   three columns and shares the hovered row's top edge, so its title sits
+   on the same line as the problem code. */
 .problem-preview {
   position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  width: 300px;
+  left: calc(100% + var(--grid-gutter));
+  top: 0;
+  width: var(--span-3);
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 6px 16px;
-  padding: 16px 18px;
+  gap: 0 16px;
+  padding: 8px 16px 16px;
   background: var(--preview-background);
   color: var(--preview-foreground);
   font-family: var(--sans-read);
+  line-height: var(--leading-body);
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  transform: translateY(-50%);
 }
 .problem-preview strong {
   grid-column: 1 / -1;
   font-family: var(--sans-id);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--leading-body);
 }
 .problem-preview small {
   grid-column: 1 / -1;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
 }
 .preview-status,
 .preview-score {
   align-self: end;
-  margin-top: 6px;
-  font-size: 12px;
+  margin-top: 8px;
+  font-size: var(--type-caption);
 }
 .preview-status {
   font-weight: 600;
@@ -1753,80 +1559,27 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .preview-status::before {
   width: 16px;
   display: inline-block;
-  margin-right: 5px;
+  margin-right: 4px;
   font-family: var(--sans-id);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 700;
   line-height: 1;
   text-align: center;
-}
-.preview-status.is-unanswered {
-  color: inherit;
-}
-.preview-status.is-zero {
-  color: inherit;
-}
-.preview-status.is-partial {
-  color: inherit;
-}
-.preview-status.is-pending {
-  color: inherit;
-}
-.preview-status.is-complete {
-  color: inherit;
-}
-.preview-status.is-unanswered::before {
-  content: "—";
-  font-weight: 500;
-}
-.preview-status.is-zero::before {
-  content: "×";
-}
-.preview-status.is-partial::before {
-  content: "◐";
-}
-.preview-status.is-pending::before {
-  content: "…";
-}
-.preview-status.is-complete::before {
-  content: "✓";
 }
 .preview-score {
   color: inherit;
   font-family: var(--mono);
   text-align: right;
 }
-.preview-cooldown {
-  grid-column: 1 / -1;
-  padding-top: 8px;
-  border-top: 1px solid currentColor;
-  color: inherit;
-  font-size: 12px;
-  text-align: right;
-}
-.preview-cooldown b {
-  display: inline-block;
-  min-width: 2ch;
-  margin-left: 6px;
-  padding: 1px 4px;
-  background: var(--accent-surface);
-  color: white;
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
+/* In the preview the state is a line of its own, like the others: on the
+   dark card it keeps the card's text color and says what it is. */
+.preview-cooldown,
 .preview-closed {
   grid-column: 1 / -1;
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px solid currentColor;
   color: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-align: right;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  line-height: var(--leading-body);
 }
 .problem-rail a:hover .problem-preview,
 .problem-rail a:focus-visible .problem-preview {
@@ -1842,49 +1595,33 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   align-items: baseline;
   justify-content: space-between;
   gap: 32px;
-  padding: 18px 46px 14px;
-}
-.hero-index {
-  align-self: stretch;
-  padding: 48px 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-family: var(--sans-id);
-}
-.hero-index span {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-}
-.hero-index strong {
-  font-size: clamp(48px, 5vw, 72px);
-  line-height: 0.85;
-  letter-spacing: -0.05em;
+  padding: 0 0 32px;
 }
 .hero-copy {
   position: relative;
   z-index: 2;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   padding: 0;
 }
 .hero-copy p {
   margin: 8px 0 0;
 }
 .hero-copy h1 {
-  max-width: 850px;
+  max-width: var(--span-8);
   margin: 0;
   font-family: var(--sans-id);
-  font-size: 32px;
+  font-size: var(--type-title);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: var(--leading-title);
   letter-spacing: -0.035em;
 }
 .problem-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  row-gap: 4px;
+  row-gap: 0;
 }
 /* A short rule separates the facts on the meta line. */
 .problem-meta > * + *::before {
@@ -1892,44 +1629,61 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   display: inline-block;
   width: 1px;
   height: 0.9em;
-  margin: 0 14px;
+  margin: -4px 16px 0;
   background: var(--line-light);
   vertical-align: -0.1em;
+}
+/* The digits' face sits differently on the shared baseline; a shorter line
+   keeps the meta line, and so the text below it, on the 8px module. */
+.problem-meta > .problem-score-summary {
+  line-height: var(--leading-caption);
+}
+.problem-meta .problem-cooldown strong {
+  line-height: 0;
 }
 .problem-score-summary {
   white-space: nowrap;
   font-family: var(--mono);
 }
 .problem-score-summary strong {
-  margin-right: 6px;
+  margin-right: 8px;
   font-weight: 500;
 }
 .problem-score-summary span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 @media (min-width: 761px) {
   /* The top of the detail page runs on three shared lines:
-     1. a 42px title line: rail label and title;
+     1. a 40px title line: rail label and title;
      2. a 32px meta line: first stage chip with category, score and answer
         status;
      3. the content: first rail item, problem text and answer heading all
-        start 20px below the meta line. */
+        start 32px below the meta line. */
   .detail-layout {
-    padding-top: 24px;
+    padding-top: 48px;
   }
+  /* The rail label shares the title's 40px line and its baseline: an empty
+     strut at the title's size sets the line's baseline where the title's
+     is. The fixed height keeps the taller line from pushing the rail
+     down. */
   .detail-layout .problem-rail-label {
-    min-height: 42px;
+    display: block;
+    height: 40px;
+    min-height: 0;
+    line-height: var(--leading-title);
   }
+  .detail-layout .problem-rail-label::before {
+    content: "";
+    font-size: var(--type-title);
+  }
+  /* The first stage chip sits on the meta line: 8px under the title line,
+     32px high, its baseline set by a strut at the meta line's text size. */
   .detail-layout .problem-rail-group:first-of-type > h2 {
-    margin-bottom: 20px;
-  }
-  .detail-layout .problem-hero {
-    padding-top: 0;
-    padding-bottom: 20px;
+    margin: 8px 0 32px;
   }
   .detail-layout .hero-copy p {
-    margin-top: 6px;
+    margin-top: 8px;
     line-height: 32px;
   }
   .detail-layout .reading-section,
@@ -1940,50 +1694,23 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .problem-cooldown {
   white-space: nowrap;
 }
-.problem-cooldown strong {
-  margin: 0 2px 0 6px;
+.problem-cooldown.is-waiting {
   color: var(--accent);
-  font-family: var(--mono);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .problem-cooldown small {
-  color: var(--accent);
   font-size: inherit;
 }
 .problem-cooldown.is-answer-closed {
   color: var(--disabled);
   font-weight: 600;
 }
-.hero-facet {
-  display: none;
-}
-.hero-facet i {
-  position: absolute;
-  display: block;
-}
-.hero-facet i:nth-child(1) {
-  inset: 0 0 48% 44%;
-  background: var(--accent-pale);
-  clip-path: polygon(42% 0, 100% 0, 100% 100%, 0 100%);
-}
-.hero-facet i:nth-child(2) {
-  inset: 26% 0 0 18%;
-  background: var(--accent-pale);
-  clip-path: polygon(55% 0, 100% 22%, 100% 100%, 0 100%, 20% 44%);
-}
-.hero-facet i:nth-child(3) {
-  right: 0;
-  bottom: 0;
-  width: 44%;
-  height: 34%;
-  background: var(--accent-light);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
+/* The problem text takes columns 3-8 and the answer 9-12. */
 .content-grid {
   display: grid;
   /* --answer-width is set when the contestant drags the answer panel edge. */
-  grid-template-columns: minmax(0, 1fr) var(--answer-width, minmax(400px, 40%));
+  grid-template-columns: minmax(0, 1fr) var(--answer-width, var(--span-4));
+  column-gap: var(--grid-gutter);
   /* Problem text, redeploy and answer history, then a filler row: the answer
      column spans all four, and its extra height goes only to the 1fr filler
      so it never stretches the sections on the left. */
@@ -1992,61 +1719,41 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   padding-left: 0;
 }
 .reading-section,
-.environment-section,
 .answer-section {
-  padding: 28px 46px 38px;
+  padding: 0 0 48px;
 }
 .reading-section {
   grid-column: 1;
   display: block;
-  padding-top: 16px;
-  padding-right: 34px;
 }
 /* Section headings of the page; the problem text's own headings are
    styled by .markdown. */
 .problem-content h2:where(:not(.markdown *)) {
   margin: 0;
   font-family: var(--sans-id);
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.1em;
 }
 .reading-copy {
-  max-width: 820px;
-  margin-top: 22px;
+  max-width: var(--span-6);
+  margin-top: 24px;
   font-family: var(--sans-read);
-  font-size: 16px;
-  line-height: 2;
+  font-size: var(--type-body);
+  line-height: var(--leading-reading);
 }
 .reading-copy:first-child {
   margin-top: 0;
 }
+/* Beside the answer panel the text takes all the width the panel leaves, so
+   dragging the panel narrower widens the text. */
+@media (min-width: 1001px) {
+  .content-grid .reading-copy {
+    max-width: none;
+  }
+}
 .reading-copy > .markdown > :first-child {
   margin-top: 0;
-}
-.reading-copy p {
-  margin: 0 0 1.4em;
-}
-.environment-section {
-  grid-column: 1;
-  display: block;
-  padding-right: 34px;
-}
-.environment-list {
-  max-width: 760px;
-  margin: 22px 0 0;
-  font-family: var(--mono);
-}
-.environment-list div {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  padding: 8px 0;
-}
-.environment-list dt {
-  color: var(--muted);
-}
-.environment-list dd {
-  margin: 0;
 }
 body.is-resizing-answer {
   cursor: nesw-resize;
@@ -2056,12 +1763,9 @@ body.is-resizing-answer {
   grid-column: 2;
   grid-row: 1 / span 4;
   position: sticky;
-  top: 20px;
-  max-height: calc(100vh - 40px);
+  top: 24px;
+  max-height: calc(100vh - 48px);
   overflow-y: auto;
-  /* Same top spacing as the problem text so both columns start together. */
-  padding-top: 16px;
-  padding-left: 34px;
 }
 .answer-heading-row {
   display: flex;
@@ -2070,18 +1774,24 @@ body.is-resizing-answer {
   margin-bottom: 16px;
 }
 .problem-content .answer-heading-row h2 {
-  font-size: 18px;
+  font-size: var(--type-lead);
   /* The problem text's 32px line; the larger bold face still sits 1.5px
      high, so nudge it onto the text's baseline. */
   position: relative;
   top: 1.5px;
   line-height: 32px;
 }
+/* A problem text that opens with a heading has the same type there. */
+.content-grid:has(.reading-section .markdown > h2:first-child)
+  .answer-heading-row
+  h2 {
+  top: 0;
+}
 .answer-heading-row p {
   margin: 0;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: 0.08em;
 }
 .draft-save-status {
@@ -2114,12 +1824,12 @@ body.is-resizing-answer {
   right: 0;
   /* Below the icon: the answer panel scrolls and would clip it above. */
   top: calc(100% + 6px);
-  padding: 8px 10px;
+  padding: 8px 12px;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--sans-id);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
@@ -2130,26 +1840,18 @@ body.is-resizing-answer {
   opacity: 1;
   visibility: visible;
 }
-.answer-heading-row p i {
-  width: 7px;
-  height: 7px;
-  display: inline-block;
-  margin-right: 8px;
-  background: var(--success);
-  transform: rotate(45deg);
-}
 textarea {
   width: 100%;
-  min-height: 250px;
+  min-height: 240px;
   resize: vertical;
-  padding: 20px;
+  padding: calc(24px - 1px) 24px;
   border: 1px solid var(--ink);
   border-radius: 0;
   outline: 0;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans-read);
-  line-height: 1.8;
+  line-height: var(--leading-body);
   box-shadow: none;
 }
 textarea::placeholder {
@@ -2162,17 +1864,17 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
-  margin-top: 18px;
+  gap: 16px;
+  margin-top: 16px;
 }
 .answer-actions button {
-  min-height: 58px;
+  min-height: 56px;
   padding: 0 24px;
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.08em;
 }
@@ -2202,68 +1904,75 @@ textarea:focus-visible {
   min-width: 1em;
   margin-left: 12px;
 }
+/* The reset button is two columns wide and two modules high, its label on
+   the left and the reset mark on the right edge. */
 .detail-reset {
-  min-height: 38px;
-  padding: 0 14px;
+  width: var(--span-2);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
   font-family: var(--sans-id);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
+  letter-spacing: 0.08em;
 }
 .confirmation-dialog {
   width: min(460px, calc(100vw - 32px));
   max-height: min(80vh, 640px);
   margin: auto;
-  padding: 28px;
+  padding: calc(32px - 4px) 32px calc(32px - 1px);
   overflow: auto;
   border: 1px solid var(--line-light);
   border-top: 4px solid var(--accent);
   border-radius: 0;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 24px 72px rgb(0 0 0 / 25%);
 }
 .confirmation-dialog::backdrop {
   background: rgb(10 13 20 / 55%);
 }
 .confirmation-dialog-eyebrow {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 dialog.confirmation-dialog h2:where(:not(.markdown *)) {
-  margin: 0 0 14px;
-  font-size: 21px;
+  margin: 0 0 16px;
+  font-size: var(--type-lead);
 }
 .confirmation-dialog-message {
   margin: 0;
   color: var(--ink);
-  line-height: 1.75;
+  line-height: var(--leading-body);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .confirmation-dialog-note {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .confirmation-dialog-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 28px;
+  gap: 12px;
+  margin-top: 32px;
 }
 .confirmation-dialog-actions button {
   min-width: 0;
 }
 @media (max-width: 480px) {
   .confirmation-dialog {
-    padding: 22px;
+    padding: calc(24px - 4px) 24px calc(24px - 1px);
   }
 }
-.button-primary span {
-  font-size: 17px;
+/* The least a button is high; each place sets its own above it. */
+:where(.button-secondary) {
+  min-height: 32px;
 }
 .button-secondary {
   border: 1px solid var(--ink);
@@ -2273,12 +1982,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   background: var(--inverse);
   color: white;
 }
-.button-secondary small {
-  margin-left: 14px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-}
 .answer-actions button:focus-visible {
   outline: 3px solid var(--accent-light);
   outline-offset: 3px;
@@ -2287,10 +1990,13 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
 @media (max-width: 1360px) {
   .competition-header {
     min-width: 0;
-    grid-template-columns: 140px minmax(0, 1fr) 150px 54px;
   }
-  .brand {
-    padding: 0 14px 0 0;
+  .competition-header > .header-performance,
+  .competition-header > .simple-header-nav {
+    grid-column: 3 / span 7;
+  }
+  .competition-clock {
+    grid-column: 10 / span 2;
   }
   .brand-logo {
     width: 125px;
@@ -2298,65 +2004,16 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .brand-edition {
     display: none;
   }
-  .team-identity {
-    display: none;
-  }
-  .header-performance {
-    gap: 10px;
-    padding: 0 12px;
-  }
   .header-ranking {
     flex-basis: 320px;
-  }
-  .header-account {
-    gap: 12px;
   }
   .header-account .header-nav-secondary {
     display: none;
   }
-  .simple-header-nav {
-    padding: 0 18px;
-  }
   .mobile-menu {
-    grid-column: 4;
+    grid-column: 12;
     grid-row: 1;
     display: block;
-  }
-  .global-nav a {
-    padding: 0 14px;
-  }
-  .control-band {
-    grid-template-columns: 1fr;
-  }
-  .status-legend {
-    min-height: 52px;
-    padding-left: 0;
-    border-top: 1px solid var(--line-light);
-    border-left: 0;
-  }
-  .problem-row {
-    grid-template-columns: 130px 130px 140px minmax(230px, 1fr);
-  }
-  .detail-layout {
-    grid-template-columns: 192px minmax(0, 1fr);
-  }
-  .problem-hero {
-    grid-template-columns: 150px minmax(0, 1fr);
-    padding-right: 26px;
-    padding-left: 26px;
-  }
-  .content-grid {
-    grid-template-columns: minmax(0, 1fr) var(--answer-width, 360px);
-    padding-left: 0;
-  }
-  .reading-section,
-  .environment-section {
-    padding-right: 26px;
-    padding-left: 26px;
-  }
-  .answer-section {
-    padding-right: 26px;
-    padding-left: 26px;
   }
 }
 
@@ -2378,43 +2035,55 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
 }
 
-@media (max-width: 860px) and (min-width: 761px) {
+/* Eight columns: the brand 1-2, the ranking 3-5, the clock 6-7 and the
+   menu 8; without room for the ranking the brand takes 1-5. */
+@media (max-width: 1000px) and (min-width: 761px) {
   .competition-header {
-    grid-template-columns: minmax(0, 1fr) 150px 54px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
-  .header-performance {
-    display: none;
+  .competition-header > .header-performance,
+  .competition-header > .simple-header-nav {
+    grid-column: 3 / span 3;
   }
   .competition-clock {
-    grid-column: 2;
+    grid-column: 6 / span 2;
   }
   .mobile-menu {
-    grid-column: 3;
+    grid-column: 8;
+  }
+}
+@media (max-width: 860px) and (min-width: 761px) {
+  .header-performance {
+    display: none;
   }
 }
 
 @media (max-width: 760px) {
   :root {
-    --page-gutter: 14px;
+    --page-gutter: 16px;
     --table-cell-padding: 12px;
   }
+  /* A phone has no room for the clock on the columns: the brand takes what
+     the clock and the menu leave, between the page margins. */
   .competition-header {
     min-width: 0;
-    min-height: 64px;
-    grid-template-columns: minmax(0, 1fr) 116px 54px;
-    grid-template-rows: 64px;
+    min-height: var(--header-height);
+    grid-template-columns: minmax(0, 1fr) auto 56px;
+    grid-template-rows: var(--header-height);
+    column-gap: 16px;
   }
-  .brand {
+  .competition-header > .brand {
     grid-column: 1;
+    min-width: 0;
     grid-row: 1;
-    min-height: 64px;
+    min-height: var(--header-height);
     padding: 0;
   }
   .brand-logo {
-    width: 145px;
+    width: min(128px, 100%);
   }
   .brand-name {
-    font-size: 18px;
+    font-size: var(--type-lead);
   }
   .header-performance {
     display: none;
@@ -2436,19 +2105,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .competition-clock {
     grid-column: 2;
     grid-row: 1;
-    padding: 0 12px;
+    padding: 0;
   }
+
   .competition-clock time {
-    font-size: 16px;
+    font-size: var(--type-body);
   }
   .mobile-menu {
     grid-column: 3;
   }
   .mobile-menu summary {
-    height: 64px;
+    height: var(--header-height);
   }
   .mobile-menu nav {
-    top: 64px;
+    top: var(--header-height);
     width: 170px;
   }
   .mobile-menu-primary {
@@ -2469,11 +2139,11 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .problem-heading > span:last-child {
     display: none;
   }
-  /* The score heading without a filter, centered like the summaries. */
+  /* The score heading without a filter, flush left like the summaries. */
   .problem-heading > span.score-filter:not(.problem-heading-filter) {
-    justify-content: center;
-    padding: 0 4px;
-    font-size: 12px;
+    justify-content: flex-start;
+    padding: 0;
+    font-size: var(--type-caption);
   }
   .filter-label-desktop {
     display: none;
@@ -2482,10 +2152,10 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     display: inline;
   }
   .column-filter summary {
-    justify-content: center;
+    justify-content: flex-start;
     gap: 4px;
-    padding: 0 4px;
-    font-size: 12px;
+    padding: 0;
+    font-size: var(--type-caption);
   }
   .problem-heading-filter:nth-child(2) .column-filter-menu {
     left: 50%;
@@ -2504,53 +2174,64 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
       "id score"
       "title title"
       "category category";
+    grid-template-rows: 32px 32px;
     gap: 4px 8px;
     min-width: 0;
-    padding: 10px 0 12px;
+    padding: 12px 0 calc(12px - 1px);
   }
   a.problem-row .problem-id {
     grid-area: id;
     min-width: 0;
-    min-height: 28px;
+    min-height: 32px;
+    align-items: baseline;
+    align-self: baseline;
     padding-left: 0;
+    line-height: 32px;
   }
   a.problem-row > .problem-score {
+    /* The state goes before the score, on the ID's line. */
     grid-area: score;
-    align-items: flex-end;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    align-self: baseline;
+    justify-content: flex-start;
+    gap: 8px;
     padding: 0;
+    line-height: 32px;
   }
   a.problem-row > .problem-title {
     grid-area: title;
-    display: block;
+    display: flex;
+    align-items: baseline;
     min-width: 0;
     padding: 0;
-    font-size: 17px;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
+    font-size: var(--type-lead);
+    line-height: var(--leading-lead);
+  }
+  a.problem-row > .problem-title .answer-closed-label {
+    line-height: 0;
   }
   a.problem-row > .problem-category {
     grid-area: category;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--type-caption);
+    line-height: var(--leading-caption);
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .linked-page {
-    padding-top: 26px;
   }
   .linked-page-heading {
     gap: 16px;
     padding: 32px 0 24px;
   }
   .page-title {
-    font-size: 30px;
+    font-size: var(--type-title);
   }
   .workspace > .page-title {
     padding: 32px 0 24px;
-    font-size: 30px;
+    font-size: var(--type-title);
   }
   .linked-page-heading .page-title {
-    font-size: 30px;
+    font-size: var(--type-title);
   }
   .problem-table:first-of-type .problem-day-heading {
     padding-top: 32px;
@@ -2565,13 +2246,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     height: auto;
     justify-content: flex-start;
   }
-  .history-list,
-  .ranking-list {
-    overflow-x: auto;
-  }
-  .history-row {
-    min-width: 830px;
-  }
   .ranking-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -2579,7 +2253,7 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
       "team team";
     gap: 8px 12px;
     min-width: 0;
-    padding: 15px 0;
+    padding: 16px 0 calc(16px - 1px);
   }
   .ranking-heading {
     display: none;
@@ -2593,18 +2267,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
   .ranking-position::before {
     content: "順位 ";
+    line-height: 0;
     color: var(--muted);
     font-family: var(--sans-id);
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .ranking-score {
     grid-area: score;
   }
   .ranking-score::before {
     content: "得点 ";
+    line-height: 0;
     color: var(--muted);
     font-family: var(--sans-id);
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .ranking-row.is-team .ranking-position::before,
   .ranking-row.is-team .ranking-score::before {
@@ -2613,18 +2289,18 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .ranking-team {
     grid-area: team;
     flex-wrap: wrap;
-    gap: 4px 10px;
+    gap: 0 12px;
     overflow-wrap: anywhere;
   }
   .ranking-team > strong {
     width: 100%;
-    font-size: 17px;
+    font-size: var(--type-lead);
   }
   .ranking-row.is-team {
-    padding: 15px 12px;
+    padding: 16px 12px calc(16px - 1px);
   }
   .ranking-row.is-team .ranking-team > strong {
-    font-size: 19px;
+    font-size: var(--type-lead);
   }
   .linked-page-heading {
     grid-template-columns: minmax(0, 1fr);
@@ -2635,44 +2311,30 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   /* The date and time do not fit beside the title on a phone. */
   .notice-entry {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 20px 0;
+    gap: 8px;
+    padding: 24px 0 calc(24px - 1px);
   }
   .notification-settings {
     padding-inline: 0;
   }
   .notice-entry h2:where(:not(.markdown *)) {
-    font-size: 14px;
-  }
-  .notice-entry p {
-    font-size: 12px;
-  }
-  .detail-main {
-    padding-right: 0;
-    padding-left: 0;
-  }
-  .detail-crumb {
-    min-height: 54px;
-    margin-bottom: 0;
-    padding: 0 14px;
+    font-size: var(--type-body);
   }
   .detail-layout {
     display: block;
   }
-  .detail-layout.is-rail-hidden .problem-hero,
-  .detail-layout.is-rail-hidden .reading-section,
-  .detail-layout.is-rail-hidden .environment-section,
-  .detail-layout.is-rail-hidden .content-grid > .content-section {
-    padding-left: 18px;
-  }
+  /* The list scrolls sideways across the full screen width, and its
+     first item starts on the page margin. */
   .problem-rail {
     flex-direction: row;
     overflow-x: auto;
-    padding: 0 14px;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 0 var(--page-gutter);
+    scroll-padding-inline: var(--page-gutter);
   }
   .problem-rail-label {
     flex: 0 0 72px;
-    min-height: 52px;
+    min-height: 56px;
     padding: 0;
     white-space: nowrap;
   }
@@ -2683,18 +2345,21 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
   .problem-rail-group + .problem-rail-group {
     margin-top: 0;
-    margin-left: 10px;
+    margin-left: 12px;
+  }
+  .rail-stage-label {
+    line-height: var(--leading-body);
   }
   .problem-rail-group > h2 {
     flex: 0 0 94px;
-    min-height: 52px;
+    min-height: 56px;
     margin: 0 8px 0 0;
     padding: 4px 8px;
   }
   .problem-rail-group > a {
     flex: 0 0 176px;
-    min-height: 52px;
-    padding: 4px 8px;
+    min-height: 56px;
+    padding: 4px 8px calc(4px - 1px);
   }
   .problem-rail a::before {
     left: 4px;
@@ -2703,7 +2368,7 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     padding-left: 8px;
   }
   .problem-rail b {
-    font-size: 14px;
+    font-size: var(--type-body);
   }
   .problem-preview {
     display: none;
@@ -2713,24 +2378,25 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
-    padding: 26px 18px 20px;
+    padding: 32px 0 24px;
   }
+  /* Problem titles run long; on a phone they take the lead size. */
   .hero-copy h1 {
-    font-size: 26px;
+    font-size: var(--type-lead);
+    line-height: var(--leading-lead);
     overflow-wrap: anywhere;
   }
   .content-grid {
     display: block;
   }
-  .reading-section,
-  .environment-section {
-    padding: 30px 18px;
+  .reading-section {
+    padding: 0 0 48px;
   }
   .answer-section {
     position: static;
     max-height: none;
     overflow: visible;
-    padding: 30px 18px;
+    padding: 0 0 48px;
   }
   .answer-heading-row {
     align-items: flex-start;
@@ -2758,11 +2424,12 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .problem-hero {
     padding-right: 0;
   }
-  /* Content ends on the top bar's right edge; the 9px beyond it leaves room
-     for hover borders of buttons flush with that edge (the panel scrolls, so
-     anything past its padding would be clipped). */
+  /* Content starts on column 9's line and ends on the top bar's right
+     edge. The panel scrolls, so it clips anything past its padding: 8px of
+     padding on both sides, taken back by the margins, leave room for hover
+     borders that reach 8px outside the column (the log attach button). */
   .answer-section {
-    margin-right: -9px;
-    padding-right: 9px;
+    margin-inline: -8px;
+    padding-inline: 8px;
   }
 }

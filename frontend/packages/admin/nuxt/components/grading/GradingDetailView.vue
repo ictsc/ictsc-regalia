@@ -227,12 +227,17 @@ function startResize(
   <div class="grading-detail-meta">
     <span
       >現在の得点:
-      <strong
+      <strong class="numeric"
         >{{ answer.score?.total ?? "未採点" }} /
         {{ answer.problem.max_score }}</strong
       ></span
     >
-    <span>担当: {{ answer.workflow.assignee_discord_id ?? "未設定" }}</span>
+    <span
+      >担当:
+      <span :class="{ numeric: answer.workflow.assignee_discord_id }">{{
+        answer.workflow.assignee_discord_id ?? "未設定"
+      }}</span></span
+    >
     <button
       v-if="answer.workflow.assignment_source === 'DEFAULT'"
       type="button"
@@ -370,17 +375,22 @@ function startResize(
                 <p v-if="previousAnswer" class="grading-previous-meta">
                   <span
                     >過去 #{{ previousAnswer.reference.answer_number }} ·
-                    {{ previousAnswer.score?.total ?? "未採点"
-                    }}<template v-if="previousAnswer.score">
-                      / {{ previousAnswer.problem.max_score }}</template
-                    >
+                    <span :class="{ numeric: previousAnswer.score }">{{
+                      previousAnswer.score
+                        ? `${previousAnswer.score.total} / ${previousAnswer.problem.max_score}`
+                        : "未採点"
+                    }}</span>
                     点</span
                   >
-                  <time :datetime="previousAnswer.submitted_at">{{
-                    new Date(previousAnswer.submitted_at).toLocaleString(
-                      "ja-JP",
-                    )
-                  }}</time>
+                  <time
+                    class="numeric"
+                    :datetime="previousAnswer.submitted_at"
+                    >{{
+                      new Date(previousAnswer.submitted_at).toLocaleString(
+                        "ja-JP",
+                      )
+                    }}</time
+                  >
                 </p>
               </div>
             </div>
@@ -602,9 +612,11 @@ function startResize(
             <h3>採点履歴</h3>
             <ol class="grading-history">
               <li v-for="marking in marks" :key="marking.id">
-                <strong>{{ marking.score }} 点</strong> · {{ marking.judge.name
-                }}<br />
-                <small>{{
+                <strong
+                  ><span class="numeric">{{ marking.score }}</span> 点</strong
+                >
+                · {{ marking.judge.name }}<br />
+                <small class="numeric">{{
                   new Date(marking.created_at).toLocaleString("ja-JP")
                 }}</small>
                 <p>{{ marking.rationale }}</p>
@@ -681,15 +693,15 @@ function startResize(
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 22px;
-  margin-bottom: 20px;
+  gap: 16px 24px;
+  margin-bottom: 24px;
 }
 .grading-panes {
   display: flex;
   width: 100%;
   min-height: min(70vh, 800px);
   overflow-x: auto;
-  border: 1px solid var(--line-light);
+  box-shadow: inset 0 0 0 1px var(--line-light);
 }
 .grading-pane {
   min-width: 0;
@@ -709,17 +721,17 @@ function startResize(
   justify-content: space-between;
   gap: 8px;
   align-items: center;
-  padding: 12px;
+  padding: 8px 12px calc(8px - 1px);
   border-bottom: 1px solid var(--line-light);
 }
 .grading-pane-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-body);
 }
 .grading-pane-header button {
   min-height: 0;
-  padding: 5px;
-  font-size: 12px;
+  padding: 3px 4px;
+  font-size: var(--type-caption);
 }
 .grading-pane-content {
   min-width: 0;
@@ -738,11 +750,10 @@ function startResize(
 }
 .grading-answer-toolbar {
   display: grid;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 16px;
+  padding: calc(16px - 1px) 16px 16px;
   border: 1px solid var(--line-light);
   border-bottom: 0;
-  background: var(--surface-hover);
 }
 .grading-answer-toolbar-top,
 .grading-compare-controls,
@@ -752,7 +763,7 @@ function startResize(
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 18px;
+  gap: 8px 16px;
 }
 .grading-answer-actions {
   display: flex;
@@ -762,39 +773,40 @@ function startResize(
 }
 .grading-copy-markdown {
   min-height: 0;
-  padding: 5px 10px;
-  font-size: 12px;
+  padding: 3px 12px;
+  font-size: var(--type-caption);
 }
 .grading-answer-eyebrow {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: 0.06em;
+  display: block;
 }
 .grading-answer-toolbar h3 {
-  margin: 2px 0 0;
-  font-size: 17px;
+  margin: 0;
+  line-height: var(--leading-body);
+  font-size: var(--type-lead);
 }
+/* Two joined buttons, each a 32px box like the copy button beside them. */
 .grading-view-switch {
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line-light);
-  border-radius: 8px;
-  background: var(--paper);
 }
 .grading-view-switch button {
   min-height: 32px;
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 5px;
+  padding: 3px 12px;
+  border: 1px solid var(--line-light);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-caption);
   cursor: pointer;
 }
+.grading-view-switch button + button {
+  border-left: 0;
+}
 .grading-view-switch button[aria-pressed="true"] {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-interactive-text);
   font-weight: 700;
@@ -804,33 +816,35 @@ function startResize(
   outline-offset: 2px;
 }
 .grading-compare-controls {
-  padding-top: 12px;
+  padding-top: calc(16px - 1px);
   border-top: 1px solid var(--line-light);
 }
 .grading-previous-picker {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   min-width: min(100%, 220px);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 .grading-previous-picker select {
   width: 100%;
   max-width: 100%;
+  height: 32px;
   margin: 0;
-  font-size: 13px;
+  padding: 0 8px;
+  font-size: var(--type-caption);
 }
 .grading-previous-meta {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
 }
 .grading-diff-filebar {
-  padding: 9px 14px;
+  padding: calc(8px - 1px) 16px;
   border: 1px solid var(--line-light);
   background: var(--paper);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 .grading-diff-stats {
@@ -838,37 +852,34 @@ function startResize(
   gap: 12px;
   font-family: var(--mono);
 }
-.grading-diff-stats b:first-child {
-  color: #208454;
-}
 .grading-diff-stats b:last-child {
   color: var(--accent);
 }
 .grading-no-diff {
   margin: 0;
-  padding: 24px 16px;
+  padding: calc(24px - 1px) 16px;
   border: 1px solid var(--line-light);
   background: var(--paper);
   color: var(--muted);
 }
 .grading-answer-lines {
   border: 1px solid var(--line-light);
-  border-top: 0;
+  border-block: 0;
   font-family: var(--sans-read);
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
 }
 .grading-diff-hunk,
 .grading-diff-omitted {
   display: block;
   width: 100%;
-  padding: 7px 12px;
+  padding: 8px 12px calc(8px - 1px);
   border: 0;
   border-bottom: 1px solid var(--line-light);
   background: color-mix(in srgb, var(--accent) 7%, var(--paper));
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   text-align: left;
 }
 .grading-diff-omitted {
@@ -882,23 +893,20 @@ function startResize(
 }
 .grading-blocked {
   margin: 0 0 16px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-left: 3px solid var(--accent);
-  background: var(--surface-hover);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
 }
 .grading-answer-line {
-  border-bottom: 1px solid var(--line-light);
-}
-.grading-answer-line.is-added .grading-line-source {
-  background: color-mix(in srgb, #28a36a 13%, var(--paper));
+  box-shadow: 0 1px var(--line-light);
 }
 .grading-answer-line.is-removed .grading-line-source {
   background: color-mix(in srgb, var(--accent) 11%, var(--paper));
 }
+/* An added line is marked by its bold plus sign, a removed one by the minus
+   and the tint. */
 .grading-answer-line.is-added .grading-current-marker {
-  color: #208454;
   font-weight: 700;
 }
 .grading-answer-line.is-removed .grading-current-marker {
@@ -908,7 +916,7 @@ function startResize(
 .grading-line-source {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
-  min-height: 31px;
+  min-height: 32px;
   cursor: pointer;
 }
 .is-unified-diff .grading-line-source {
@@ -926,12 +934,7 @@ function startResize(
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.grading-line-source.has-draft,
-.grading-line-source.has-history,
-.grading-line-source:focus-within {
-  background: var(--surface-hover);
-}
-/* Lines with a comment are underlined, not only shaded. */
+/* Lines with a comment are underlined. */
 .grading-line-source.has-draft .grading-line-text,
 .grading-line-source.has-history .grading-line-text {
   text-decoration: underline;
@@ -964,19 +967,19 @@ function startResize(
 }
 .grading-line-history,
 .grading-line-editor {
-  margin: 0 8px 8px 50px;
-  padding: 8px;
-  background: var(--surface-hover);
+  margin: 0 8px 8px 48px;
+  padding: calc(8px - 1px) 8px;
+  border: 1px solid var(--line-light);
   overflow-wrap: anywhere;
 }
 .is-unified-diff .grading-line-history,
 .is-unified-diff .grading-line-editor {
-  margin-left: 114px;
+  margin-left: 128px;
 }
-.grading-line-draft {
+.grading-line-editor .grading-line-draft {
   display: grid;
   width: 100%;
-  gap: 4px;
+  gap: 0;
   border: 0;
   padding: 0;
   background: transparent;
@@ -997,18 +1000,19 @@ function startResize(
   font: inherit;
 }
 .grading-line-editor button {
-  min-height: 0;
-  padding: 5px 8px;
+  min-height: 32px;
+  padding: 3px 8px;
 }
 .grading-markdown-preview {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .grading-attachments {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .grading-attachments h3 {
   margin: 0 0 8px;
-  font-size: 14px;
+  line-height: var(--leading-body);
+  font-size: var(--type-body);
 }
 /* Markdown-only answers sit directly in the pane without an inner box. */
 .grading-answer-toolbar.is-plain {
@@ -1023,7 +1027,7 @@ function startResize(
   margin: 0 0 24px;
 }
 .grading-pane-content .form-grid textarea {
-  min-height: 110px;
+  min-height: 112px;
 }
 .grading-pane.is-collapsed .grading-pane-header {
   flex-direction: column;
@@ -1038,18 +1042,17 @@ function startResize(
   touch-action: none;
 }
 .grading-history {
-  padding-left: 20px;
+  padding-left: 24px;
 }
 .grading-history li {
   margin-bottom: 16px;
 }
 .grading-history-comments {
-  margin-top: 10px;
+  margin-top: 12px;
   border: 1px solid var(--line-light);
-  border-radius: 8px;
 }
 .grading-history-comments > summary {
-  padding: 9px 12px;
+  padding: calc(8px - 1px) 12px;
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;
@@ -1061,7 +1064,7 @@ function startResize(
 }
 .grading-history-comments > ol {
   margin: 0;
-  padding: 4px 12px 6px 34px;
+  padding: 4px 12px 8px 32px;
   border-top: 1px solid var(--line-light);
 }
 .grading-history-comments li {
@@ -1071,7 +1074,7 @@ function startResize(
 }
 .grading-history-comments li + li {
   border-top: 1px solid var(--line-light);
-  padding-top: 10px;
+  padding-top: 12px;
 }
 .grading-history-comment-head {
   display: flex;
@@ -1080,16 +1083,16 @@ function startResize(
   gap: 8px;
 }
 .grading-history-comment-head button {
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 32px;
+  padding: 3px 12px;
 }
 .grading-history-comments li p {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   white-space: pre-wrap;
 }
 .grading-history-comment-deleted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 @media (max-width: 760px) {
   .grading-panes {
@@ -1100,8 +1103,8 @@ function startResize(
   .grading-pane {
     flex-basis: auto !important;
     min-height: 48px;
-    max-height: 65vh;
-    border-bottom: 1px solid var(--line-light);
+    max-height: round(down, 65vh, 8px);
+    box-shadow: 0 1px var(--line-light);
   }
   .grading-pane.is-collapsed h2 {
     writing-mode: initial;

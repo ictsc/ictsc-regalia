@@ -17,6 +17,8 @@ The frontend is a pnpm workspace containing two Nuxt 4 / Vue / TypeScript SPAs.
 ## Architecture
 
 - `packages/api/`: generated OpenAPI types, typed REST client, ApiError, mappers, SSE.
+- `packages/layout-check/`: Playwright check that rendered pages keep to a declared layout; knows nothing of the score server. Its declaration for these apps is `e2e/support/grid.ts`.
+- `../docs/design/`: `DESIGN.md` (the look of both sites, self-contained so another agent can rebuild it) and its `AGENTS.md`. They are written for plain HTML/CSS; when a style here changes, change them too.
 - `packages/ui/`: copied design assets and shared Vue components; no dependency on reference directories.
 - `packages/contestant/nuxt/` and `packages/admin/nuxt/`: Nuxt source directories.
 - Use Nuxt `pages/` routing, Vue composables and middleware, not React or TanStack routes.

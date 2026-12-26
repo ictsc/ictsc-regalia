@@ -108,9 +108,9 @@ const filtered = computed(() =>
                 v-for="d in filtered"
                 :key="`${d.team_code}:${d.problem_code}:${d.revision}`"
               >
-                <td>{{ d.team_code }}</td>
+                <td class="numeric">{{ d.team_code }}</td>
                 <td>{{ d.problem_code }}</td>
-                <td>{{ d.revision }}</td>
+                <td class="numeric">{{ d.revision }}</td>
                 <td>
                   <span
                     class="admin-badge"
@@ -181,7 +181,7 @@ const filtered = computed(() =>
                   }}</span>
                 </td>
                 <td>
-                  <time :datetime="e.occurred_at">{{
+                  <time class="numeric" :datetime="e.occurred_at">{{
                     new Date(e.occurred_at).toLocaleString("ja-JP")
                   }}</time>
                 </td>

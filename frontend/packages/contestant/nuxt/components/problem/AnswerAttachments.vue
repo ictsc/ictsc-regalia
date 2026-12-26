@@ -185,7 +185,7 @@ function removeAttachment(name: string) {
 <style scoped>
 .answer-attachments {
   position: relative;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 /* While files are dragged over the page, a dashed frame marks this area as
    the drop target; over it the frame turns solid and thicker. The label
@@ -193,7 +193,7 @@ function removeAttachment(name: string) {
 .answer-attachments.is-drop-ready::after {
   content: "";
   position: absolute;
-  inset: -4px -9px;
+  inset: -4px -8px;
   border: 1px dashed var(--ink);
   pointer-events: none;
 }
@@ -207,29 +207,36 @@ function removeAttachment(name: string) {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  color: var(--danger, #c0392b);
-  font-size: 12px;
+  color: var(--accent);
+  font-size: var(--type-caption);
 }
+/* Shaped like the redeploy button: a framed box on the column edges, like
+   the textarea and the submit button around it, two modules high, the
+   label on the left and the icon on the right, each 16px in. */
 .answer-attach-button {
-  /* Text and icon sit on the column edges like the textarea and submit
-     button; the hover border reaches 9px outside them. */
-  width: calc(100% + 18px);
-  margin: 0 -9px;
+  width: 100%;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid transparent;
-  background: transparent;
+  gap: 16px;
+  padding: calc(12px - 1px) 16px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
   color: var(--ink);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: var(--leading-caption);
   text-align: left;
 }
-.answer-attach-button:hover:not(:disabled),
-.answer-attach-button:focus-visible,
+/* Hover underlines the label, like every other text button. */
+.answer-attach-button:hover:not(:disabled) > span,
+.answer-attach-button:focus-visible > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .answer-attachment-remove:hover:not(:disabled),
 .answer-attachment-remove:focus-visible {
   border-color: var(--ink);
@@ -242,11 +249,11 @@ function removeAttachment(name: string) {
 }
 .answer-attachment-list {
   display: grid;
-  gap: 4px;
+  gap: 0;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .answer-attachment-list li {
   display: flex;
@@ -258,7 +265,7 @@ function removeAttachment(name: string) {
   min-width: 0;
 }
 .answer-attachment-list summary {
-  min-height: 28px;
+  min-height: 32px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -285,19 +292,20 @@ function removeAttachment(name: string) {
   overflow: auto;
   border-left: 2px solid var(--line-light);
   font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .answer-attachment-remove {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: inline-grid;
   place-items: center;
   flex: none;
-  /* Puts the 18px icon on the column edge, under the attach icon. */
-  margin-right: -5px;
+  /* Puts the 18px icon right under the attach button's icon, 16px in from
+     the column edge. */
+  margin-right: calc(16px - (32px - 18px) / 2);
   margin-left: auto;
   padding: 0;
   border: 1px solid transparent;

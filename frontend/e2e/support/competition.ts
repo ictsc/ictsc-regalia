@@ -8,6 +8,15 @@ export async function installCompetitionApi(
     resultsHidden?: boolean;
     /** Replaces the problem text of the given problems. */
     problemBodies?: Record<string, string>;
+    /** 問題コードごとに題名とカテゴリを差し替える。 */
+    labels?: Record<string, { title: string; category: string }>;
+    /** Problems whose answers accept log attachments. */
+    allowAttachments?: string[];
+    /** Answers per problem, newest first; a null score is still being graded. */
+    answers?: Record<
+      string,
+      { number: number; submittedAt: string; score: number | null }[]
+    >;
   } = {},
 ) {
   await page.clock.setFixedTime(new Date("2026-09-02T12:00:00+09:00"));
@@ -52,12 +61,12 @@ export async function installCompetitionApi(
   const problems = definitions.map(
     ([code, title, category, max_score, section_slug, score]) => ({
       code,
-      title,
-      category,
+      title: options.labels?.[code!]?.title ?? title,
+      category: options.labels?.[code!]?.category ?? category,
       max_score,
       section_slug,
       answer_max_length: 3000,
-      allow_attachments: false,
+      allow_attachments: options.allowAttachments?.includes(code) ?? false,
       type: "NORMAL",
       body:
         options.problemBodies?.[code] ??
@@ -111,6 +120,52 @@ export async function installCompetitionApi(
         competition_mode: options.resultsHidden
           ? "SECONDARY_QUALIFIER"
           : "STANDARD",
+      });
+    if (path === "/api/v1/contestant/teams")
+      return fulfillJson(route, {
+        teams: [
+          {
+            team: {
+              code: 12,
+              name: "KERNEL PANIC",
+              organization: "ICTSC",
+              member_limit: 5,
+              color: "#0083C3",
+            },
+            members: ["alice", "bob", "carol", "dave", "erin"].map((name) => ({
+              name,
+              display_name: `${name} 花子`,
+              self_introduction: name === "bob" ? "" : "ネットワーク担当です。",
+            })),
+          },
+          {
+            team: {
+              code: 13,
+              name: "ROUTE",
+              organization: "ICTSC",
+              member_limit: 5,
+              color: "#0083C3",
+            },
+            members: [
+              { name: "frank", display_name: "Frank", self_introduction: "" },
+            ],
+          },
+        ],
+      });
+    if (path === "/api/v1/contestant/rule")
+      return fulfillJson(route, {
+        rule: {
+          markdown:
+            "## 競技の進め方\n\n回答は何度でも提出できます。\n\n- 他のチームの環境へ接続しない\n\n| 種類 | 配点 |\n| --- | --- |\n| 記述式 | 100 |",
+        },
+      });
+    if (path === "/api/v1/contestant/profile")
+      return fulfillJson(route, {
+        profile: {
+          name: state.name,
+          display_name: "Alice",
+          self_introduction: "ネットワーク担当です。",
+        },
       });
     if (path === "/api/v1/contestant/ranking" && options.resultsHidden)
       return fulfillJson(route, {
@@ -182,9 +237,24 @@ export async function installCompetitionApi(
           state.submissions.push(route.request().postDataJSON().body);
           return fulfillJson(route, { answer: { number: 1 } }, 201);
         }
+        const answers = options.answers?.[match[1]!] ?? [];
         return fulfillJson(route, {
-          answers: [],
-          last_submitted_at: null,
+          answers: answers.map((answer) => ({
+            number: answer.number,
+            type: "DESCRIPTIVE",
+            submitted_at: answer.submittedAt,
+            content_commit: "a".repeat(40),
+            score:
+              answer.score === null
+                ? null
+                : {
+                    marked_score: answer.score,
+                    penalty: 0,
+                    score: answer.score,
+                    max_score: problem?.max_score ?? 0,
+                  },
+          })),
+          last_submitted_at: answers[0]?.submittedAt ?? null,
           submit_interval_seconds: 1200,
         });
       }

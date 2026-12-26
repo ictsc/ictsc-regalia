@@ -50,29 +50,37 @@ defineEmits<{ retry: [] }>();
 }
 .team-heading p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
-/* Each member is one block: name, handle, then their introduction. The
-   gap alone keeps the columns apart. */
+/* Each member is one block of two columns: name, handle, then their
+   introduction. A team of five fills ten of the twelve columns in one row;
+   on eight columns four fit, and a phone shows one per line. */
 .team-members {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 24px 32px;
+  grid-template-columns: repeat(auto-fill, var(--span-2));
+  gap: 24px var(--grid-gutter);
+}
+@media (max-width: 760px) {
+  .team-members {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .team-member h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--type-body);
 }
 .team-member small {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
+  /* Another typeface must not make the name's line taller. */
+  line-height: 0;
 }
 .team-member :deep(.markdown) {
-  margin-top: 6px;
-  font-size: 13px;
-  line-height: 1.7;
+  --md-line: var(--leading-body);
+  margin-top: 8px;
+  font-size: var(--type-caption);
 }
 .team-member :deep(.markdown > :first-child) {
   margin-top: 0;

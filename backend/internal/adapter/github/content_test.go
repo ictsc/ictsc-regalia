@@ -176,6 +176,52 @@ func TestBuildManifestSecondaryQualifierRules(t *testing.T) {
 	}
 }
 
+func TestBuildManifestLimitsCategoryWidth(t *testing.T) {
+	schedule := "schedules:\n- name: day1\n  startAt: 2026-08-30T09:00:00Z\n  endAt: 2026-08-30T12:00:00Z\n"
+	for category, valid := range map[string]bool{
+		"":                  true,
+		"Server / Network":  true, // 16 half-width
+		"Server / Networks": false,
+		"ネットワークの基":          true, // 8 full-width
+		"ネットワークの基礎":         false,
+		"Web サーバーの運用":       false, // 4 half-width and 7 full-width
+		"Web サーバー運用":        true,
+		"ﾈｯﾄﾜｰｸ":            true,
+	} {
+		t.Run(category, func(t *testing.T) {
+			files := withProblem(masterFiles(schedule), "---\ncode: x\ntitle: X\nmax_score: 1\ncategory: \""+category+"\"\nsubmissionable_schedules: [day1]\n---\nbody\n")
+			_, err := BuildManifest(files, false)
+			if valid && err != nil {
+				t.Fatalf("error = %v, want none", err)
+			}
+			if !valid && (!errors.Is(err, ErrInvalidManifest) || !strings.Contains(err.Error(), category)) {
+				t.Fatalf("error = %v, want ErrInvalidManifest naming the category", err)
+			}
+		})
+	}
+}
+
+func TestBuildManifestLimitsTitleWidth(t *testing.T) {
+	schedule := "schedules:\n- name: day1\n  startAt: 2026-08-30T09:00:00Z\n  endAt: 2026-08-30T12:00:00Z\n"
+	for title, valid := range map[string]bool{
+		strings.Repeat("漢", 20):       true,
+		strings.Repeat("漢", 20) + "a": false,
+		strings.Repeat("a", 40):       true,
+		strings.Repeat("a", 41):       false,
+	} {
+		t.Run(title, func(t *testing.T) {
+			files := withProblem(masterFiles(schedule), "---\ncode: x\ntitle: "+title+"\nmax_score: 1\nsubmissionable_schedules: [day1]\n---\nbody\n")
+			_, err := BuildManifest(files, false)
+			if valid && err != nil {
+				t.Fatalf("error = %v, want none", err)
+			}
+			if !valid && (!errors.Is(err, ErrInvalidManifest) || !strings.Contains(err.Error(), title)) {
+				t.Fatalf("error = %v, want ErrInvalidManifest naming the title", err)
+			}
+		})
+	}
+}
+
 func TestBuildManifestRejectsInvalidMasterFiles(t *testing.T) {
 	schedule := "schedules:\n- name: day1\n  startAt: 2026-08-30T09:00:00Z\n  endAt: 2026-08-30T12:00:00Z\n"
 	tests := map[string]MasterFiles{

@@ -51,7 +51,7 @@ defineProps<{
             {{ new Date(a.submittedAt).toLocaleString("ja-JP") }}
           </td>
           <td>
-            <span class="numeric">{{
+            <span :class="{ numeric: a.score }">{{
               a.score?.score ?? (resultsHidden ? "提出済み" : "採点中")
             }}</span>
           </td>
@@ -75,3 +75,11 @@ defineProps<{
     </div>
   </section>
 </template>
+<style scoped>
+.answer-history-attachments {
+  margin: 24px 0 8px;
+  font-family: var(--sans-id);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+</style>

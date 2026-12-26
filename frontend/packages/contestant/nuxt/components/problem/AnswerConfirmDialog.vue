@@ -85,8 +85,8 @@ function onBackdrop(event: MouseEvent) {
   outline: none;
 }
 .answer-confirm-dialog h3 {
-  margin: 12px 0 6px;
-  font-size: 14px;
+  margin: 12px 0 8px;
+  font-size: var(--type-body);
 }
 .answer-confirm-preview :deep(.markdown > :first-child) {
   margin-top: 0;

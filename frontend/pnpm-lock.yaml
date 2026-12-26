@@ -199,6 +199,18 @@ importers:
         specifier: ^3.0.0
         version: 3.4.4(typescript@6.0.3)
 
+  packages/layout-check:
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.62.1
+        version: 1.66.1
+      prettier:
+        specifier: ^3.3.3
+        version: 3.9.6
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
   packages/ui:
     dependencies:
       '@shikijs/rehype':

@@ -66,7 +66,7 @@ describe("ProblemRail", () => {
     expect(links[1]!.classes()).toEqual(
       expect.arrayContaining(["is-active", "has-status"]),
     );
-    expect(links[1]!.find(".rail-cooldown").text()).toBe("あと5分");
+    expect(links[1]!.find(".rail-cooldown").text()).toBe("再提出まで5分");
     expect(links[1]!.attributes("aria-label")).toContain("再提出可能まで5分");
     expect(links[2]!.find(".rail-pending").text()).toBe("採点中");
     expect(links[0]!.attributes("aria-label")).toContain("40点 / 100点満点");
@@ -105,7 +105,7 @@ describe("ProblemHero", () => {
     const wrapper = mount(ProblemHero, {
       props: { ...props, cooldownMinutes: 18, open: false },
     });
-    expect(wrapper.find(".problem-cooldown").text()).toBe("再回答可能まで18分");
+    expect(wrapper.find(".problem-cooldown").text()).toBe("再提出まで18分");
     expect(wrapper.find(".problem-cooldown").classes()).not.toContain(
       "is-answer-closed",
     );
@@ -328,7 +328,7 @@ describe("AnswerForm", () => {
     await wrapper.find("textarea").setValue("新しい回答");
     expect(wrapper.emitted("update:body")?.at(-1)).toEqual(["新しい回答"]);
     expect(wrapper.text()).toContain("回答を提出しました");
-    expect(wrapper.text()).toContain("再回答可能まで 12分34秒");
+    expect(wrapper.text()).toContain("再提出まで 12分34秒");
     expect(wrapper.find('[role="alert"]').text()).toBe("失敗しました");
   });
 

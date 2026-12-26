@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import BrandLogo from "@ictsc/ui/components/BrandLogo.vue";
 import ThemeToggle from "@ictsc/ui/components/ThemeToggle.vue";
 import type { HeaderRankingItem } from "~/features/ranking";
+import {
+  rankingPreviewStates,
+  type RankingPreviewState,
+} from "~/features/ranking-preview";
 
 const props = defineProps<{
   /** Simplified header used on problem detail pages. */
@@ -18,7 +22,56 @@ const props = defineProps<{
   teamName?: string;
   /** Closes the mobile menu whenever it changes. */
   routeKey: string;
+  /** Demo mode: right-clicking the ranking picks the state it shows. */
+  rankingMenu?: boolean;
+  rankingPreview?: RankingPreviewState;
 }>();
+const emit = defineEmits<{
+  "update:rankingPreview": [state: RankingPreviewState];
+}>();
+
+const menu = ref<{ x: number; y: number } | undefined>();
+const menuElement = ref<HTMLElement | null>(null);
+function openMenu(event: MouseEvent) {
+  if (!props.rankingMenu) return;
+  // Links and buttons keep the browser's own menu (open in a new tab...).
+  if ((event.target as Element).closest("a, button")) return;
+  event.preventDefault();
+  const target = event.currentTarget as HTMLElement;
+  // The context-menu key reports no pointer position; open under the ranking.
+  const box = target.getBoundingClientRect();
+  menu.value =
+    event.clientX || event.clientY
+      ? { x: event.clientX, y: event.clientY }
+      : { x: box.left, y: box.bottom };
+  requestAnimationFrame(() =>
+    menuElement.value
+      ?.querySelector<HTMLElement>("[aria-checked=true]")
+      ?.focus(),
+  );
+}
+function closeMenu() {
+  menu.value = undefined;
+}
+function choose(state: RankingPreviewState) {
+  emit("update:rankingPreview", state);
+  closeMenu();
+}
+function onPointerDown(event: PointerEvent) {
+  if (menu.value && !menuElement.value?.contains(event.target as Node))
+    closeMenu();
+}
+function onKeyDown(event: KeyboardEvent) {
+  if (menu.value && event.key === "Escape") closeMenu();
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", onPointerDown, true);
+  document.addEventListener("keydown", onKeyDown);
+}
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", onPointerDown, true);
+  document.removeEventListener("keydown", onKeyDown);
+});
 
 const mobileMenu = ref<HTMLDetailsElement | null>(null);
 watch(
@@ -40,7 +93,13 @@ watch(
     >
       <BrandLogo />
     </NuxtLink>
-    <div v-if="!compact" class="header-performance">
+    <div
+      v-if="!compact"
+      class="header-performance"
+      :tabindex="rankingMenu ? 0 : undefined"
+      :title="rankingMenu ? '右クリックで順位の表示を切り替え' : undefined"
+      @contextmenu="openMenu"
+    >
       <div v-if="!rankingHidden" class="header-ranking" aria-label="現在の順位">
         <small class="header-ranking-label">順位</small>
         <span class="header-neighbors">
@@ -140,5 +199,25 @@ watch(
         <ThemeToggle />
       </nav>
     </details>
+    <div
+      v-if="menu"
+      ref="menuElement"
+      class="header-ranking-menu"
+      role="menu"
+      aria-label="順位の表示"
+      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
+    >
+      <p class="header-ranking-menu-label" aria-hidden="true">順位の表示</p>
+      <button
+        v-for="(label, state) in rankingPreviewStates"
+        :key="state"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="(rankingPreview ?? 'actual') === state"
+        @click="choose(state)"
+      >
+        {{ label }}
+      </button>
+    </div>
   </header>
 </template>
