@@ -8,7 +8,7 @@ const props = defineProps<{
   rule: RedeployRule;
   /** A redeploy request is being sent. */
   deploying: boolean;
-  /** The deployment event stream is reconnecting. */
+  /** The deployment event stream is reconnecting; the list may be old. */
   streamError: boolean;
   resetDisabled: boolean;
 }>();
@@ -21,7 +21,10 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 const notice = computed(() =>
-  redeployNotice(props.rule, props.deployments.length),
+  redeployNotice(
+    props.rule,
+    props.streamError ? null : props.deployments.length,
+  ),
 );
 </script>
 <template>

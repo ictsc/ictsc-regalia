@@ -142,3 +142,18 @@ export function openStreams(page: Page): Promise<string[]> {
       .sort(),
   );
 }
+
+/** API が接続を拒否したとき(429 や 503)の、開いている SSE の動きを再現する。 */
+export async function refuseStream(page: Page, url: string): Promise<void> {
+  await page.evaluate((streamUrl) => {
+    for (const source of (
+      window as unknown as {
+        __e2eEventSources: (EventSource & { closed: boolean })[];
+      }
+    ).__e2eEventSources) {
+      if (source.closed || source.url !== streamUrl) continue;
+      source.close();
+      source.onerror?.(new Event("error"));
+    }
+  }, url);
+}

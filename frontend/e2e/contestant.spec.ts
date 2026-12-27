@@ -11,6 +11,7 @@ import {
   fulfillJson,
   installEventSourceMock,
   openStreams,
+  refuseStream,
   setTabHidden,
 } from "./support/http";
 import { installCompetitionApi } from "./support/competition";
@@ -367,7 +368,9 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   expect(deploymentListRequests).toBe(1);
 });
 
-test("裏のタブはSSEを持たず、戻ったときに1回だけ取り直す", async ({ page }) => {
+test("裏のタブはSSEを持たず、戻ったら1回、接続が遅れたら2回取り直す", async ({
+  page,
+}) => {
   const streams = [
     "/api/v1/contestant/answers/stream",
     "/api/v1/contestant/problems/B02/deployments/stream",
@@ -406,9 +409,50 @@ test("裏のタブはSSEを持たず、戻ったときに1回だけ取り直す"
   await expect.poll(() => openStreams(page)).toEqual([]);
   expect(refetches).toBe(1);
 
-  // 接続が完了しなくても、戻った画面は古いままにならない。
+  // 接続が遅れたら待たずに取り直し、接続までの変更を拾うためもう1回取り直す。
   await setTabHidden(page, false);
   await expect.poll(() => refetches).toBe(2);
+  await emitSse(page, streams[0]!, "ready", {});
+  await expect.poll(() => refetches, { timeout: 1000 }).toBe(3);
+  await page.waitForTimeout(2500);
+  expect(refetches).toBe(3);
+});
+
+test("再展開の一覧が届かない間は、減点の見込みを出さない", async ({ page }) => {
+  const stream = "/api/v1/contestant/problems/B02/deployments/stream";
+  const deployment = (revision: number) => ({
+    revision,
+    status: "COMPLETED",
+    requested_at: "2026-09-02T11:00:00+09:00",
+    penalty: 0,
+    allowed_request_count: -1,
+    content_commit: "a".repeat(40),
+  });
+  await installCompetitionApi(page, { deployments: { B02: [deployment(1)] } });
+  await page.goto("/problems/B02");
+  const notice = page.locator(".deployment-notice");
+  await expect(notice).toContainText("減点は付かない見込みです");
+
+  await setTabHidden(page, true);
+  await expect.poll(() => openStreams(page)).toEqual([]);
+  await setTabHidden(page, false);
+  await refuseStream(page, stream);
+  await expect(notice).toContainText("減点の見込みを表示できません");
+  await page.getByRole("button", { name: "環境をリセット" }).click();
+  const dialog = page.locator(".reset-dialog");
+  await expect(dialog).toContainText("減点の見込みを表示できません");
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
+
+  // つなぎ直しているだけでは戻さず、一覧が届いてから出す。
+  await setTabHidden(page, true);
+  await expect.poll(() => openStreams(page)).toEqual([]);
+  await setTabHidden(page, false);
+  await expect.poll(() => openStreams(page)).toContain(stream);
+  await expect(notice).toContainText("減点の見込みを表示できません");
+  await emitSse(page, stream, "snapshot", {
+    deployments: [deployment(2), deployment(1)],
+  });
+  await expect(notice).toContainText("減点が付く見込みです");
 });
 
 test("ANONYMOUSとDISCORD_AUTHENTICATEDをsignin/signupへ誘導する", async ({

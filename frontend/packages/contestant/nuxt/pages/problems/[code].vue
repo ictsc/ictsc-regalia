@@ -210,10 +210,10 @@ async function submit(answerBody: string) {
     sending.value = false;
   }
 }
+// 接続できない間は一覧が古いかもしれない。つなぎ直しても、一覧が届くまで戻さない。
 const streamError = ref(false);
-useVisibleStream(() => {
-  streamError.value = false;
-  return subscribeDeployments(
+useVisibleStream(() =>
+  subscribeDeployments(
     code,
     (message) => {
       if (!data.value) return;
@@ -232,8 +232,8 @@ useVisibleStream(() => {
     () => {
       streamError.value = true;
     },
-  );
-});
+  ),
+);
 // チームメイトの提出や採点で、この問題の回答履歴だけを更新する。
 // 選択中の回答の本文と添付は提出後に変わらないので取り直さない。
 async function refreshAnswers() {
@@ -379,7 +379,10 @@ const score = computed(
       v-if="data"
       v-model:open="resetOpen"
       :notice="
-        redeployNotice(data.problem.redeployRule, data.deployments.length)
+        redeployNotice(
+          data.problem.redeployRule,
+          streamError ? null : data.deployments.length,
+        )
       "
       @confirm="redeploy"
     />

@@ -10,6 +10,14 @@ describe("redeployNotice", () => {
       "減点が付く見込み",
     );
   });
+  it("gives no estimate while the count is unknown", () => {
+    const notice = redeployNotice(
+      { redeployable: true, penaltyThreshold: 2 },
+      null,
+    );
+    expect(notice).toContain("減点の見込みを表示できません");
+    expect(notice).not.toContain("見込みです");
+  });
   it("leaves a problem without a threshold to the staff", () => {
     expect(
       redeployNotice({ redeployable: true, penaltyThreshold: null }, 3),

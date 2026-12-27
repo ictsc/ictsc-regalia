@@ -25,7 +25,8 @@ const listeners = new Set<AnswerChangeListener>();
  * レイアウトで一度だけ呼ぶ。チームメイトが別の端末で提出しても、
  * 再読み込みなしで「提出済み」に変わる。
  * 接続・再接続時の再取得は 0〜5 秒ばらし、全員が同時に取り直さないようにする。
- * タブに戻ったときだけは、待たせず 1 回で取り直す。
+ * タブに戻ったときだけは、ばらさず 1 回で取り直す。接続が RESUME_WAIT_MS より
+ * 遅れたときは、先に取り直し、接続までの変更を拾うため接続後にもう 1 回取り直す。
  */
 export function useAnswerStream() {
   const { viewer } = useSession();
