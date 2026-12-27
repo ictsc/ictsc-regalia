@@ -376,10 +376,9 @@ describe("DeploymentHistory", () => {
     const empty = mount(DeploymentHistory, {
       props: {
         deployments: [],
-        rule: { redeployable: true, penaltyThreshold: 2 },
+        penaltyThreshold: 2,
         deploying: true,
         streamError: true,
-        listStale: true,
         resetDisabled: false,
       },
     });
@@ -398,10 +397,9 @@ describe("DeploymentHistory", () => {
             penalty: 0,
           },
         ],
-        rule: { redeployable: true, penaltyThreshold: 2 },
+        penaltyThreshold: 2,
         deploying: false,
         streamError: false,
-        listStale: false,
         resetDisabled: false,
       },
     });
@@ -410,30 +408,25 @@ describe("DeploymentHistory", () => {
     );
   });
 
-  it("follows the redeploy rule", () => {
-    const deployment = {
-      revision: 1,
-      status: "COMPLETED",
-      requestedAt: "2026-09-02T03:00:00Z",
-      penalty: 0,
-    } as const;
-    const text = (redeployable: boolean, penaltyThreshold: number | null) =>
-      mount(DeploymentHistory, {
-        props: {
-          deployments: [deployment],
-          rule: { redeployable, penaltyThreshold },
-          deploying: false,
-          streamError: false,
-          listStale: false,
-          resetDisabled: !redeployable,
-        },
-      }).text();
-    expect(text(true, 1)).toContain("減点が付く見込み");
-    expect(text(true, 1)).toContain("押すと確認画面が出ます");
-    expect(text(true, null)).toContain("減点の扱いは運営が判断します");
-    expect(text(true, null)).not.toMatch(/減点なしの上限|減点 0/);
-    expect(text(false, null)).toContain("この問題は再展開できません");
-    expect(text(false, null)).not.toMatch(/減点|確認画面/);
+  it("leaves out the limit and penalties without a threshold", () => {
+    const wrapper = mount(DeploymentHistory, {
+      props: {
+        deployments: [
+          {
+            revision: 1,
+            status: "COMPLETED",
+            requestedAt: "2026-09-02T03:00:00Z",
+            penalty: 0,
+          },
+        ],
+        penaltyThreshold: null,
+        deploying: false,
+        streamError: false,
+        resetDisabled: false,
+      },
+    });
+    expect(wrapper.find("li").text()).toContain("完了");
+    expect(wrapper.text()).not.toContain("減点");
   });
 });
 
@@ -483,10 +476,9 @@ describe("AnswerHistory", () => {
 describe("DeploymentHistory reset", () => {
   const props = {
     deployments: [],
-    rule: { redeployable: true, penaltyThreshold: 2 },
+    penaltyThreshold: 2,
     deploying: false,
     streamError: false,
-    listStale: false,
   };
   it("requests a reset", async () => {
     const wrapper = mount(DeploymentHistory, {
@@ -500,21 +492,23 @@ describe("DeploymentHistory reset", () => {
     expect(
       disabled.find<HTMLButtonElement>(".detail-reset").element.disabled,
     ).toBe(true);
-    expect(disabled.text()).not.toContain("確認画面");
   });
 });
 
 describe("ResetDialog", () => {
   it("opens from the model and reports cancel and confirm", async () => {
     const wrapper = mount(ResetDialog, {
-      props: { open: false, notice: "減点の案内" },
+      props: { open: false, penaltyThreshold: 2 },
       attachTo: document.body,
     });
     const dialog = wrapper.find<HTMLDialogElement>("dialog").element;
     expect(dialog.open).toBe(false);
     await wrapper.setProps({ open: true });
     expect(dialog.open).toBe(true);
-    expect(wrapper.text()).toContain("減点の案内");
+    expect(wrapper.text()).toContain("減点なしの上限: 2回");
+    await wrapper.setProps({ penaltyThreshold: null });
+    expect(wrapper.text()).toContain("減点される場合があります");
+    expect(wrapper.text()).not.toContain("減点なしの上限");
 
     await wrapper.find(".button-primary").trigger("click");
     expect(wrapper.emitted("confirm")).toHaveLength(1);

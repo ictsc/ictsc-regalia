@@ -110,10 +110,9 @@ const meta = {
         />
         <DeploymentHistory
           :deployments="deployments"
-          :rule="{ redeployable: true, penaltyThreshold: 2 }"
+          :penalty-threshold="2"
           :deploying="false"
           :stream-error="false"
-          :list-stale="false"
           :reset-disabled="false"
         />
         <AnswerHistory

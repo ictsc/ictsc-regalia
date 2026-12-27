@@ -10,7 +10,6 @@ import {
 } from "~/features/deployment";
 import { draftKey } from "~/features/draft";
 import { fetchActivity } from "~/features/activity";
-import { redeployNotice } from "~/features/problem/redeploy";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
 import AnswerForm from "~/components/problem/AnswerForm.vue";
@@ -211,16 +210,13 @@ async function submit(answerBody: string) {
   }
 }
 const streamError = ref(false);
-// 購読していない間の再展開は届かない。つなぎ直しても、一覧が届くまで戻さない。
-const deploymentsStale = ref(false);
-useVisibleStream((resumed) => {
-  if (resumed) deploymentsStale.value = true;
+useVisibleStream(() => {
+  streamError.value = false;
   return subscribeDeployments(
     code,
     (message) => {
       if (!data.value) return;
       streamError.value = false;
-      if (message.type === "snapshot") deploymentsStale.value = false;
       deploymentsVersion++;
       latestDeployments = data.value.deployments =
         message.type === "snapshot"
@@ -234,7 +230,6 @@ useVisibleStream((resumed) => {
     },
     () => {
       streamError.value = true;
-      deploymentsStale.value = true;
     },
   );
 });
@@ -358,13 +353,10 @@ const score = computed(
               />
               <DeploymentHistory
                 :deployments="data.deployments"
-                :rule="data.problem.redeployRule"
+                :penalty-threshold="data.problem.penaltyThreshold"
                 :deploying="deploying"
                 :stream-error="streamError"
-                :list-stale="deploymentsStale"
-                :reset-disabled="
-                  !data.problem.redeployRule.redeployable || !!deploymentBusy
-                "
+                :reset-disabled="!data.problem.redeployable || !!deploymentBusy"
                 @reset="resetOpen = true"
               />
               <AnswerHistory
@@ -381,14 +373,8 @@ const score = computed(
           </article></div></template
     ></RequestState>
     <ResetDialog
-      v-if="data"
       v-model:open="resetOpen"
-      :notice="
-        redeployNotice(
-          data.problem.redeployRule,
-          deploymentsStale ? null : data.deployments.length,
-        )
-      "
+      :penalty-threshold="data?.problem.penaltyThreshold"
       @confirm="redeploy"
     />
   </main>

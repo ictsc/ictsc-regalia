@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { deploymentStatusLabels, type Deployment } from "~/features/deployment";
-import { redeployNotice, type RedeployRule } from "~/features/problem/redeploy";
 
-const props = defineProps<{
+defineProps<{
   deployments: Deployment[];
-  rule: RedeployRule;
+  /** Redeploys without a penalty; null when no number decides it. */
+  penaltyThreshold: number | null;
   /** A redeploy request is being sent. */
   deploying: boolean;
   /** The deployment event stream is reconnecting. */
   streamError: boolean;
-  /** Deployments may have been missed since the list arrived. */
-  listStale: boolean;
   resetDisabled: boolean;
 }>();
 defineEmits<{ reset: [] }>();
@@ -22,42 +19,27 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const notice = computed(() =>
-  redeployNotice(props.rule, props.listStale ? null : props.deployments.length),
-);
-const noticeHeld = computed(
-  () =>
-    props.listStale &&
-    props.rule.redeployable &&
-    props.rule.penaltyThreshold !== null,
-);
 </script>
 <template>
   <section class="content-section deployment-section">
     <h2>再展開</h2>
-    <p v-if="rule.penaltyThreshold !== null" class="deployment-limit">
+    <p v-if="penaltyThreshold !== null" class="deployment-limit">
       <span>減点なしの上限: </span
       ><b
-        ><span class="numeric">{{ rule.penaltyThreshold }}</span
+        ><span class="numeric">{{ penaltyThreshold }}</span
         >回</b
       >
     </p>
-    <p class="deployment-notice" :class="{ 'is-held': noticeHeld }">
-      {{ notice }}
-    </p>
     <!-- Kept in the reading column, away from the answer submit button; the
          dialog still asks before anything is reset. -->
-    <div class="deployment-reset">
-      <button
-        class="button-secondary button-reset detail-reset"
-        type="button"
-        :disabled="resetDisabled"
-        @click="$emit('reset')"
-      >
-        環境をリセット
-      </button>
-      <span v-if="!resetDisabled">押すと確認画面が出ます</span>
-    </div>
+    <button
+      class="button-secondary button-reset detail-reset"
+      type="button"
+      :disabled="resetDisabled"
+      @click="$emit('reset')"
+    >
+      環境をリセット
+    </button>
     <p v-if="deploying" role="status">再展開を要求しています</p>
     <p v-if="streamError" role="alert">更新の接続を確認しています</p>
     <p v-if="!deployments.length">再展開履歴はありません。</p>
@@ -72,7 +54,7 @@ const noticeHeld = computed(
           ><time class="numeric" :datetime="d.requestedAt">{{
             timeFormat.format(new Date(d.requestedAt))
           }}</time></span
-        ><span v-if="rule.penaltyThreshold !== null"
+        ><span v-if="penaltyThreshold !== null"
           ><span class="visually-hidden"> /</span> 減点
           <span class="numeric">{{ d.penalty }}</span></span
         >
@@ -99,29 +81,8 @@ const noticeHeld = computed(
   color: var(--muted);
   font-size: var(--type-caption);
 }
-.deployment-notice {
-  margin: 16px 0;
-}
-/* The list usually arrives right after the tab is shown again. Keep the lines
-   of the estimate, and explain its absence only when the wait is noticeable. */
-.deployment-notice.is-held {
-  min-height: calc(2 * var(--leading-body));
-  animation: deployment-notice-held 0.5s step-end;
-}
-@keyframes deployment-notice-held {
-  from {
-    opacity: 0;
-  }
-}
-.deployment-reset {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-.deployment-reset > span {
-  font-size: var(--type-caption);
-  line-height: var(--leading-caption);
+.detail-reset {
+  margin-top: 16px;
 }
 .deployment-list {
   margin: 16px 0 0;
@@ -142,11 +103,6 @@ const noticeHeld = computed(
   .deployment-list li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 8px 0 calc(8px - 1px);
-  }
-}
-@media (max-width: 480px) {
-  .deployment-notice.is-held {
-    min-height: calc(3 * var(--leading-body));
   }
 }
 </style>

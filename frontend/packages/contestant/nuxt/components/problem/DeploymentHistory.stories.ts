@@ -10,10 +10,9 @@ const meta = {
   parameters: { layout: "fullscreen", bodyClass: "detail-page" },
   args: {
     deployments: [],
-    rule: { redeployable: true, penaltyThreshold: 2 },
+    penaltyThreshold: 2,
     deploying: false,
     streamError: false,
-    listStale: false,
     resetDisabled: false,
   },
 } satisfies Meta<typeof DeploymentHistory>;
@@ -47,17 +46,10 @@ export const OverThreshold: Story = {
   },
 };
 
-export const Manual: Story = {
+export const WithoutThreshold: Story = {
   args: {
     deployments: [makeDeployment(1, "COMPLETED")],
-    rule: { redeployable: true, penaltyThreshold: null },
-  },
-};
-
-export const Unredeployable: Story = {
-  args: {
-    rule: { redeployable: false, penaltyThreshold: null },
-    resetDisabled: true,
+    penaltyThreshold: null,
   },
 };
 
@@ -65,6 +57,5 @@ export const Reconnecting: Story = {
   args: {
     deployments: [makeDeployment(1, "QUEUED")],
     streamError: true,
-    listStale: true,
   },
 };

@@ -5,7 +5,6 @@ import type {
   SubmissionStatus,
   ScheduleEntry,
 } from "../models";
-import type { RedeployRule } from "./redeploy";
 
 export type { Problem } from "../models";
 
@@ -44,7 +43,9 @@ export type ProblemDetail = {
   title: string;
   category: string;
   maxScore: number;
-  redeployRule: RedeployRule;
+  redeployable: boolean;
+  /** Redeploys without a penalty; null when no number decides it. */
+  penaltyThreshold: number | null;
   body: string;
   submissionStatus?: SubmissionStatus;
   /** Answer characters allowed, not counting line breaks. */
@@ -67,10 +68,8 @@ export async function fetchProblem(
     title: problem.title,
     category: problem.category,
     maxScore: problem.max_score,
-    redeployRule: {
-      redeployable: problem.deployment.redeployable,
-      penaltyThreshold: problem.deployment.penalty_threshold,
-    },
+    redeployable: problem.deployment.redeployable,
+    penaltyThreshold: problem.deployment.penalty_threshold,
     body: problem.body,
     submissionStatus: mapSubmissionStatus(problem.submission_status),
     answerMaxLength: problem.answer_max_length,
