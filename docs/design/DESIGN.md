@@ -694,29 +694,33 @@
 
 題 B（注記なし）の下に、見出し行 48 と行 56。自チームの行だけ 72 で、赤い面を左右に間の半分はみ出させる。中の文字は列線に残る。
 
-| | 順位 | チーム | 得点 |
-|---|---|---|---|
-| 761px 以上 | 1列目 | 2列目から、右端の2列の手前まで | 最後の2列、右揃え |
-| 4列 | 上の段の左 | 下の段。名前 20px、その下に所属 | 上の段の右 |
+| | 順位 | チーム | 所属 | 得点 |
+|---|---|---|---|---|
+| 12列 | 1列目 | 2〜6列目 | 7〜10列目 | 11・12列目、右揃え |
+| 8列 | 1列目 | 2〜4列目 | 5・6列目 | 7・8列目、右揃え |
+| 4列 | 上の段の左 | 下の段。名前 20px | 名前の下、12px | 上の段の右 |
+
+所属は独立した列にし、どの行も見出しと同じ列線から始める。名前の直後に続けると行ごとに位置がずれ、名前と得点の間が空いて目で追えない。
 
 ```html
 <section class="ranking-table">
-  <div class="ranking-row ranking-heading"><span>順位</span><span>チーム</span><span>得点</span></div>
+  <div class="ranking-row ranking-heading"><span>順位</span><span>チーム</span><span>所属</span><span>得点</span></div>
   <div class="ranking-row is-team"><span class="ranking-position">12</span>  <!-- is-team と印は自チームだけ -->
-    <span class="ranking-team"><strong>KERNEL PANIC</strong><small>ICTSC</small><span class="ranking-own-marker">自チーム</span></span>
+    <span class="ranking-team"><strong>KERNEL PANIC</strong><span class="ranking-own-marker">自チーム</span></span>
+    <span class="ranking-organization">ICTSC</span>
     <span class="ranking-score">1,230</span></div>
 </section>
 ```
 
-- 3つの文字は下端を揃え、その行を高さの中央に置く。大文字と数字は中央より上に見えるので、2px（自チームは 4px）下げてある。
+- 4つの文字は下端を揃え、その行を高さの中央に置く。大文字と数字は中央より上に見えるので、2px（自チームは 4px）下げてある。
 - 4列では見出し行が消え、行は 112（16 + 24 + 8 + 48 + 15 + 線1）。自チームの行の左右の余白は 12。
 - 凍結中は注記に「順位表は凍結中です」と時刻。公開前は 7.5 の囲みで「採点は競技終了後に行います。順位は最終結果の公開後に表示されます。」、空なら「順位はまだありません。」。
 
 | 位置 | 順位・得点 | 名前 | 所属 | 印 |
 |---|---|---|---|---|
-| 行 56 | +17.5 | +16.5 | +20.5 | |
-| 自チーム 72 | +23 | +22 | +30 | +30 |
-| 4列 112 | +18（自チーム +15） | +45 | +75 | +75 |
+| 行 56 | +17.5 | +16.5 | +16.5 | |
+| 自チーム 72 | +23 | +22 | +26 | +30 |
+| 4列 112 | +18（自チーム +15） | +45 | +75 | +53 |
 
 ### 9.4 提出履歴 `/activity`
 
@@ -1853,13 +1857,19 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   border-bottom: var(--table-rule);
 }
 .ranking-row > :nth-child(1) { grid-column: 1; }
-.ranking-row > :nth-child(2) { grid-column: 2 / -3; }
-.ranking-row > :nth-child(3) { grid-column: -3 / -1; text-align: right; }
+.ranking-row > :nth-child(2) { grid-column: 2 / 7; }
+.ranking-row > :nth-child(3) { grid-column: 7 / -3; }
+.ranking-row > :nth-child(4) { grid-column: -3 / -1; text-align: right; }
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ranking-row > :nth-child(2) { grid-column: 2 / 5; }
+  .ranking-row > :nth-child(3) { grid-column: 5 / -3; }
+}
 .ranking-heading {
   min-height: var(--table-header-height); padding-top: 0; font-size: var(--type-caption); font-weight: 500;
 }
 :is(.ranking-position, .ranking-score) { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.ranking-team { display: flex; align-items: baseline; gap: 8px; }
+.ranking-team { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.ranking-team, .ranking-organization { overflow-wrap: anywhere; }
 .ranking-own-marker {
   display: inline-flex; align-items: baseline; gap: 4px; margin-left: 4px; font-size: var(--type-caption);
   font-weight: 700; letter-spacing: 0.08em;
@@ -1872,21 +1882,23 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .ranking-row.is-team :is(.ranking-position, .ranking-team > strong, .ranking-score) {
   font-size: var(--type-lead); font-weight: 700;
 }
-.ranking-row.is-team small { font-weight: 400; }
 @media (max-width: 760px) {
   .ranking-heading { display: none; }
   .ranking-row {
-    grid-template: "position score" "team team" / minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 0 15px;
+    grid-template: "position score" "team team" "organization organization" / minmax(0, 1fr) auto;
+    gap: 8px 12px; padding: 16px 0 15px;
   }
   .ranking-row > .ranking-position { grid-area: position; }
   .ranking-row > .ranking-score { grid-area: score; }
-  .ranking-row > .ranking-team { grid-area: team; flex-wrap: wrap; gap: 0 12px; overflow-wrap: anywhere; }
+  .ranking-row > .ranking-team { grid-area: team; gap: 0 12px; }
+  .ranking-row > .ranking-organization { grid-area: organization; margin-top: -8px; font-size: var(--type-caption); }
+  .ranking-own-marker { line-height: var(--leading-caption); }
   .ranking-position::before { content: "順位 "; }
   .ranking-score::before { content: "得点 "; }
   :is(.ranking-position, .ranking-score)::before {
     font-family: var(--sans-id); font-size: var(--type-caption); line-height: 0;
   }
-  .ranking-team > strong { width: 100%; font-size: var(--type-lead); }
+  .ranking-team > strong { font-size: var(--type-lead); }
   .ranking-row.is-team { padding: 16px 12px 15px; }
 }
 
@@ -2646,16 +2658,17 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 順位表（題） | 32, 92 | 32, 92 | 16, 76 |
 | 順位（見出し行） | 32, 182.5 | 32, 182.5 | – |
 | チーム（見出し行） | 148.7, 182.5 | 139.5, 182.5 | – |
+| 所属（見出し行） | 732, 182.5 | 462, 182.5 | – |
 | 得点（見出し行） | 1384, 182.5 | 844, 182.5 | – |
 | □ 1位の行 | 32, 216　1376×56 | 32, 216　836×56 | 16, 144　343×112 |
 | 1 | 32, 233.5 | 32, 233.5 | 43, 162 |
 | NETWORK LAB | 148.7, 232.5 | 139.5, 232.5 | 16, 189 |
-| ICTSC（1位） | 275.1, 236.5 | 265.9, 236.5 | 16, 219 |
+| ICTSC（1位） | 732, 232.5 | 462, 232.5 | 16, 219 |
 | 2,130（表） | 1360, 233.5 | 820, 233.5 | 311, 162 |
 | □ 自チームの行 | 20, 328　1400×72 | 20, 328　860×72 | 8, 368　359×112 |
 | 12 | 32, 351 | 32, 351 | 47, 383 |
 | KERNEL PANIC | 148.7, 350 | 139.5, 350 | 20, 413 |
-| 自チーム | 369.9, 358 | 360.8, 358 | 88, 443 |
+| 自チーム | 327, 358 | 317.8, 358 | 202.3, 421 |
 | 1,230（表） | 1348, 351 | 808, 351 | 295, 383 |
 | 13 | 32, 417.5 | 32, 417.5 | 43, 498 |
 | ROUTE | 148.7, 416.5 | 139.5, 416.5 | 16, 525 |

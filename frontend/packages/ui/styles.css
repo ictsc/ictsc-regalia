@@ -1142,8 +1142,8 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   border-bottom: var(--table-rule);
   font-family: var(--sans-id);
 }
-/* The rank takes column 1, the team 2-10 and the score 11-12, ending on
-   the right margin. */
+/* The rank takes column 1, the team 2-6, the organization 7-10 and the score
+   11-12, ending on the right margin. */
 .ranking-row {
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   column-gap: var(--grid-gutter);
@@ -1165,10 +1165,22 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
     grid-column: 1;
   }
   .ranking-row > :nth-child(2) {
-    grid-column: 2 / -3;
+    grid-column: 2 / 7;
   }
   .ranking-row > :nth-child(3) {
+    grid-column: 7 / -3;
+  }
+  .ranking-row > :nth-child(4) {
     grid-column: -3 / -1;
+  }
+}
+/* Of eight columns the team takes 2-4 and the organization 5-6. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ranking-row > :nth-child(2) {
+    grid-column: 2 / 5;
+  }
+  .ranking-row > :nth-child(3) {
+    grid-column: 5 / -3;
   }
 }
 .ranking-heading {
@@ -1197,8 +1209,13 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 }
 .ranking-team {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
+}
+.ranking-team,
+.ranking-organization {
+  overflow-wrap: anywhere;
 }
 .ranking-row.is-team .ranking-position,
 .ranking-row.is-team .ranking-score {
@@ -1208,9 +1225,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .ranking-row.is-team .ranking-team > strong {
   font-size: var(--type-lead);
   font-weight: 700;
-}
-.ranking-row.is-team .ranking-team > small {
-  font-size: var(--type-caption);
 }
 .ranking-own-marker {
   display: inline-flex;
@@ -2250,7 +2264,8 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "position score"
-      "team team";
+      "team team"
+      "organization organization";
     gap: 8px 12px;
     min-width: 0;
     padding: 16px 0 calc(16px - 1px);
@@ -2288,13 +2303,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
   .ranking-team {
     grid-area: team;
-    flex-wrap: wrap;
     gap: 0 12px;
-    overflow-wrap: anywhere;
   }
   .ranking-team > strong {
-    width: 100%;
     font-size: var(--type-lead);
+  }
+  /* A 24px line here would push the name line past three modules. */
+  .ranking-own-marker {
+    line-height: var(--leading-caption);
+  }
+  /* The organization sits right under the name, without the row gap. */
+  .ranking-organization {
+    grid-area: organization;
+    margin-top: -8px;
+    font-size: var(--type-caption);
   }
   .ranking-row.is-team {
     padding: 16px 12px calc(16px - 1px);

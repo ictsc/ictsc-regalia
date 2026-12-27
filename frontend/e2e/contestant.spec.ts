@@ -478,6 +478,25 @@ test("profile更新と凍結rankingを表示する", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("順位表の所属は、どの行も見出しと同じ位置から始まる", async ({ page }) => {
+  await installCompetitionApi(page);
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ranking");
+    await expect(page.locator(".ranking-row.is-team")).toBeVisible();
+    const heading = (await page
+      .locator(".ranking-heading > :nth-child(3)")
+      .boundingBox())!;
+    for (const organization of await page
+      .locator(".ranking-organization")
+      .all())
+      expect((await organization.boundingBox())!.x, `${width}px`).toBeCloseTo(
+        heading.x,
+        0,
+      );
+  }
+});
+
 test("回答429のRetry-Afterをcountdownへ反映する", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-02T12:00:00+09:00"));
   await page.route("**/api/v1/**", async (route) => {

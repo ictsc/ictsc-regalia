@@ -25,7 +25,11 @@ export const layout = defineLayout({
     },
     // On phones the score ends on the right margin instead.
     { selector: ".problem-row > .problem-score", from: 761 },
-    { selector: ".ranking-row:not(.is-team) > :first-child", from: 761 },
+    {
+      selector:
+        ".ranking-row:not(.is-team) > :is(:first-child, .ranking-organization)",
+      from: 761,
+    },
     { selector: ".schedule-table :is(th, td)", from: 761 },
     { selector: ".markdown > :is(p, h2, h3)", from: 0 },
     { selector: ".markdown table.is-on-grid :is(th, td)", from: 0 },
@@ -46,7 +50,7 @@ export const layout = defineLayout({
       cells: [
         ".ranking-position",
         ".ranking-team > strong",
-        ".ranking-team > small",
+        ".ranking-organization",
         ".ranking-own-marker",
         ".ranking-score",
       ],

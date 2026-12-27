@@ -143,6 +143,11 @@ describe("RankingView", () => {
     expect(rows[1]!.classes()).toContain("is-team");
     expect(rows[1]!.find(".ranking-own-marker").text()).toBe("自チーム");
     expect(rows[0]!.find(".ranking-score").text()).toBe("2,130");
+    // The organization has a column of its own under its heading.
+    expect(wrapper.find(".ranking-heading").findAll("span")[2]!.text()).toBe(
+      "所属",
+    );
+    expect(rows[1]!.find(".ranking-organization").text()).toBe("Y");
     expect(wrapper.text()).toContain("順位表は凍結中です 2026-09-02T13:00Z");
   });
   it("shows the empty state", () => {

@@ -23,7 +23,7 @@ defineEmits<{ retry: [] }>();
     <template v-else
       ><section class="ranking-table">
         <div class="ranking-row ranking-heading">
-          <span>順位</span><span>チーム</span><span>得点</span>
+          <span>順位</span><span>チーム</span><span>所属</span><span>得点</span>
         </div>
         <div
           v-for="r in snapshot?.ranking"
@@ -36,10 +36,10 @@ defineEmits<{ retry: [] }>();
           <span class="ranking-position">{{ r.rank }}</span
           ><span class="ranking-team"
             ><strong>{{ r.teamName }}</strong
-            ><small>{{ r.organization }}</small
             ><span v-if="r.teamCode === ownTeamCode" class="ranking-own-marker"
               >自チーム</span
             ></span
+          ><span class="ranking-organization">{{ r.organization }}</span
           ><span class="ranking-score">{{ r.score.toLocaleString() }}</span>
         </div>
       </section>
