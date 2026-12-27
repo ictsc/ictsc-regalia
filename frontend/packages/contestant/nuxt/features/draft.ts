@@ -83,14 +83,19 @@ export function otherDrafts(storage: Storage, key: string, body: string) {
     b.savedAt.localeCompare(a.savedAt),
   );
 }
-/** Removes only the texts in `bodies`: a tab may have saved a newer one. */
+/**
+ * Removes the texts in `bodies` and the one set aside by `tab`. Another tab may
+ * have saved a newer text than the one in `bodies`, which stays.
+ */
 export function clearAsideDrafts(
   storage: Storage,
   key: string,
   bodies: readonly string[],
+  tab: string,
 ) {
   for (const aside of asideKeys(storage, key)) {
     const draft = loadDraft(storage, aside);
-    if (draft && bodies.includes(draft.body)) storage.removeItem(aside);
+    if (draft && (draft.tab === tab || bodies.includes(draft.body)))
+      storage.removeItem(aside);
   }
 }

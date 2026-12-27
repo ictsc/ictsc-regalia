@@ -1351,6 +1351,31 @@ test("保存できなかった文は、別のタブの編集や選択で消え�
   await expect(first.field).toHaveValue("まだ保存できない文");
 });
 
+test("保存できるようになってから選ぶと、自分の古い版は候補に戻らない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await second.field.fill("二つ目の文");
+  await expect(first.others).toHaveText(["二つ目の文"]);
+  await failSaves(first.page, true);
+  await first.field.fill("直した文");
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+
+  await failSaves(first.page, false);
+  await first.conflict
+    .getByRole("button", { name: "このタブの下書きを使う" })
+    .click();
+  await expect(second.field).toHaveValue("直した文");
+  await first.page.reload();
+  for (const tab of [first, second]) {
+    await expect(tab.field).toHaveValue("直した文");
+    await expect(tab.conflict).toHaveCount(0);
+  }
+});
+
 test("確認中に別のタブが書き換えても、確認した文を提出する", async ({
   context,
 }) => {

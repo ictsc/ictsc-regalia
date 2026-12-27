@@ -61,9 +61,9 @@ describe("private browser drafts", () => {
     const others = () =>
       otherDrafts(localStorage, key, "同じ文").map((other) => other.body);
     expect(others()).toEqual(["いまの文", "二つ目", "古い文"]);
-    clearAsideDrafts(localStorage, key, ["同じ文", "古い文"]);
+    clearAsideDrafts(localStorage, key, ["同じ文"], "a");
     expect(others()).toEqual(["いまの文", "二つ目"]);
-    clearAsideDrafts(localStorage, key, ["二つ目"]);
+    clearAsideDrafts(localStorage, key, ["二つ目"], "e");
     expect(others()).toEqual([]);
     expect(loadDraft(localStorage, key)?.body).toBe("いまの文");
     expect(otherDrafts(localStorage, `${key}2`, "")).toHaveLength(1);

@@ -64,7 +64,8 @@ export function useDraft(key: string | null) {
     savedBody = draft.body;
     savedAt.value = draft.savedAt;
     findOthers(key);
-    if (!others.value.length) clearAsideDrafts(localStorage, key, [body.value]);
+    if (!others.value.length)
+      clearAsideDrafts(localStorage, key, [body.value], tab);
   }
   /** Another tab saved its text: keeps the one written here as a choice. */
   function keep(key: string) {
@@ -83,13 +84,13 @@ export function useDraft(key: string | null) {
     const shown = [body.value, ...others.value.map((draft) => draft.body)];
     try {
       const last = loadDraft(localStorage, key);
-      if (last && !shown.includes(last.body))
+      if (last && last.tab !== tab && !shown.includes(last.body))
         setAsideDraft(localStorage, key, last);
       // The other tabs follow this one draft, so it is saved before the texts
       // shown here are removed.
       saveDraft(localStorage, key, text, tab, true);
       follow(key);
-      clearAsideDrafts(localStorage, key, shown);
+      clearAsideDrafts(localStorage, key, shown, tab);
       findOthers(key);
       error.value = "";
     } catch {
