@@ -114,12 +114,124 @@ test("ヘッダーの残り時間は開催期間から計算する", async ({ pa
   );
   await page.goto("/problems");
   const clock = page.locator(".competition-clock");
-  await expect(clock.locator("span")).toHaveText("本日の残り時間");
-  await expect(clock.locator("time")).toHaveText("02:13:48");
+  const left = clock.locator("time");
+  await expect(clock.locator(".clock-name")).toHaveText("本日の残り時間");
+  await expect(left).toHaveText("2:13");
+  await expect(left).toHaveCSS("font-size", "32px");
+  await expect(clock.locator(".clock-seconds")).toHaveText("48");
+  await expect(clock).toHaveAccessibleName(
+    "本日の残り時間 2:13:48、〜14:13（スケジュールを見る）",
+  );
   await page.clock.setFixedTime(new Date("2026-09-02T13:00:00+09:00"));
-  await expect(clock.locator("time")).toHaveText("01:13:48");
+  await expect(left).toHaveText("1:13");
   await page.reload();
-  await expect(clock.locator("time")).toHaveText("01:13:48");
+  await expect(left).toHaveText("1:13");
+
+  // Under twenty minutes: red, bold and a filled block.
+  await expect(left).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.clock.setFixedTime(new Date("2026-09-02T14:00:00+09:00"));
+  await expect(clock).toHaveClass(/is-last-call/);
+  await expect(left).toHaveCSS("background-color", "rgb(228, 0, 70)");
+  await expect(left).toHaveCSS("font-weight", "700");
+
+  // A phone leaves out the seconds until the last minute.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(clock.locator(".clock-seconds")).toBeHidden();
+  await expect(clock.locator(".clock-until")).toBeHidden();
+  await page.clock.setFixedTime(new Date("2026-09-02T14:13:00+09:00"));
+  await expect(clock.locator(".clock-seconds")).toBeVisible();
+  await expect(clock.locator(".clock-until")).toBeHidden();
+  expect(
+    (await page.locator(".competition-header").boundingBox())!.height,
+  ).toBe(48);
+});
+
+test("長い残り時間の表示でも、どの幅でも時計はヘッダーのほかの部品に重ならない", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await installCompetitionApi(page);
+  await page.route("**/runtime-config.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: "window.__ICTSC_RUNTIME_CONFIG__={demoMode:false};",
+    }),
+  );
+  const day = (date: string, from: string, to: string) => ({
+    slug: `${date}-${from}`,
+    beginning: `${date}T${from}:00+09:00`,
+    ending: `${date}T${to}:00+09:00`,
+  });
+  let sections: ReturnType<typeof day>[] = [];
+  await page.route("**/api/v1/contestant/schedule", (route) =>
+    fulfillJson(route, { sections, competition_mode: "STANDARD" }),
+  );
+  // The clock is at 2026-09-02 12:00.
+  for (const [state, list] of [
+    // Days away, with a date two characters longer than most.
+    ["28日", [day("2026-12-31", "12:30", "18:30")]],
+    ["日付つき", [day("2026-12-31", "18:30", "23:00")]],
+    ["翌日", [day("2026-09-03", "10:00", "18:30")]],
+    [
+      "開始前",
+      [
+        day("2026-09-02", "12:30", "15:00"),
+        day("2026-09-02", "16:00", "18:30"),
+      ],
+    ],
+    [
+      "何日も続く枠",
+      [
+        {
+          slug: "long",
+          beginning: "2026-09-01T00:00:00+09:00",
+          ending: "2026-09-03T11:59:00+09:00",
+        },
+      ],
+    ],
+    ["本日", [day("2026-09-02", "00:00", "23:59")]],
+  ] as const) {
+    sections = [...list];
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/problems");
+    await expect(page.locator(".competition-clock time")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [
+      320, 375, 390, 760, 761, 860, 861, 1000, 1001, 1120, 1121, 1200, 1360,
+      1361, 1440, 1920,
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      const found = await page.locator(".competition-header").evaluate((el) => {
+        const clock = el.querySelector(".competition-clock")!;
+        // What the clock draws, not the box its column gives it.
+        const drawn = [...clock.querySelectorAll("*")]
+          .map((part) => part.getBoundingClientRect())
+          .filter((box) => box.width > 0);
+        const left = Math.min(...drawn.map((box) => box.left));
+        const right = Math.max(...drawn.map((box) => box.right));
+        const hits = [
+          ...el.querySelectorAll("a, button, summary, small, b, em"),
+        ]
+          .filter((other) => !other.closest(".competition-clock"))
+          .filter((other) => other.checkVisibility())
+          .filter((other) => {
+            const box = other.getBoundingClientRect();
+            return box.width > 0 && box.right > left && box.left < right;
+          })
+          .map((other) => other.textContent!.trim() || other.className);
+        return {
+          hits,
+          spill: right - el.getBoundingClientRect().right,
+          height: el.getBoundingClientRect().height,
+          page: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(found.hits, `${state} ${width}px`).toEqual([]);
+      expect(found.spill, `${state} ${width}px`).toBeLessThanOrEqual(0.5);
+      expect(found.height, `${state} ${width}px`).toBe(48);
+      expect(found.page, `${state} ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 test("問題一覧と問題ナビゲーションは見出し・得点・問題名をコンパクトに表示する", async ({
@@ -973,7 +1085,7 @@ test("以前のデモで止めた時計が残っていても、待ち時間は�
     ),
   );
   await page.goto("/problems");
-  await expect(page.locator(".competition-clock span")).toHaveText(
+  await expect(page.locator(".competition-clock .clock-name")).toHaveText(
     "デモモード",
   );
   await expect(page.locator(".problem-cooldown-badge")).toHaveText(

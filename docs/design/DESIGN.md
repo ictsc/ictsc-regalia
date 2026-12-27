@@ -46,7 +46,7 @@
 12. **問題名は必ず1行。** 入らない分は「…」で切る。切るのはここと問題ナビの題だけで、ほかの文字は折り返す。カテゴリは半角16字、問題名は半角40字（全角は2と数える）までしか来ない。
 13. **図は「列数x行数」の枠に収め、上下にだけ線を引く。**
 14. **本文は右端を揃える。** 字間が 0.2em を超えて広がる行を含む段落だけ左揃えにする。
-15. **ヘッダーは 48px。** 16px の行（ラベル）と 24px の行（数字）の2段で、上下に 4px ずつ残す。
+15. **ヘッダーは 48px。** 16px の行（ラベル）と 24px の行（数字）の2段で、上下に 4px ずつ残す。時計だけは、残り時間を 32px の1行（高さ 40）にする。
 16. **文字の選択色はテーマの赤。**
 
 ## 3. 変数
@@ -184,7 +184,7 @@
 
 ### 6.1 赤の使い方
 
-赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
+赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、残り20分未満の時計（残りを赤い面にして 700）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
 
 採点中と提出済みは知らせるだけなので `--ink`。受付を終えた問題は `--disabled` にし、「受付時間外」「回答終了」を添える。
 
@@ -263,7 +263,9 @@
       <button class="theme-toggle header-nav-secondary" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
     </nav>
   </div>
-  <a class="competition-clock"><time>02:13:48</time><span>本日の残り時間</span></a>
+  <a class="competition-clock" aria-label="本日の残り時間 2:13:48、〜17:00（スケジュールを見る）">
+    <span class="clock-name">本日の<wbr>残り時間</span> <time class="clock-left">2:13</time>
+    <span class="clock-side"><span class="clock-seconds">48</span><span class="clock-until">〜&NoBreak;17:00</span></span></a>
   <details class="mobile-menu"><summary><span aria-hidden="true"></span><b class="visually-hidden">メニューを開く</b></summary><nav>
     <span class="mobile-team-badge">KERNEL PANIC</span>
     <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
@@ -283,15 +285,21 @@
 | 761–860（8列） | 1–2 | なし | なし | 6–7 | 8列目 |
 | –760 | 左端 | なし | なし | ボタンの左 16px | 右端 |
 
-- 順位と時計は決まり15 の2段で、同じ高さに並ぶ。メニューの中の明暗のボタンも「テーマ」と「ライト」の2段にし、`: ` を消す。1段のままだと、幅の狭い画面で順位とメニューが重なる。ほかの場所では「テーマ: ライト」の1段。時計とメニューは右揃え。下に線は引かない。
+- 順位は決まり15 の2段。時計とメニューは右揃え。下に線は引かない。
+- 時計は右端に、左から「何の残りか」（12px 600、長い名は2行）、残りの時と分（`--mono` 32px）、秒（16px）の下に終わる時刻（12px）。押すと `/schedule`。
+- 何の残りか: 1日が分かれる日は「開始前」「前半」「休憩」「後半」（3つ以上は「第n部」）で、その区切りの残り。ほかの日は「本日の競技時間」「本日の残り時間」「本日終了」「競技終了まで」「次の競技開始まで」「競技終了」。
+- 2日以上先は「28日」とだけ出し、秒を置かない。別の日に終わるときは `<span class="clock-until is-stacked">〜9/1 0:00</span>` として、日付と時刻の2行にする。
+- 残りが20分未満（受付中だけ）は `.is-last-call`。残りを赤い面に白い 700 の字、秒も赤の 700。最後の1分は `.is-final` も付ける。
+- 時計の列は2列ぶんで、中身が長ければ広がり、メニューに重ならない。
+- 760px 以下は、名を1行にして残りの上に置き、秒と終わる時刻を省く。最後の1分（`.is-final`）だけ秒を残りの右に出す。
 - ロゴの幅は 128px、761–1399px では 125px。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
 - 順位に出すのは、1位、自チームの1つ上、自チーム、1つ下。自チームには全問題の満点の合計を添える。ほかの3つは幅 42px だが、入りきらない分だけ同じ割合で縮む（1440 で 36.5）。
 - 見ているページの、メニューの項目にだけ `aria-current="page"` を付ける（モバイルメニューも）。ロゴと時計に付いても見た目は変わらない。未読がなければ `.notification-dot` を置かない。
 - **問題の詳細**では順位を出さない。`<header class="competition-header simple-header-version">` とし、`.header-performance` の代わりに `<nav class="simple-header-nav header-account">` を直接置く。メニューの位置はほかのページと同じ。
-- 時刻を固定するデモの表示では、時計のラベルを `<span class="is-demo">デモモード</span>`（赤、700）にする。順位の右クリックで `<div class="header-ranking-menu"><p class="header-ranking-menu-label">順位の表示</p><button aria-checked="true">…</button></div>` を出す。
+- 時刻を固定するデモの表示では、時計の名を `<span class="clock-name is-demo">デモ<wbr>モード</span>`（赤、700）、残りを 2:00 と 00 にする。順位の右クリックで `<div class="header-ranking-menu"><p class="header-ranking-menu-label">順位の表示</p><button aria-checked="true">…</button></div>` を出す。
 - モバイルメニューはヘッダーの下、右端に開く。1項目 56（16 + 24 + 16）。いちばん上はチーム名で、押せない。主な4つは 760px 以下だけで出る。
 
-位置（1440）: 「順位」は x=265.3、1位の組は x=305.3 から。メニューの文字 +12、時計のラベル +3、時刻 +19（右端 1408）、未読の点 箱 +20。4列では時刻が 16px になり +22。
+位置（1440）: 「順位」は x=265.3、1位の組は x=305.3 から。メニューの文字 +12、時計の名 +7、残り +3、秒 +6、終わる時刻 +23（右端 1408）、未読の点 箱 +20。4列では名が y=-1、残りが +11。
 
 ### 7.3 ログイン前のヘッダー
 
@@ -977,7 +985,7 @@
 | 未読の点 | 8px の円 | 角を丸めない。記号として |
 | 「回答」の見出し | 問題文が見出し（h2）で始まらないとき 1.5px 下げる | 8px の刻み。書体の違う本文と下端を合わせるため |
 
-次の箱は、上端か下端が 8 の倍数にない。中身から高さが決まるか、行の中央に浮いているもので、下に続くものの位置は動かさない: 項目が4つの絞り込みのメニュー（204）、未読の点、メニューボタンの3本線、チームの色の札（34）、採点の3枚組（画面の 70%）、数式の分数の線。
+次の箱は、上端か下端が 8 の倍数にない。中身から高さが決まるか、行の中央に浮いているもので、下に続くものの位置は動かさない: 項目が4つの絞り込みのメニュー（204）、残り20分未満の時計の赤い面（y=4、760px 以下は 16）、未読の点、メニューボタンの3本線、チームの色の札（34）、採点の3枚組（画面の 70%）、数式の分数の線。
 
 実物の画面がない所（13章）では、次の高さも 8 の倍数にない。2 余る: 提出の確認の窓の中の回答、選んだ回答の添付の1件（50）、文が2行になった窓のボタン（50）。4 余る: 送る前の添付を開いたとき、4列で「絞り込みを解除」が出たときの帯（52）。採点履歴の行コメントは開くとずれる。
 
@@ -985,7 +993,7 @@
 
 次は実物の画面がなく、今の実装の CSS を同じ骨組みに当てた画面と比べて一致しただけ。
 
-- 参加者: 読み込み中とエラーの囲み、下書きの印と選択、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
+- 参加者: 時計の区分、日付の2行、残り20分未満、読み込み中とエラーの囲み、下書きの印と選択、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
 - 運営: 保存したコメントと書きかけ、採点履歴の行コメント、省いた行の展開、違いのない差分、添付ログ、採点できない理由、畳んだ3枚組、再展開の履歴とイベント、確認の窓
 - 1440・1200・900・700・375 のほかの画面幅、問題ナビと絞り込みのほかのホバー、キーボードの枠
 
@@ -1080,7 +1088,7 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
   color: var(--accent); text-decoration: underline;
 }
 /* ホバーとフォーカス: 下線だけ */
-.competition-clock:is(:hover, :focus-visible) time, .mobile-menu nav :is(a, button):is(:hover, :focus-visible),
+.competition-clock:is(:hover, :focus-visible) .clock-left, .mobile-menu nav :is(a, button):is(:hover, :focus-visible),
 .admin-header .brand:is(:hover, :focus-visible) .brand-name,
 .admin-summary-card:is(:hover, :focus-visible) .admin-summary-footer,
 .grading-history-comments > summary:is(:hover, :focus-visible) {
@@ -1124,7 +1132,9 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 @media (max-width: 760px) { .brand-logo { width: min(128px, 100%); } }
 
 .competition-header {
-  display: grid; grid-template: var(--header-height) / repeat(12, minmax(0, 1fr)); column-gap: var(--grid-gutter);
+  display: grid; column-gap: var(--grid-gutter);
+  grid-template: var(--header-height) /
+    repeat(10, minmax(0, 1fr)) minmax(calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)), auto);
   width: min(100%, var(--page-max-width)); margin-inline: auto; padding-inline: var(--page-gutter);
 }
 .competition-header > .brand { grid-column: 1 / span 2; }
@@ -1181,15 +1191,23 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 .header-account .theme-toggle-colon { display: none; }
 
 .competition-clock {
-  grid-column: 11 / span 2; grid-row: 1; display: grid; align-content: center; justify-items: end;
+  grid-column: 11; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-.competition-clock time {
-  font: 600 var(--type-lead)/var(--leading-body) var(--mono); font-variant-numeric: tabular-nums;
+.clock-name {
+  width: min-content; font-size: var(--type-caption); font-weight: 600; line-height: var(--leading-caption);
+  text-align: right; white-space: normal; word-break: keep-all;
 }
-.competition-clock span {
-  order: -1; font-size: var(--type-caption); font-weight: 500; line-height: var(--leading-caption);
+.clock-name.is-demo { color: var(--accent); font-weight: 700; }
+.clock-left { font: 500 var(--type-title)/var(--leading-title) var(--mono); letter-spacing: -0.04em; }
+.clock-side { display: grid; margin-left: -4px; font-size: var(--type-caption); line-height: var(--leading-caption); }
+.clock-seconds { font: 500 var(--type-body)/var(--leading-caption) var(--mono); }
+.clock-until.is-stacked { width: min-content; white-space: normal; word-break: keep-all; }
+.is-last-call .clock-left {
+  margin-inline: -4px; padding-inline: 4px; background: var(--accent); color: var(--accent-interactive-text);
+  font-weight: 700;
 }
-.competition-clock .is-demo { color: var(--accent); font-weight: 700; }
+.is-last-call .clock-seconds { color: var(--accent); font-weight: 700; }
 
 .mobile-menu { display: none; grid-row: 1; position: relative; z-index: 60; justify-self: end; }
 .mobile-menu summary {
@@ -1209,25 +1227,43 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 .mobile-menu nav .notification-dot { display: inline-block; margin-left: 4px; }
 
 @media (max-width: 1399px) {
+  .competition-header {
+    grid-template-columns:
+      repeat(9, minmax(0, 1fr)) minmax(calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)), auto)
+      minmax(0, 1fr);
+  }
   .header-performance, .simple-header-nav { grid-column: 3 / span 7; }
   .header-ranking { flex-basis: 320px; }
   .header-account .header-nav-secondary { display: none; }
-  .competition-clock { grid-column: 10 / span 2; }
-  .mobile-menu { display: block; grid-column: 12; }
+  .competition-clock { grid-column: 10; }
+  .mobile-menu { display: block; grid-column: -2; }
 }
 @media (max-width: 1120px) { .header-account { display: none; } }
 @media (max-width: 1000px) {
-  .competition-header { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .competition-header {
+    grid-template-columns:
+      repeat(5, minmax(0, 1fr)) minmax(calc((100% - 7 * var(--grid-gutter)) / 4 + var(--grid-gutter)), auto)
+      minmax(0, 1fr);
+  }
   .header-performance { grid-column: 3 / span 3; }
-  .competition-clock { grid-column: 6 / span 2; }
-  .mobile-menu { grid-column: 8; }
+  .competition-clock { grid-column: 6; }
 }
 @media (max-width: 860px) { .header-performance { display: none; } }
 @media (max-width: 760px) {
   .competition-header { grid-template-columns: minmax(0, 1fr) auto 56px; }
   .competition-header > .brand { grid-column: 1; }
-  .competition-clock { grid-column: 2; }
-  .competition-clock time { font-size: var(--type-body); }
+  .competition-clock {
+    grid-column: 2; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0;
+  }
+  .clock-name { width: auto; white-space: nowrap; }
+  .clock-left { line-height: 32px; }
+  .clock-until, .competition-clock:not(.is-final) .clock-side { display: none; }
+  .competition-clock.is-final {
+    display: grid; grid-template-columns: auto auto; justify-content: end; align-content: center;
+    align-items: baseline; column-gap: 4px;
+  }
+  .is-final .clock-name { grid-column: 1 / -1; justify-self: end; }
+  .is-final .clock-side { margin: 0; }
   .mobile-menu { grid-column: 3; }
   .mobile-menu nav { width: 170px; }
   .mobile-menu nav .mobile-menu-primary { display: block; }
@@ -2515,12 +2551,11 @@ document.fonts.ready.then(() => {
 | 12位 | 402.4, 1.5 | 383.1, 1.5 | – |
 | 1,230 | 402.4, 17.5 | 383.1, 17.5 | – |
 | / 2,450 | 466.4, 25.5 | 447.1, 25.5 | – |
-| 問題一覧（メニュー） | 614.7, 12 | – | – |
-| 通知 | 838.7, 12 | – | – |
-| プロフィール | 1026.7, 12 | – | – |
-| テーマ | 1138.7, 3 | – | – |
-| ライト | 1138.7, 23 | – | – |
-| 本日の残り時間 | 1324, 3 | 676.5, 3 | 203, 3 |
+| 問題一覧（メニュー） | 608.7, 12 | – | – |
+| 通知 | 832.7, 12 | – | – |
+| プロフィール | 1020.7, 12 | – | – |
+| ◐ 明 | 1140.2, 15 | – | – |
+| 本日の 残り時間 | 1242.4, 7 | 594.9, 7 | 203, -1 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
 | 問題ID / 状態 | 32, 182.5 | – | – |
 | 状態 | – | 32, 182.5 | 16, 158.5 |

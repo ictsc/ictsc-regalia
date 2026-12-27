@@ -74,7 +74,16 @@ export const Compact: Story = {
 };
 
 export const DemoMode: Story = {
-  args: { demoMode: true, clock: { label: "デモモード", text: "02:00:00" } },
+  args: {
+    demoMode: true,
+    clock: {
+      name: "デモモード",
+      text: "2:00",
+      seconds: "00",
+      lastCall: false,
+      finalMinute: false,
+    },
+  },
 };
 
 export const BeforeStart: Story = {

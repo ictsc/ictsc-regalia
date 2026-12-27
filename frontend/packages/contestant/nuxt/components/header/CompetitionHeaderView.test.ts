@@ -19,7 +19,14 @@ function mountHeader(
       rankingItems: headerRankingItems(ranking, 12),
       ownTeamCode: 12,
       maxScore: 3000,
-      clock: { label: "本日の残り時間", text: "02:13:48" },
+      clock: {
+        name: "本日の残り時間",
+        text: "2:13",
+        seconds: "48",
+        until: "17:00",
+        lastCall: false,
+        finalMinute: false,
+      },
       demoMode: false,
       hasUnreadNotices: false,
       teamName: "KERNEL PANIC",
@@ -42,9 +49,10 @@ describe("CompetitionHeaderView", () => {
     const own = wrapper.find(".is-team");
     expect(own.text()).toContain("1,500");
     expect(own.text()).toContain("/ 3,000");
-    expect(wrapper.find(".competition-clock").text()).toBe(
-      "02:13:48本日の残り時間",
-    );
+    const clock = wrapper.find(".competition-clock");
+    expect(clock.find(".clock-name").text()).toBe("本日の残り時間");
+    expect(clock.find("time").text()).toBe("2:13");
+    expect(clock.find(".clock-side").text()).toBe("48〜\u206017:00");
   });
 
   it("leaves out the ranking but keeps the menu when the ranking is hidden", () => {
@@ -82,7 +90,9 @@ describe("CompetitionHeaderView", () => {
       .findAllComponents(RouterLinkStub)
       .find((link) => link.classes("competition-clock"));
     expect(clock?.props("to")).toBe("/schedule");
-    expect(clock?.text()).toContain("02:13:48");
+    expect(clock?.attributes("aria-label")).toBe(
+      "本日の残り時間 2:13:48、〜17:00（スケジュールを見る）",
+    );
   });
 });
 

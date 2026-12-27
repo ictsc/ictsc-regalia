@@ -784,12 +784,6 @@ select {
 .form-grid .button-secondary {
   min-height: 40px;
 }
-@media (max-width: 760px) {
-  .competition-clock time {
-    font-size: var(--type-body);
-  }
-}
-
 /* High contrast mode drops shadows and gradients, which draw these rules. */
 @media (forced-colors: active) {
   .data-table :is(th, td),
