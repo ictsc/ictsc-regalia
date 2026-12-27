@@ -206,14 +206,20 @@ button {
 }
 
 /* The top bar runs on the page's columns: the brand takes columns 1-2,
-   the ranking and menu 3-10 and the clock 11-12. */
+   the ranking and menu 3-10 and the clock 11-12. The clock's two columns
+   are one track that widens for a long count, so it never covers the menu. */
 .competition-header {
   width: min(100%, var(--page-max-width));
   min-height: var(--header-height);
   margin-inline: auto;
   padding-inline: var(--page-gutter);
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns:
+    repeat(10, minmax(0, 1fr))
+    minmax(
+      calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)),
+      auto
+    );
   grid-template-rows: var(--header-height);
   column-gap: var(--grid-gutter);
   align-items: stretch;
@@ -525,43 +531,11 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   opacity: 1;
 }
 /* Placed explicitly: when the compact header hides its nav, auto placement
-   would otherwise pull the clock into the empty flexible middle column. */
-/* The clock is set like the ranking beside it, without a box: a 16px
-   label line over a 24px figure line, both ending on the right margin. */
+   would otherwise pull the clock into the empty flexible middle column.
+   Its own styles are in HeaderClock.vue. */
 .competition-clock {
-  grid-column: 11 / span 2;
+  grid-column: 11;
   grid-row: 1;
-  display: grid;
-  align-content: center;
-  justify-items: end;
-  padding: 0;
-  color: var(--ink);
-  text-decoration: none;
-}
-.competition-clock time {
-  font-family: var(--mono);
-  font-size: var(--header-primary-size);
-  font-weight: 600;
-  line-height: var(--leading-body);
-  font-variant-numeric: tabular-nums;
-}
-.competition-clock span {
-  order: -1;
-  color: var(--muted);
-  font-family: var(--sans-id);
-  font-size: var(--header-label-size);
-  font-weight: 500;
-  line-height: var(--leading-caption);
-}
-/* The label says it is a demo; the accent only repeats that. */
-.competition-clock span.is-demo {
-  color: var(--accent);
-  font-weight: 700;
-}
-.competition-clock:hover time,
-.competition-clock:focus-visible time {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .mobile-menu {
   position: relative;
@@ -1990,13 +1964,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
 @media (max-width: 1360px) {
   .competition-header {
     min-width: 0;
+    grid-template-columns:
+      repeat(9, minmax(0, 1fr))
+      minmax(
+        calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)),
+        auto
+      )
+      minmax(0, 1fr);
   }
   .competition-header > .header-performance,
   .competition-header > .simple-header-nav {
     grid-column: 3 / span 7;
   }
   .competition-clock {
-    grid-column: 10 / span 2;
+    grid-column: 10;
   }
   .brand-logo {
     width: 125px;
@@ -2011,7 +1992,7 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     display: none;
   }
   .mobile-menu {
-    grid-column: 12;
+    grid-column: -2;
     grid-row: 1;
     display: block;
   }
@@ -2039,17 +2020,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
    menu 8; without room for the ranking the brand takes 1-5. */
 @media (max-width: 1000px) and (min-width: 761px) {
   .competition-header {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns:
+      repeat(5, minmax(0, 1fr))
+      minmax(
+        calc((100% - 7 * var(--grid-gutter)) / 4 + var(--grid-gutter)),
+        auto
+      )
+      minmax(0, 1fr);
   }
   .competition-header > .header-performance,
   .competition-header > .simple-header-nav {
     grid-column: 3 / span 3;
   }
   .competition-clock {
-    grid-column: 6 / span 2;
-  }
-  .mobile-menu {
-    grid-column: 8;
+    grid-column: 6;
   }
 }
 @media (max-width: 860px) and (min-width: 761px) {
@@ -2105,11 +2089,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .competition-clock {
     grid-column: 2;
     grid-row: 1;
-    padding: 0;
-  }
-
-  .competition-clock time {
-    font-size: var(--type-body);
   }
   .mobile-menu {
     grid-column: 3;

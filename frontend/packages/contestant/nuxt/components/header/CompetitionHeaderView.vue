@@ -2,6 +2,8 @@
 import { onBeforeUnmount, ref, watch } from "vue";
 import BrandLogo from "@ictsc/ui/components/BrandLogo.vue";
 import ThemeToggle from "@ictsc/ui/components/ThemeToggle.vue";
+import HeaderClock from "~/components/header/HeaderClock.vue";
+import type { ContestClock } from "~/features/schedule/clock";
 import type { HeaderRankingItem } from "~/features/ranking";
 import {
   rankingPreviewStates,
@@ -16,7 +18,7 @@ const props = defineProps<{
   rankingHidden?: boolean;
   ownTeamCode?: number;
   maxScore: number;
-  clock: { label: string; text: string };
+  clock: ContestClock;
   demoMode: boolean;
   hasUnreadNotices: boolean;
   teamName?: string;
@@ -169,15 +171,7 @@ watch(
       >
       <ThemeToggle class="header-nav-secondary" />
     </nav>
-    <NuxtLink
-      class="competition-clock"
-      to="/schedule"
-      :aria-label="`${clock.label} ${clock.text}（スケジュールを見る）`"
-      title="スケジュールを見る"
-    >
-      <time>{{ clock.text }}</time
-      ><span :class="{ 'is-demo': demoMode }">{{ clock.label }}</span>
-    </NuxtLink>
+    <HeaderClock :clock="clock" :demo="demoMode" />
     <details ref="mobileMenu" class="mobile-menu">
       <summary>
         <span aria-hidden="true" /><b class="visually-hidden">メニューを開く</b>

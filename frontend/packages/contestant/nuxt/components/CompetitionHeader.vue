@@ -60,7 +60,14 @@ const maxScore = computed(
 );
 const clock = computed(() => {
   // Keep the demo presentation independent of the schedule and page-load time.
-  if (demoMode.value) return { label: "デモモード", text: "02:00:00" };
+  if (demoMode.value)
+    return {
+      name: "デモモード",
+      text: "2:00",
+      seconds: "00",
+      lastCall: false,
+      finalMinute: false,
+    };
 
   return contestClock(data.value?.schedule?.entries ?? [], now.value);
 });
