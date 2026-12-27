@@ -6,7 +6,7 @@ import AnswerForm from "~/components/problem/AnswerForm.vue";
 import AnswerHistory from "~/components/problem/AnswerHistory.vue";
 import DeploymentHistory from "~/components/problem/DeploymentHistory.vue";
 import ProblemHero from "~/components/problem/ProblemHero.vue";
-import ProblemRail from "~/components/problem/ProblemRail.vue";
+import ProblemSwitcher from "~/components/problem/ProblemSwitcher.vue";
 import { headerRankingItems } from "~/features/ranking";
 import { contestClock } from "~/features/schedule/clock";
 import { withContestantFrame } from "~/stories/decorators";
@@ -42,7 +42,7 @@ const meta = {
       DeploymentHistory,
       MarkdownContent,
       ProblemHero,
-      ProblemRail,
+      ProblemSwitcher,
     },
     setup: () => ({
       args,
@@ -61,11 +61,7 @@ const meta = {
         teamName: "KERNEL PANIC",
         routeKey: "/problems/B02",
       },
-      railItems: problems.map((p) => ({
-        problem: p,
-        cooldownMinutes: p.code === problem.code ? args.cooldownMinutes : 0,
-        pending: p.code === "B04",
-      })),
+      problems,
       problem,
       problemBody,
       answers,
@@ -75,7 +71,7 @@ const meta = {
 <CompetitionHeaderView v-bind="header" />
 <main>
   <div class="detail-layout">
-    <ProblemRail :items="railItems" :current-code="problem.code" />
+    <ProblemSwitcher :problems="problems" :current-code="problem.code" />
     <article class="problem-content">
       <ProblemHero
         :code="problem.code"

@@ -114,7 +114,7 @@ test("ヘッダーの残り時間は開催期間から計算する", async ({ pa
   await expect(clock.locator("time")).toHaveText("01:13:48");
 });
 
-test("問題一覧と問題ナビゲーションは見出し・得点・問題名をコンパクトに表示する", async ({
+test("問題一覧と問題の切り替えは問題名を1行で表示する", async ({
   page,
 }, testInfo) => {
   await installCompetitionApi(page);
@@ -140,48 +140,57 @@ test("問題一覧と問題ナビゲーションは見出し・得点・問題�
   ).toBe(true);
 
   await page.goto("/problems/B02");
-  const rail = page.getByRole("navigation", { name: "問題ナビゲーション" });
-  await expect(rail.getByRole("link", { name: "問題一覧" })).toBeVisible();
-  const stage = rail.getByRole("heading", { name: "ステージ: 2日目" });
-  await expect(stage).toBeVisible();
-  await expect(stage.locator(".rail-stage-label")).toHaveText("2日目");
-  const problemLink = rail.locator('a[href="/problems/B02"]');
-  await expect(problemLink.locator(".rail-title")).toHaveText(
+  const switcher = page.getByRole("navigation", { name: "問題を切り替える" });
+  const trigger = page.locator(".problem-switcher summary");
+  await expect(switcher).toBeHidden();
+  await trigger.click();
+  await expect(switcher.getByRole("heading", { name: "2日目" })).toBeVisible();
+  await expect(switcher.locator('[aria-current="page"]')).toContainText(
     "コンテナが起動を繰り返す",
   );
-  await expect(problemLink.locator(".rail-score")).toContainText("300");
-  expect(
-    await problemLink
-      .locator("b")
-      .first()
-      .evaluate((element) => getComputedStyle(element).textDecorationLine),
-  ).toBe("none");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
-  await expect
-    .poll(async () =>
-      rail.evaluate((container) => {
-        const active = container.querySelector('[aria-current="page"]');
-        if (!active) return false;
-        const railBounds = container.getBoundingClientRect();
-        const activeBounds = active.getBoundingClientRect();
-        return (
-          activeBounds.left >= railBounds.left &&
-          activeBounds.right <= railBounds.right
-        );
-      }),
-    )
-    .toBe(true);
   await page.screenshot({
-    path: testInfo.outputPath("problem-rail-mobile.png"),
+    path: testInfo.outputPath("problem-switcher-mobile.png"),
   });
+  await page.keyboard.press("Escape");
+  await expect(switcher).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  // In the page margin, beside the list that covers the rest.
+  await page.mouse.click(8, 400);
+  await expect(switcher).toBeHidden();
+
+  // Longer than the window: only the list scrolls.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await trigger.click();
+  expect(
+    await switcher.evaluate(
+      (menu) =>
+        menu.scrollHeight > menu.clientHeight &&
+        menu.getBoundingClientRect().bottom <= window.innerHeight,
+    ),
+  ).toBe(true);
+  await switcher.locator('a[href="/problems/A04"]').click();
+  await expect(page).toHaveURL(/\/problems\/A04$/);
+  await expect(switcher).toBeHidden();
+  await expect(trigger).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({
-    path: testInfo.outputPath("problem-rail-desktop.png"),
-  });
+  // The text and the answer take half of the page each.
+  const [text, answer] = await Promise.all(
+    [".reading-section", ".answer-section .answer-form"].map((selector) =>
+      page.locator(selector).boundingBox(),
+    ),
+  );
+  expect(Math.abs(text!.width - answer!.width)).toBeLessThan(1);
+  await page
+    .locator(".problem-path")
+    .getByRole("link", { name: "問題一覧" })
+    .click();
+  await expect(page).toHaveURL(/\/problems$/);
 });
 
 test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ更新する", async ({
@@ -710,39 +719,6 @@ test("Nuxtの問題一覧、下書き復元、利用者分離とモバイル表�
   });
 });
 
-test("問題ナビゲーションのプレビューは採点状態を表示する", async ({ page }) => {
-  await installCompetitionApi(page);
-  await page.route("**/api/v1/contestant/problems/A02/answers", (route) =>
-    fulfillJson(route, {
-      answers: [
-        {
-          number: 2,
-          type: "DESCRIPTIVE",
-          submitted_at: requestedAt,
-          score: null,
-          content_commit: commit,
-        },
-      ],
-      submit_interval_seconds: 1200,
-      last_submitted_at: requestedAt,
-    }),
-  );
-  await page.goto("/problems/A04");
-  const rail = page.getByRole("navigation", { name: "問題ナビゲーション" });
-  for (const [problem, status] of [
-    ["A01", "採点済み"],
-    ["A02", "最新の提出を採点中"],
-    ["A04", "未回答"],
-  ]) {
-    const link = rail.locator(`a[href="/problems/${problem}"]`);
-    await link.hover();
-    await expect(link.locator(".problem-preview .preview-status")).toHaveText(
-      status,
-    );
-    await expect(link.locator(".problem-preview")).toBeVisible();
-  }
-});
-
 test("問題一覧は採点中の問題に採点中と表示する", async ({ page }) => {
   await installCompetitionApi(page);
   await page.route("**/api/v1/contestant/problems/A02/answers", (route) =>
@@ -984,19 +960,6 @@ test("再提出待ちの間は採点中ではなく待ち時間を表示する",
   await expect(
     page.locator('a.problem-row[href="/problems/A04"] .problem-cooldown-badge'),
   ).toHaveCount(0);
-
-  await page.goto("/problems/A04");
-  const link = page
-    .getByRole("navigation", { name: "問題ナビゲーション" })
-    .locator('a[href="/problems/A02"]');
-  await expect(link.locator(".rail-cooldown")).toHaveText("再提出まで10分");
-  await expect(link.locator(".rail-pending")).toHaveCount(0);
-  const plain = page
-    .getByRole("navigation", { name: "問題ナビゲーション" })
-    .locator('a[href="/problems/B02"]');
-  expect((await link.boundingBox())?.height).toBe(
-    (await plain.boundingBox())?.height,
-  );
 });
 
 test.describe("タッチ操作での保存状態", () => {
@@ -1351,7 +1314,7 @@ test("表の罫線は、暗い表示でもどのページでも同じ太さと�
   const rules = new Set<string>();
   for (const [path, rows] of [
     ["/problems", ".problem-row"],
-    ["/problems/B02", ".markdown :is(th, td), .problem-rail-group > a"],
+    ["/problems/B02", ".markdown :is(th, td)"],
     ["/ranking", ".ranking-row:not(.ranking-heading)"],
     ["/schedule", ".data-table :is(th, td)"],
     ["/announces", ".notice-entry"],

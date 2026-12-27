@@ -751,16 +751,6 @@ select {
 .detail-page .content-section {
   border-top: 0;
 }
-.problem-rail a {
-  position: relative;
-}
-.problem-preview {
-  pointer-events: none;
-}
-.problem-rail a:focus-visible .problem-preview {
-  opacity: 1;
-  visibility: visible;
-}
 @media (max-width: 760px) {
   .workspace {
     padding-top: 32px;

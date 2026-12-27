@@ -230,7 +230,7 @@ function confirm() {
   </section>
 </template>
 <style scoped>
-/* The same state label as the problem list and rail (styles.css). */
+/* The same state label as the problem list (styles.css). */
 .answer-cooldown {
   margin: 8px 0 0;
   color: var(--accent);

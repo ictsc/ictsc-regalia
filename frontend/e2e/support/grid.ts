@@ -53,7 +53,7 @@ export const layout = defineLayout({
       centeredFrom: 761,
     },
   ],
-  mayCut: [".rail-title", ".problem-title-text"],
+  mayCut: [".problem-switcher-menu a span", ".problem-title-text"],
   ignore: ["svg", ".visually-hidden", ".katex"],
 });
 

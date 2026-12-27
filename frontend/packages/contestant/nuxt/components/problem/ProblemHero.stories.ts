@@ -8,7 +8,7 @@ const meta = {
   decorators: [
     withContestantFrame(),
     () => ({
-      template: `<div class="detail-layout is-rail-hidden"><article class="problem-content"><story /></article></div>`,
+      template: `<div class="detail-layout"><article class="problem-content"><story /></article></div>`,
     }),
   ],
   parameters: { layout: "fullscreen", bodyClass: "detail-page" },

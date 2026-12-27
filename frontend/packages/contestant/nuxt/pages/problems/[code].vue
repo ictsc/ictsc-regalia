@@ -9,7 +9,6 @@ import {
   mapDeployment,
 } from "~/features/deployment";
 import { draftKey, loadDraft, saveDraft } from "~/features/draft";
-import { fetchActivity } from "~/features/activity";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
 import AnswerForm from "~/components/problem/AnswerForm.vue";
@@ -22,9 +21,7 @@ import {
 import AnswerHistory from "~/components/problem/AnswerHistory.vue";
 import DeploymentHistory from "~/components/problem/DeploymentHistory.vue";
 import ProblemHero from "~/components/problem/ProblemHero.vue";
-import ProblemRail, {
-  type ProblemRailItem,
-} from "~/components/problem/ProblemRail.vue";
+import ProblemSwitcher from "~/components/problem/ProblemSwitcher.vue";
 import ResetDialog from "~/components/problem/ResetDialog.vue";
 definePageMeta({ key: (route) => route.fullPath });
 const route = useRoute();
@@ -40,9 +37,6 @@ const selectedAnswerNumber =
     : null;
 const { viewer } = useSession();
 const { data: competition } = await useCompetition();
-const { data: activity } = await useAsyncData("activity", () =>
-  fetchActivity(api),
-);
 // 回答履歴と再展開一覧は、全体の取得のほかに SSE や回答だけの取得でも
 // 更新される。全体の取得中にそれらが新しくなったら、古い取得結果で
 // 巻き戻さないよう、その時点の値を残す。
@@ -168,26 +162,6 @@ const cooldownMinutes = computed(() => Math.ceil(displayCooldown.value / 60));
 const resultsHidden = computed(
   () => competition.value?.ranking.hidden ?? false,
 );
-const railItems = computed<ProblemRailItem[]>(() =>
-  (competition.value?.problems ?? []).map((problem) => {
-    const latest = activity.value?.find(
-      (answer) => answer.problemCode === problem.code,
-    );
-    return {
-      problem,
-      cooldownMinutes:
-        problem.code === code
-          ? cooldownMinutes.value
-          : problemCooldown.remainingMinutes(
-              problem.nextSubmittableAt,
-              displayNow.value,
-              latest?.submittedAt,
-            ),
-      pending: !resultsHidden.value && !!latest && latest.score == null,
-      submitted: resultsHidden.value && !!latest,
-    };
-  }),
-);
 const open = computed(() => {
   const s = data.value?.problem.submissionStatus;
   return (
@@ -297,7 +271,10 @@ const score = computed(
     <RequestState :pending="pending && !data" :error="error" @retry="refresh"
       ><template v-if="data"
         ><div class="detail-layout">
-          <ProblemRail :items="railItems" :current-code="code" />
+          <ProblemSwitcher
+            :problems="competition?.problems ?? []"
+            :current-code="code"
+          />
           <article class="problem-content">
             <ProblemHero
               :code="code"

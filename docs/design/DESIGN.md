@@ -43,7 +43,7 @@
 9. **面を作らない。** 角を丸めない。影を付けない。灰色の地を敷かない。グラデーションを使わない。
 10. **数字は `--mono`。** 見出しと UI は `--sans-id`、本文は `--sans-read`。例外は、問題番号（A01）と、単位や名前の付いた文の中の数字（1 件、3,000 文字、12位、今回の回答 #1、絞り込みの「0点」）で、`--sans-id` のまま。得点の値、日時、残りと経過の時間、再展開の回数は、文の中でも `--mono`。
 11. **同じ行の文字は下端を揃え、その行を箱の中央に置く。** 小さい字や別の書体は行の高さを 16 か 0 にして、行を押し広げない。
-12. **問題名は必ず1行。** 入らない分は「…」で切る。切るのはここと問題ナビの題だけで、ほかの文字は折り返す。カテゴリは半角16字、問題名は半角40字（全角は2と数える）までしか来ない。
+12. **問題名は必ず1行。** 入らない分は「…」で切る。切るのはここと問題の切り替えの題だけで、ほかの文字は折り返す。カテゴリは半角16字、問題名は半角40字（全角は2と数える）までしか来ない。
 13. **図は「列数x行数」の枠に収め、上下にだけ線を引く。**
 14. **本文は右端を揃える。** 字間が 0.2em を超えて広がる行を含む段落だけ左揃えにする。
 15. **ヘッダーは 48px。** 16px の行（ラベル）と 24px の行（数字）の2段で、上下に 4px ずつ残す。
@@ -67,8 +67,6 @@
   --inverse: #1d1d1d;                  /* 黒い面: 主ボタン、開いたメニュー。上の文字は明暗とも #ffffff */
   --disabled: #6f6f6f;                 /* 受付を終えた問題 */
   --disabled-hover: #1d1d1d;           /* その行にホバーしたとき */
-  --preview-background: #1d1d1d;       /* 問題ナビの吹き出し */
-  --preview-foreground: #ffffff;
   /* 書体 */
   --sans-id: "IBM Plex Sans JP", "Zen Kaku Gothic New", sans-serif;  /* 見出しと UI */
   --sans-read: "Noto Sans JP", sans-serif;                           /* 本文 */
@@ -111,7 +109,6 @@
   --disabled: #b3b3b3;
   --disabled-hover: #ffffff;
   --preview-background: #ffffff;
-  --preview-foreground: #1d1d1d;
 }
 ```
 
@@ -143,7 +140,7 @@
 
 | 線 | 色 |
 |---|---|
-| 表、一覧、問題ナビ、本文の表と図、区切り線、通知の設定の上下、「アカウント」の上 | `--line-light` |
+| 表、一覧、本文の表と図、区切り線、通知の設定の上下、「アカウント」の上 | `--line-light` |
 | 節の始まり（運営の節、チーム）、件数の札の上、ログイン前と運営のヘッダーの下 | `--line` か `--ink`（同じ値） |
 | 部品の枠: ボタン、参加者の入力欄、コード、囲み | `--ink` |
 | 部品の枠: 運営の入力欄、`select`、札、3枚組、行コメントの欄、添付の一覧と中身、確認の窓 | `--line-light` |
@@ -164,7 +161,7 @@
 | 変数 | 欧文と半角 | 日本語 | 使う所 |
 |---|---|---|---|
 | `--sans-id` | IBM Plex Sans JP | Zen Kaku Gothic New | 見出し、メニュー、ボタン、表、説明文。指定がない文字はすべてこれ |
-| `--sans-read` | Noto Sans JP | Noto Sans JP | 8章の本文、フォームの記述欄、問題ナビの吹き出し |
+| `--sans-read` | Noto Sans JP | Noto Sans JP | 8章の本文、フォームの記述欄 |
 | `--mono` | IBM Plex Mono | ブラウザの等幅 | 得点、順位、日時、時計、ID、コミット、コード、フッター、「運営メニュー」の見出し |
 
 - 1本目の `text=` は半角95字だけを読み込む指定。外すと日本語まで Plex になる。
@@ -184,7 +181,7 @@
 
 ### 6.1 赤の使い方
 
-赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
+赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
 
 採点中と提出済みは知らせるだけなので `--ink`。受付を終えた問題は `--disabled` にし、「受付時間外」「回答終了」を添える。
 
@@ -221,7 +218,7 @@
 
 - 骨組みの字下げと、タグとタグの間の改行は残してよい。入れてはいけないのは、文字とタグが隣り合う所（`再提出まで<b>32</b>分`、`1,230<em> / 2,450</em>`）の空白と改行。
 - `detail-page` や `admin-login` のように見た目に効かないクラスも、実装と揃えるために残してある。
-- 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
+- 重なりの順（`z-index`）: つまみ 3、入力のヒント 5、下書きの吹き出しと問題の道筋 30、絞り込みの解除 40、絞り込みと問題の切り替えのメニュー 50、モバイルメニュー 60、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
 - 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#answer-history`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
 - 行き先（運営。どれも `/admin` の下）: ロゴ `/`、メニューと件数の札は 10.1 の画面、チーム名 `/teams/<番号>`、問題 `/content/problems/<ID>`、お知らせ `/content/announcements/<slug>`、採点の札は採点の詳細、ログイン `/api/v1/admin/auth/discord?next=%2Fadmin%2F`。
 
@@ -558,37 +555,33 @@
 
 | 部分 | 12列 | 8列 | 4列 |
 |---|---|---|---|
-| 問題ナビ | 1–2列 | 1–2列 | ヘッダーのすぐ下を横に送る帯。高さ 56、画面の端から端まで |
-| 題と情報の行 | 3–12列 | 3–8列 | いっぱい |
-| 問題文、再展開、提出履歴 | 3–8列 | 3–8列 | いっぱい |
-| 回答欄 | 9–12列。画面の上から 24 に張り付く | 問題文の下、3–8列 | 問題文の下 |
+| 道筋 | いっぱい。高さ 32、下を 16 空ける | 同じ | いっぱい。下は空けない |
+| 題と情報の行 | いっぱい | いっぱい | いっぱい |
+| 問題文、再展開、提出履歴 | 1–6列 | 1–6列 | いっぱい |
+| 回答欄 | 7–12列。画面の上から 24 に張り付く | 問題文の下、1–6列 | 問題文の下 |
 
-左右のまとまりは、3本の横の線を共有する。
+上から、道筋、題、情報の行、中身の順。
 
-| 線 | 761px 以上 | 4列 | 左（問題ナビ） | 右 |
-|---|---|---|---|---|
-| 題 | 40（y=96） | 32（y=136） | 「問題一覧」。題と下端を揃える | 題 |
-| 情報 | 32（y=144） | 1行 24（y=176） | 最初の日の札 | カテゴリ、得点、受付 |
-| 中身 | y=208 から | 情報の 24 下から | 1件目 | 問題文、「回答」 |
+| 線 | 761px 以上 | 4列 |
+|---|---|---|
+| 道筋 | 32（y=64） | 32（y=56） |
+| 題 | 40（y=112） | 32（y=104） |
+| 情報 | 32（y=160） | 1行 24（y=144） |
+| 中身 | y=224 から | 情報の 24 下から |
 
 ```html
 <main><div class="detail-layout">
-  <nav class="problem-rail" aria-label="問題ナビゲーション">
-    <a class="problem-rail-label" href="/problems">問題一覧</a>
-    <section class="problem-rail-group">
-      <h2><span class="visually-hidden">ステージ: </span><span class="rail-stage-label">2日目</span></h2>
-      <a class="is-active has-status" aria-current="page">  <!-- 受付を終えたものは is-answer-closed を足す -->
-        <b>B02</b><span class="rail-score"><strong>300</strong><small>/ 300</small></span>
-        <span class="rail-title">コンテナが起動を繰り返す</span>
-        <span class="rail-cooldown" aria-hidden="true">再提出まで<b>32</b>分</span>
-                      <!-- 採点中、提出済み、受付時間外は <em class="rail-pending" aria-hidden="true">…</em> -->
-        <span class="problem-preview"><strong>コンテナが起動を繰り返す</strong><small>サーバー</small>  <!-- 吹き出し。全部の問題に入れる -->
-          <span class="preview-status">採点済み</span><span class="preview-score">300点 / 300点満点</span>
-          <span class="preview-cooldown">再提出まで<b>32</b>分</span></span>
-                      <!-- 受付を終えたものは <span class="preview-closed">回答終了 / 閲覧のみ</span> -->
-      </a>
-    </section>
-  </nav>
+  <div class="problem-path">
+    <a class="problem-path-list" href="/problems">問題一覧</a> <span aria-hidden="true">/</span>
+    <details class="problem-switcher">
+      <summary>B02<span class="visually-hidden">（問題を切り替える）</span></summary>
+      <nav class="problem-switcher-menu" aria-label="問題を切り替える">
+        <section><h2>2日目</h2>
+          <a aria-current="page"><b>B02</b><span>コンテナが起動を繰り返す</span></a> …
+        </section>
+      </nav>
+    </details>
+  </div>
   <article class="problem-content">
     <header class="problem-hero"><h1>B02:コンテナが起動を繰り返す.</h1>  <!-- 「ID:題.」の形。空白は入れない -->
       <p class="problem-meta"><span>サーバー</span>
@@ -607,15 +600,13 @@
 </div></main>
 ```
 
-**問題ナビ**
+**道筋と切り替え**
 
-- 1件は 64 = 8 + 24 + 24 + 7 + 線1 の2段で、1段目が ID と得点、2段目が題と状態。状態は、待ち、採点中、提出済み、受付時間外の順で最初の1つだけを出し、どれかがあれば `has-status` を付ける（受付時間外の行にも）。題は入りきらなければ「…」。
-- 日の札は高さ 16、左右 8。1つ目の札は情報の行に並び、その 32 下から1件目。まとまりの間は 24。
-- いまの問題は ID と題を 700 にし、題に 2px の下線。受付を終えた問題は灰色にするが、「/ 満点」だけは `--ink` のまま。
-- 吹き出しは幅が3列ぶんで、上端がその行、左端が3列目の列線。状態の言葉は「未回答」「採点済み」「最新の提出を採点中」「提出済み（競技終了後に採点）」で、待ちとは別に必ず出す。4列では出ない。
-- 4列では1件が 176×56（上 4、下 3 + 線1）の横並びになり、「問題一覧」は幅 72、日の札は幅 94 の枠に入る。開いたとき、いまの問題を帯の中央まで送る（`design.js`）。
-
-位置（1件の上端から）: ID +8、得点 +9、/ 満点 +13、題と状態 +35（中の数字は 1 下）。4列ではどれも 4 小さい。吹き出しの中は 題 +8、カテゴリ +35、状態 +67、得点 +68。
+- 左のナビは置かない。問題文と回答欄が 12列を半分ずつ使う。
+- 「問題一覧」は `/problems` へのリンク。問題の ID（700、右に ▾）を押すと、すぐ下に問題の一覧が開く。幅 416（画面が狭ければ道筋いっぱい）、高さは画面より 160 低いところまでで、それより長いと中だけを縦に送る。
+- 一覧は日ごとの見出し（12px 700）と、ID と題の行（40 = 8 + 24 + 8）。題は入りきらなければ「…」。いまの問題は `aria-current="page"` を付け、700 と題の 2px の下線。
+- 得点、待ち時間、受付時間外は出さない。問題一覧で見る。
+- Escape、外側を押す、行を選ぶ、で閉じる。Escape と選んだあとは、フォーカスを ID（`summary`）に戻す。
 
 **回答欄**
 
@@ -941,7 +932,7 @@
 | 1440 以上 | 問題一覧の得点が1列になり、問題名が1列広がる |
 | 1360 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px。「問題ID / 状態」が「状態」になる。運営の「REGALIA ADMIN」が消える |
 | 1000 以下 | 8列。回答欄が問題文の下に来て、画面に張り付かない。運営のメニューが本文の上の1行になる |
-| 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24。一覧の行が縦に積まれ、問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
+| 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24（問題の題は上 16）。一覧の行が縦に積まれ、問題の題が 20px になる（9章）。入力欄が 280 から |
 | 650 以下 | 運営の名前が消え、節の間が 40、線の下が 15 になる。採点の絞り込みが1段になる |
 | 480 以下 | 確認の窓の余白が 24 になる |
 
@@ -966,7 +957,7 @@
 
 - 参加者: 読み込み中とエラーの囲み、下書きの印、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
 - 運営: 保存したコメントと書きかけ、採点履歴の行コメント、省いた行の展開、違いのない差分、添付ログ、採点できない理由、畳んだ3枚組、再展開の履歴とイベント、確認の窓
-- 1440・1200・900・700・375 のほかの画面幅、問題ナビと絞り込みのほかのホバー、キーボードの枠
+- 1440・1200・900・700・375 のほかの画面幅、問題の切り替えと絞り込みのほかのホバー、キーボードの枠
 
 次は、どの画面とも比べていない。
 
@@ -1040,20 +1031,19 @@ main {
 
 /* 下線の位置は文字の下 4px。12px の文字が並ぶ所とヘッダーは 3px */
 :is(
-  .header-account, .theme-toggle, .column-filter, .problem-rail, .mobile-menu, .answer-attachment-list,
+  .header-account, .theme-toggle, .column-filter, .mobile-menu, .answer-attachment-list,
   .grading-card-link, .admin-summary-card, .grading-diff-omitted, .grading-history-comments > summary
 ) {
   text-underline-offset: 3px;
 }
 /* ホバーとフォーカス: 赤と下線 */
 :is(
-  .header-account a, .theme-toggle, .column-filter summary, .problem-rail-label, .linked-page-heading a,
+  .header-account a, .theme-toggle, .column-filter summary, .problem-path-list, .problem-switcher summary, .linked-page-heading a,
   .filter-reset, .admin-nav a, .admin-back, .grading-diff-omitted
 ):is(:hover, :focus-visible) {
   color: var(--accent); text-decoration: underline;
 }
 a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--accent); text-decoration: underline 1px; }
-.problem-rail-group > a:is(:hover, :focus-visible) .rail-title,
 .grading-card-link:is(:hover, :focus-visible) > strong,
 .answer-attachment-list summary:is(:hover, :focus-visible) > span {
   color: var(--accent); text-decoration: underline;
@@ -1067,7 +1057,8 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
 }
 /* 現在地と、効いている絞り込み */
 :is(.header-account, .mobile-menu nav) [aria-current="page"],
-.admin-nav [aria-current="page"]:not(:hover, :focus-visible), .column-filter summary.is-filtered {
+.admin-nav [aria-current="page"]:not(:hover, :focus-visible), .column-filter summary.is-filtered,
+.problem-switcher-menu [aria-current="page"] span {
   font-weight: 700; text-decoration: underline 2px;
 }
 .admin-nav [aria-current="page"] { font-weight: 700; }
@@ -1075,10 +1066,9 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
 /* キーボードの枠 */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 :is(textarea, .answer-actions button):focus-visible { outline-width: 3px; }
-:is(a.problem-row, .problem-rail a, .column-filter summary, .mobile-menu :is(summary, a, button)):focus-visible {
+:is(a.problem-row, .problem-switcher-menu a, .column-filter summary, .mobile-menu :is(summary, a, button)):focus-visible {
   outline-offset: -2px;
 }
-.problem-rail a:focus-visible { outline-color: var(--ink); }
 .simple-header-nav a:focus-visible { outline-offset: 6px; }
 .filter-reset:focus-visible { outline-offset: 4px; }
 :is(.column-filter input, .answer-preview-switch, .grading-view-switch button):focus-visible { outline-offset: 2px; }
@@ -1540,19 +1530,19 @@ a.problem-row > .problem-score { flex-direction: column; align-items: flex-start
 .answer-closed-label { flex: none; margin-right: 12px; font-weight: 600; letter-spacing: 0.08em; }
 .answer-closed-label::before { content: "×"; margin-right: 4px; font-family: var(--mono); }
 
-/* 状態の1行。問題ナビ（§8.2）も同じ見た目 */
-:is(.problem-pending, .problem-cooldown-badge, .rail-pending, .rail-cooldown) {
+/* 状態の1行 */
+:is(.problem-pending, .problem-cooldown-badge) {
   font: 700 var(--type-caption)/var(--leading-caption) var(--sans-id); white-space: nowrap;
 }
 :is(.problem-pending, .problem-cooldown-badge) { margin-top: -2px; }  /* 下の線より得点に近づける */
-:is(.problem-cooldown-badge, .rail-cooldown) { color: var(--accent); }
-:is(.problem-cooldown-badge, .rail-cooldown, .preview-cooldown) > b, .problem-cooldown > strong {
+.problem-cooldown-badge { color: var(--accent); }
+.problem-cooldown-badge > b, .problem-cooldown > strong {
   margin: 0 2px; font-family: var(--mono); font-size: inherit; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
 .is-answer-closed { color: var(--disabled); }
 a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
-.is-answer-closed :is(.problem-cooldown-badge, .rail-cooldown) { color: inherit; }
+.is-answer-closed .problem-cooldown-badge { color: inherit; }
 
 .table-tools { position: relative; z-index: 40; display: flex; justify-content: flex-end; height: 0; }
 .filter-reset {
@@ -1593,12 +1583,8 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   .filter-reset { margin-top: 12px; }
 }
 
-.detail-layout {
-  display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter);
-  padding-top: 48px;
-}
-.problem-rail { grid-column: 1 / span 2; position: relative; z-index: 5; }
-.problem-content { grid-column: 3 / -1; min-width: 0; }
+.detail-layout { padding-top: 16px; }
+.problem-content { min-width: 0; }
 .problem-hero { padding-bottom: 32px; }
 .problem-hero h1 {
   max-width: var(--span-8); margin: 0; font-size: var(--type-title); font-weight: 600;
@@ -1619,7 +1605,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .problem-cooldown.is-answer-closed { font-weight: 600; }
 
 .content-grid {
-  display: grid; grid-template: auto auto auto 1fr / minmax(0, 1fr) var(--answer-width, var(--span-4));
+  display: grid; grid-template: auto auto auto 1fr / minmax(0, 1fr) var(--answer-width, var(--span-6));
   column-gap: var(--grid-gutter); align-items: start;
 }
 .reading-section { padding-bottom: 48px; }
@@ -1633,84 +1619,44 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 @media (min-width: 1001px) { .reading-copy { max-width: none; } }
 @media (max-width: 1000px) {
   .content-grid { display: block; }
+  @media (min-width: 761px) { .content-grid { max-width: var(--span-6); } }
   .answer-section { position: static; max-height: none; margin-inline: 0; padding-inline: 0; overflow: visible; }
 }
 @media (max-width: 760px) {
-  .detail-layout { display: block; padding-top: 0; }
-  .problem-hero { padding: 32px 0 24px; }
+  .detail-layout { padding-top: 8px; }
+  .problem-path { margin-bottom: 0; }
+  .problem-hero { padding: 16px 0 24px; }
   .problem-hero h1 { font-size: var(--type-lead); line-height: var(--leading-lead); overflow-wrap: anywhere; }
   .problem-meta { line-height: var(--leading-body); }
 }
 
-.problem-rail-label {
-  display: block; height: 40px; font-size: var(--type-caption); font-weight: 700; line-height: var(--leading-title);
-  letter-spacing: 0.08em;
+.problem-path {
+  position: relative; z-index: 30; display: flex; align-items: center; gap: 8px; height: 32px; margin-bottom: 16px;
+  font-weight: 500;
 }
-.problem-rail-label::before { content: ""; font-size: var(--type-title); }  /* 題と同じ大きさの空の字で、下端を題に合わせる */
-.problem-rail-group + .problem-rail-group { margin-top: 24px; }
-.problem-rail-group > h2 { display: grid; align-content: center; min-height: 32px; margin: 0; }
-.problem-rail-group:first-of-type { padding-top: 8px; }
-.problem-rail-group:first-of-type > h2 { margin-bottom: 32px; }
-.rail-stage-label {
-  justify-self: start; padding: 0 8px; background: color-mix(in srgb, var(--accent) 12%, var(--paper));
-  font-size: var(--type-caption); font-weight: 700; line-height: var(--leading-caption); letter-spacing: 0.02em;
+.problem-path-list, .problem-switcher summary {
+  display: flex; align-items: center; gap: 8px; height: 32px; cursor: pointer; list-style: none;
 }
-.problem-rail-group > a {
-  position: relative; display: grid; grid-template: "code score" 24px "title title" 24px / minmax(0, 1fr) auto;
-  column-gap: 8px; align-content: center; align-items: center; min-height: 64px; padding: 8px 0 7px;
-  border-bottom: var(--table-rule);
+.problem-switcher summary { font-weight: 700; }
+.problem-switcher summary::-webkit-details-marker { display: none; }
+.problem-switcher summary::after { content: "▾"; color: var(--accent); font-family: var(--mono); }
+.problem-switcher[open] summary::after { content: "▴"; }
+.problem-switcher-menu {
+  position: absolute; z-index: 50; top: calc(100% + 1px); left: 0; width: min(416px, 100%);
+  max-height: calc(100vh - 160px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 0;
+  background: var(--inverse); color: #ffffff;
 }
-.problem-rail-group > a.has-status { grid-template-areas: "code score" "title status"; }
-.problem-rail-group > a > b { font-weight: 500; letter-spacing: -0.025em; }
-.rail-score {
-  display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 3px; font-family: var(--mono);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
+.problem-switcher-menu h2 {
+  margin: 0; padding: 8px 16px; font-size: var(--type-caption); font-weight: 700; line-height: var(--leading-caption);
 }
-.rail-score strong { font-weight: 500; }
-.rail-score small { color: var(--ink); }
-.rail-title {
-  grid-area: title; overflow: hidden; font-size: var(--type-caption); font-weight: 600; text-overflow: ellipsis;
-  white-space: nowrap;
+.problem-switcher-menu a {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; padding: 8px 16px;
 }
-:is(.rail-cooldown, .rail-pending) { grid-area: status; }
-:is(.rail-score, .rail-cooldown, .rail-pending) { justify-self: end; }
-:is(.rail-cooldown, .preview-cooldown) > b { letter-spacing: -0.025em; }
-.problem-rail-group > .is-active :is(b, .rail-title) { font-weight: 700; }
-.is-active > .rail-title { text-decoration: underline 2px; }
-
-.problem-preview {
-  position: absolute; top: 0; left: calc(100% + var(--grid-gutter)); display: grid; grid-template-columns: 1fr auto;
-  column-gap: 16px; width: var(--span-3); padding: 8px 16px 16px; background: var(--preview-background);
-  color: var(--preview-foreground); font-family: var(--sans-read); font-size: var(--type-caption); visibility: hidden;
-  pointer-events: none;
+.problem-switcher-menu a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.problem-switcher-menu a:is(:hover, :focus-visible) {
+  background: #ffffff; color: var(--inverse); text-decoration: underline;
 }
-.problem-preview > :is(strong, small, .preview-cooldown, .preview-closed) { grid-column: 1 / -1; }
-.problem-preview > strong { font: 600 var(--type-body)/var(--leading-body) var(--sans-id); }
-:is(.preview-status, .preview-score) { margin-top: 8px; }
-.preview-status { font-weight: 600; }
-.preview-score { font-family: var(--mono); text-align: right; }
-:is(.preview-cooldown, .preview-closed) { font-weight: 700; }
-.problem-rail-group > a:is(:hover, :focus-visible) { z-index: 20; }
-.problem-rail-group > a:is(:hover, :focus-visible) .problem-preview { visibility: visible; }
-
-@media (max-width: 760px) {
-  .problem-rail {
-    display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--page-gutter)); padding-inline: var(--page-gutter);
-    scroll-padding-inline: var(--page-gutter);
-  }
-  .problem-rail-label {
-    flex: 0 0 72px; display: flex; align-items: center; height: 56px; line-height: var(--leading-body);
-    white-space: nowrap;
-  }
-  .problem-rail-label::before { content: none; }
-  .problem-rail-group { flex: none; display: flex; }
-  .problem-rail-group:first-of-type { padding-top: 0; }
-  .problem-rail-group + .problem-rail-group { margin: 0 0 0 12px; }
-  .problem-rail-group:nth-of-type(n) > h2 { flex: 0 0 94px; margin: 0 8px 0 0; padding: 4px 8px; }
-  .rail-stage-label { line-height: var(--leading-body); }
-  .problem-rail-group > a { flex: 0 0 176px; min-height: 56px; padding: 4px 8px 3px; }
-  .problem-preview { display: none; }
-}
+.problem-switcher-menu a[aria-current="page"] { font-weight: 700; }
 
 .answer-heading-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .answer-heading-row h2 {
@@ -2407,14 +2353,6 @@ fitAll();
 addEventListener("load", fitAll);  // 画像が届いたあとにもう一度
 document.fonts.addEventListener("loadingdone", fitAll);  // 書体があとから届いたときも
 addEventListener("resize", fitAll);
-
-// 760px 以下: いまの問題を、問題ナビの帯の中央に送る
-document.fonts.ready.then(() => {
-  const rail = document.querySelector(".problem-rail"), current = rail?.querySelector('[aria-current="page"]');
-  if (!current || !matchMedia("(max-width: 760px)").matches) return;
-  const a = rail.getBoundingClientRect(), b = current.getBoundingClientRect();
-  rail.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
-});
 ```
 
 ### A.4 アイコン
@@ -2503,143 +2441,23 @@ document.fonts.ready.then(() => {
 
 | contestant-problem-B02 | 1440 | 900 | 375 |
 |---|---|---|---|
-| 問題一覧（問題ナビ） | 32, 113 | 32, 113 | -251, 67 |
-| 2日目 | 40, 151 | 40, 151 | -163, 67 |
-| A04 | 32, 216 | 32, 216 | -69, 52 |
-| 無線LANに接続できない | 32, 243 | 32, 243 | -69, 79 |
-| コンテナが起動を繰り返す | 32, 307 | 32, 307 | 107, 79 |
-| 両日 | 40, 431 | 40, 431 | 479, 67 |
-| A02 | 32, 464 | 32, 464 | 573, 52 |
-| 再提出まで 分 | 151.5, 491 | 133.2, 491 | 643.2, 79 |
-| 1日目 | 40, 743 | 40, 743 | 1297, 67 |
-| 受付時間外（A01） | 181.3, 803 | 163, 803 | 1491, 79 |
-| B02:コンテナが起動を繰り返す. | 265.3, 92 | 247, 92 | 16, 137 |
-| サーバー | 265.3, 148 | 247, 148 | 16, 176 |
-| 300点 | 362.3, 149 | 344, 149 | 113, 177 |
-| / 300点満点 | 415.1, 153 | 396.8, 153 | 165.8, 181 |
-| 回答受付中 | 520.1, 148 | 501.8, 148 | 270.8, 176 |
-| 状況 | 265.3, 209 | 247, 209 | 16, 225 |
-| 監視対象の… | 265.3, 244 | 247, 244 | 16, 260 |
-| api-gateway | 411.9, 249 | 391.4, 249 | 166.6, 265 |
-| 調査内容 | 265.3, 369 | 247, 369 | 16, 449 |
-| 確認事項 | 265.3, 561 | 247, 561 | 16, 737 |
-| 回答 | 965.3, 209 | 247, 737 | 16, 977 |
-| □ プレビューの切り替え | 1340, 208　68×32 | 800, 736　68×32 | 291, 976　68×32 |
-| □ 入力欄 | 965.3, 256　442.7×240 | 247, 784　621×240 | 16, 1024　343×280 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 1031 | 280, 1311 |
-| □ 提出ボタン | 965.3, 536　442.7×56 | 247, 1064　621×56 | 16, 1344　343×56 |
-| 回答を提出 | 1154.3, 555 | 525.1, 1083 | 155.1, 1363 |
-| 再展開 | 265.3, 763 | 247, 1195 | 16, 1475 |
-| 減点なしの上限: | 265.3, 804 | 247, 1236 | 16, 1516 |
-| □ 環境をリセット | 265.3, 840　209.3×48 | 247, 1272　191×48 | 16, 1552　163.5×48 |
-| 環境をリセット | 282.3, 855 | 264, 1287 | 33, 1567 |
-| 再展開履歴はありません。 | 265.3, 904 | 247, 1336 | 16, 1616 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1451 | 16, 1731 |
-| 提出はありません。 | 265.3, 1056 | 247, 1488 | 16, 1768 |
-| ICTSC 2026 / REGALIA | 32, 1264 | 32, 1696 | 16, 1976 |
-| ページの高さ | 1304 | 1736 | 2016 |
+| 問題一覧（道筋） | 32, 68 | 32, 68 | 16, 60 |
+| B02（道筋） | 119, 68 | 119, 68 | 103, 60 |
+| B02:コンテナが起動を繰り返す. | 32, 108 | 32, 108 | 16, 105 |
+| サーバー | 32, 164 | 32, 164 | 16, 144 |
+| 300点 | 129, 165 | 129, 165 | 113, 145 |
+| / 300点満点 | 181.8, 169 | 181.8, 169 | 165.8, 149 |
+| 回答受付中 | 286.8, 164 | 286.8, 164 | 270.8, 144 |
 
-待ちのあいだ、提出履歴2件。上と違う所だけ。
+B02 のページで、問題の切り替えを開いた状態。
 
-| contestant-problem-B02-filled | 1440 | 900 | 375 |
+| contestant-problem-switcher-open-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| 300点 | 362.3, 149 | 344, 149 | 113, 177 |
-| 再提出まで | 520.1, 148 | 501.8, 148 | 49, 200 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 1031 | 280, 1335 |
-| □ 提出ボタン | 965.3, 560　442.7×56 | 247, 1088　621×56 | 16, 1392　343×56 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1475 | 16, 1779 |
-| 回答（表の見出し） | 265.3, 1075 | 247, 1531 | 16, 1835 |
-| 提出日時 | 498.7, 1075 | 462, 1531 | 110.4, 1835 |
-| 得点 | 732, 1075 | 677, 1531 | 305.9, 1835 |
-| #2 | 265.3, 1113 | 247, 1569 | 16, 1873 |
-| 2026/9/2 11:50:00 | 498.7, 1114 | 462, 1570 | 110.4, 1874 |
-| 採点中 | 732, 1112 | 677, 1568 | 305.9, 1872 |
-| #1 | 265.3, 1153 | 247, 1609 | 16, 1913 |
-| 120 | 732, 1153 | 677, 1609 | 305.9, 1913 |
-| ICTSC 2026 / REGALIA | 32, 1376 | 32, 1832 | 16, 2136 |
-| ページの高さ | 1416 | 1872 | 2176 |
-
-添付あり。問題文に表とコード。
-
-| contestant-problem-A02-attach | 1440 | 900 | 375 |
-|---|---|---|---|
-| A02:Webサーバーに接続できない. | 265.3, 92 | 247, 92 | 16, 137 |
-| 80点 | 362.3, 149 | 344, 149 | 113, 177 |
-| 状況 | 265.3, 209 | 247, 209 | 16, 225 |
-| 指定された… | 265.3, 244 | 247, 244 | 16, 260 |
-| 環境 | 265.3, 305 | 247, 337 | 16, 353 |
-| ホスト | 265.3, 343 | 247, 375 | 16, 391 |
-| アドレス | 382, 343 | 354.5, 375 | 105.8, 391 |
-| router-a | 265.3, 372 | 247, 404 | 16, 420 |
-| 10.20.1.1 | 382, 372 | 354.5, 404 | 105.8, 420 |
-| □ コードの枠 | 265.3, 432　676×56 | 247, 464　621×56 | 16, 480　343×56 |
-| ip | 282.3, 451 | 264, 483 | 33, 499 |
-| route | 299.1, 451 | 280.8, 483 | 49.8, 499 |
-| □ 入力欄 | 965.3, 256　442.7×240 | 247, 624　621×240 | 16, 640　343×280 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 871 | 280, 927 |
-| □ 添付のボタン | 965.3, 536　442.7×48 | 247, 904　621×48 | 16, 960　343×56 |
-| ログの添付… | 982.3, 551 | 264, 919 | 33, 971 |
-| □ 提出ボタン | 965.3, 600　442.7×56 | 247, 968　621×56 | 16, 1032　343×56 |
-| 再展開 | 265.3, 571 | 247, 1099 | 16, 1163 |
-| 提出履歴（見出し） | 265.3, 827 | 247, 1355 | 16, 1419 |
-| ICTSC 2026 / REGALIA | 32, 1144 | 32, 1600 | 16, 1664 |
-| ページの高さ | 1184 | 1640 | 1704 |
-
-受付終了。
-
-| contestant-problem-A01-closed | 1440 | 900 | 375 |
-|---|---|---|---|
-| A01:DNSの名前解決ができない. | 265.3, 92 | 247, 92 | 16, 137 |
-| ネットワーク | 265.3, 148 | 247, 148 | 16, 176 |
-| 回答終了 | 552.1, 148 | 533.8, 148 | 49, 200 |
-| □ 提出ボタン | 965.3, 536　442.7×56 | 247, 904　621×56 | 16, 984　343×56 |
-| 再展開 | 265.3, 571 | 247, 1035 | 16, 1115 |
-| ICTSC 2026 / REGALIA | 32, 1144 | 32, 1536 | 16, 1616 |
-| ページの高さ | 1184 | 1576 | 1656 |
-
-8章の要素を全部入れた問題文。図は 6x12 の画像、4x8 の画像、6x9 の Mermaid、枠なしの Mermaid の順。
-
-| contestant-problem-B04-all-elements-filled | 1440 | 900 | 375 |
-|---|---|---|---|
-| 概要 | 265.3, 209 | 247, 209 | 16, 249 |
-| 運用手順書 | 790.4, 276 | 247, 276 | 211.3, 380 |
-| これまでの経緯 | 265.3, 370 | 247, 370 | 16, 474 |
-| 構成 | 265.3, 785 | 247, 817 | 16, 1209 |
-| 対象のホストは…（6x12 の画像の下） | 265.3, 1268 | 247, 1268 | 16, 1500 |
-| ホスト | 265.3, 1335 | 247, 1335 | 16, 1599 |
-| 役割 | 382, 1335 | 354.5, 1335 | 105.8, 1599 |
-| アドレス | 498.6, 1335 | 569.5, 1335 | 285.3, 1599 |
-| 備考 | 732, 1335 | 784.5, 1335 | 464.8, 1599 |
-| app01 | 265.3, 1396 | 247, 1396 | 16, 1660 |
-| db01 | 265.3, 1524 | 247, 1524 | 16, 1788 |
-| 発生状況 | 265.3, 1585 | 247, 1585 | 16, 1849 |
-| 確認できていること（4x8 の画像の下） | 265.3, 1938 | 247, 1938 | 16, 2170 |
-| 502 は web01 の nginx が返している | 289.3, 1972 | 271, 1972 | 32, 2204 |
-| app01 のプロセスは動き続けている | 313.3, 2004 | 295, 2004 | 48, 2236 |
-| 調査の手順 | 265.3, 2130 | 247, 2130 | 16, 2362 |
-| 再現の確認 | 286.3, 2292 | 268, 2292 | 37, 2524 |
-| 処理の流れ | 265.3, 2386 | 247, 2386 | 16, 2618 |
-| 夜間バッチの設定（6x9 の図の下） | 265.3, 2676 | 247, 2644 | 16, 2812 |
-| □ 1つ目のコード | 265.3, 2704　676×80 | 247, 2672　621×80 | 16, 2840　343×80 |
-| □ 2つ目のコード | 265.3, 2832　676×128 | 247, 2800　621×128 | 16, 2968　343×128 |
-| □ 引用 | 265.3, 2992　676×64 | 247, 2960　621×64 | 16, 3128　343×96 |
-| 判断の目安（区切り線の下） | 265.3, 3153 | 247, 3121 | 16, 3321 |
-| 原因の切り分け | 265.3, 3378 | 247, 3345.9 | 16, 3578 |
-| 提出物（枠なしの図の下） | 265.3, 4017 | 247, 3984.9 | 16, 4088.9 |
-| 脚注 | 265.3, 4151 | 247, 4118.9 | 16, 4254.9 |
-| 手順書は架空のものです。 | 289.3, 4203 | 271, 4170.9 | 32, 4306.9 |
-| 再展開 | 265.3, 4323 | 247, 4722.9 | 16, 4898.9 |
-| ICTSC 2026 / REGALIA | 32, 4824 | 32, 5223.9 | 16, 5399.9 |
-| ページの高さ | 4864 | 5264 | 5440 |
-
-B02 のページで、問題ナビの B04 にホバーした状態。
-
-| contestant-problem-rail-hover-filled | 1440 | 900 | 375 |
-|---|---|---|---|
-| ネットワーク（吹き出し） | 281.3, 371 | 263, 371 | – |
-| 採点済み（吹き出し） | 281.3, 403 | 263, 403 | – |
-| 70点 / 200点満点 | 469.7, 404 | 423.9, 404 | – |
-| ページの高さ | 1416 | 1872 | 2176 |
+| □ メニュー | 32, 97　416×552 | 32, 97　416×552 | 16, 89　343×552 |
+| 2日目 | 48, 112 | 48, 112 | 32, 104 |
+| A04 | 48, 145 | 48, 145 | 32, 137 |
+| 無線LANに接続できない | 96, 145 | 96, 145 | 80, 137 |
+| コンテナが起動を繰り返す | 96, 185 | 96, 185 | 80, 177 |
 
 | contestant-ranking | 1440 | 900 | 375 |
 |---|---|---|---|

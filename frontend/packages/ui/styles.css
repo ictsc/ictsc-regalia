@@ -24,8 +24,6 @@
   --disabled-hover: #1d1d1d;
   --clock-background: #1d1d1d;
   --clock-foreground: #ffffff;
-  --preview-background: #1d1d1d;
-  --preview-foreground: #ffffff;
   --team-color: var(--paper);
   --team-text: var(--ink);
   --sans-id: "IBM Plex Sans JP", "Zen Kaku Gothic New", sans-serif;
@@ -138,8 +136,6 @@ small {
   --disabled-hover: #ffffff;
   --clock-background: #ffffff;
   --clock-foreground: #1d1d1d;
-  --preview-background: #ffffff;
-  --preview-foreground: #1d1d1d;
 }
 
 * {
@@ -951,8 +947,7 @@ a.problem-row.is-answer-closed .problem-score small {
   overflow: hidden;
   font-family: var(--sans-id);
 }
-.problem-id b,
-.problem-rail b {
+.problem-id b {
   position: relative;
   z-index: 3;
   letter-spacing: -0.025em;
@@ -1053,9 +1048,7 @@ a.problem-row.is-answer-closed .problem-score small {
    team; grading and submitted are information, in ink. The minutes are in
    the mono face so the label does not shift as it counts down. */
 .problem-score .problem-pending,
-.problem-score .problem-cooldown-badge,
-.rail-cooldown,
-.rail-pending {
+.problem-score .problem-cooldown-badge {
   color: var(--ink);
   font-family: var(--sans-id);
   font-size: var(--type-caption);
@@ -1064,13 +1057,10 @@ a.problem-row.is-answer-closed .problem-score small {
   line-height: var(--leading-caption);
   white-space: nowrap;
 }
-.problem-score .problem-cooldown-badge,
-.rail-cooldown {
+.problem-score .problem-cooldown-badge {
   color: var(--accent);
 }
 .problem-score .problem-cooldown-badge b,
-.problem-rail .rail-cooldown b,
-.problem-rail .preview-cooldown b,
 .problem-cooldown strong {
   margin: 0 2px;
   font-family: var(--mono);
@@ -1325,17 +1315,6 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   line-height: var(--leading-body);
 }
 /* The problem list takes columns 1-2 and the problem 3-12. */
-.detail-layout {
-  display: grid;
-  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-  column-gap: var(--grid-gutter);
-}
-.detail-layout > .problem-rail {
-  grid-column: 1 / span 2;
-}
-.detail-layout > .problem-content {
-  grid-column: 3 / -1;
-}
 .detail-page .actions {
   margin: 8px 0;
 }
@@ -1346,245 +1325,106 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   border-top: 0;
   border-bottom: 0;
 }
-.detail-layout.is-rail-hidden > .problem-content {
-  grid-column: 1 / -1;
-}
-.detail-layout.is-rail-hidden .problem-hero,
-.detail-layout.is-rail-hidden .reading-section,
-.detail-layout.is-rail-hidden .content-grid > .content-section {
-  padding-left: 0;
-}
-.problem-rail {
+/* The way back to the list, and the problem's name in it, which opens the
+   others. It takes no column, so the text and the answer get the page. */
+.problem-path {
   position: relative;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-}
-.problem-rail-label {
-  min-height: 40px;
+  z-index: 30;
   display: flex;
   align-items: center;
-  padding: 0;
-  color: var(--muted);
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 16px;
   font-family: var(--sans-id);
-  font-size: var(--type-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.problem-rail > a.problem-rail-label:hover,
-.problem-rail > a.problem-rail-label:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.problem-rail[hidden] {
-  display: none;
-}
-.problem-rail-group {
-  display: flex;
-  flex-direction: column;
-}
-.problem-rail-group + .problem-rail-group {
-  margin-top: 24px;
-}
-.problem-rail-group > h2 {
-  min-height: 32px;
-  display: grid;
-  align-content: center;
-  margin: 0;
-  padding: 0;
-  color: var(--ink);
-  font-family: var(--sans-id);
-  font-size: var(--type-caption);
-  font-weight: 600;
-  line-height: var(--leading-caption);
-  overflow-wrap: anywhere;
-}
-.rail-stage-label {
-  justify-self: start;
-  padding: 0 8px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
-  /* Red on this tint falls short of the 4.5:1 that small text needs. */
-  color: var(--ink);
-  font-size: var(--type-caption);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: var(--leading-caption);
-}
-/* Two lines of 24px: code and score, then the title. */
-.problem-rail-group > a {
-  position: relative;
-  isolation: isolate;
-  min-height: 64px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "code score" "title title";
-  grid-template-rows: repeat(2, var(--leading-body));
-  align-content: center;
-  align-items: center;
-  column-gap: 8px;
-  padding: 8px 0 calc(8px - 1px);
-  border-bottom: var(--table-rule);
-  overflow: visible;
-  font-family: var(--sans-id);
-}
-.problem-rail-group > a.has-status {
-  grid-template-areas: "code score" "title status";
-}
-.problem-rail b {
   font-size: var(--type-body);
   font-weight: 500;
 }
-.problem-rail a > b:first-child {
-  grid-area: code;
-  align-self: center;
+.problem-path-list,
+.problem-switcher summary {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
 }
-.rail-cooldown {
-  grid-area: status;
-  justify-self: end;
+.problem-switcher summary {
+  font-weight: 700;
 }
-.problem-rail a.is-answer-closed .rail-cooldown {
-  background: none;
-  color: inherit;
+.problem-switcher summary::-webkit-details-marker {
+  display: none;
 }
-.problem-rail a.is-answer-closed .rail-pending {
-  color: inherit;
+.problem-switcher summary::after {
+  content: "▾";
+  color: var(--accent);
+  font-family: var(--mono);
 }
-.rail-title {
-  grid-area: title;
-  overflow: hidden;
+.problem-switcher[open] summary::after {
+  content: "▴";
+}
+.problem-path-list:hover,
+.problem-path-list:focus-visible,
+.problem-switcher summary:hover,
+.problem-switcher summary:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.problem-path-list:focus-visible,
+.problem-switcher summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Twenty full-width characters of title beside the code. */
+.problem-switcher-menu {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  width: min(416px, 100%);
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0;
+  background: var(--inverse);
+  color: white;
+}
+.problem-switcher-menu h2 {
+  margin: 0;
+  padding: 8px 16px;
   font-size: var(--type-caption);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: var(--leading-caption);
+}
+.problem-switcher-menu a {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 8px 16px;
   line-height: var(--leading-body);
+}
+.problem-switcher-menu a span {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rail-score {
-  grid-area: score;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 0 3px;
-  margin-left: auto;
-  font-family: var(--mono);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.problem-switcher-menu a:hover,
+.problem-switcher-menu a:focus-visible {
+  background: white;
+  color: var(--inverse);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.rail-score strong {
-  font-size: var(--type-body);
-  font-weight: 500;
-}
-.rail-score small {
-  color: var(--muted);
-  font-size: var(--type-caption);
-}
-.rail-pending {
-  grid-area: status;
-  justify-self: end;
-}
-.problem-rail a.is-answer-closed {
-  color: var(--disabled);
-}
-.problem-rail a.is-answer-closed::before {
-  color: inherit;
-}
-.problem-rail a:focus-visible {
-  outline: 2px solid var(--ink);
+.problem-switcher-menu a:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* Same states as the top bar: hover underlines the title, the current
-   problem is bold with a thicker underline. */
-.problem-rail a.is-active b,
-.problem-rail a.is-active .rail-title {
+.problem-switcher-menu a[aria-current="page"] {
   font-weight: 700;
-  opacity: 1;
 }
-.problem-rail a.is-active .rail-title {
+.problem-switcher-menu a[aria-current="page"] span {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.problem-rail a:hover,
-.problem-rail a:focus-visible {
-  z-index: 20;
-}
-.problem-rail a:hover .rail-title,
-.problem-rail a:focus-visible .rail-title {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-/* The preview starts on column 3's line, one gutter after the rail, takes
-   three columns and shares the hovered row's top edge, so its title sits
-   on the same line as the problem code. */
-.problem-preview {
-  position: absolute;
-  left: calc(100% + var(--grid-gutter));
-  top: 0;
-  width: var(--span-3);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 16px;
-  padding: 8px 16px 16px;
-  background: var(--preview-background);
-  color: var(--preview-foreground);
-  font-family: var(--sans-read);
-  line-height: var(--leading-body);
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-}
-.problem-preview strong {
-  grid-column: 1 / -1;
-  font-family: var(--sans-id);
-  font-size: var(--type-body);
-  font-weight: 600;
-  line-height: var(--leading-body);
-}
-.problem-preview small {
-  grid-column: 1 / -1;
-  color: inherit;
-  font-size: var(--type-caption);
-  line-height: var(--leading-body);
-}
-.preview-status,
-.preview-score {
-  align-self: end;
-  margin-top: 8px;
-  font-size: var(--type-caption);
-}
-.preview-status {
-  font-weight: 600;
-}
-.preview-status::before {
-  width: 16px;
-  display: inline-block;
-  margin-right: 4px;
-  font-family: var(--sans-id);
-  font-size: var(--type-body);
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-}
-.preview-score {
-  color: inherit;
-  font-family: var(--mono);
-  text-align: right;
-}
-/* In the preview the state is a line of its own, like the others: on the
-   dark card it keeps the card's text color and says what it is. */
-.preview-cooldown,
-.preview-closed {
-  grid-column: 1 / -1;
-  color: inherit;
-  font-size: var(--type-caption);
-  font-weight: 700;
-  line-height: var(--leading-body);
-}
-.problem-rail a:hover .problem-preview,
-.problem-rail a:focus-visible .problem-preview {
-  opacity: 1;
-  visibility: visible;
+  text-underline-offset: 4px;
 }
 .problem-content {
   min-width: 0;
@@ -1654,33 +1494,10 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-size: var(--type-caption);
 }
 @media (min-width: 761px) {
-  /* The top of the detail page runs on three shared lines:
-     1. a 40px title line: rail label and title;
-     2. a 32px meta line: first stage chip with category, score and answer
-        status;
-     3. the content: first rail item, problem text and answer heading all
-        start 32px below the meta line. */
+  /* The top of the detail page: the path, a 40px title line, a 32px meta
+     line and, 32px below it, the problem text and the answer heading. */
   .detail-layout {
-    padding-top: 48px;
-  }
-  /* The rail label shares the title's 40px line and its baseline: an empty
-     strut at the title's size sets the line's baseline where the title's
-     is. The fixed height keeps the taller line from pushing the rail
-     down. */
-  .detail-layout .problem-rail-label {
-    display: block;
-    height: 40px;
-    min-height: 0;
-    line-height: var(--leading-title);
-  }
-  .detail-layout .problem-rail-label::before {
-    content: "";
-    font-size: var(--type-title);
-  }
-  /* The first stage chip sits on the meta line: 8px under the title line,
-     32px high, its baseline set by a strut at the meta line's text size. */
-  .detail-layout .problem-rail-group:first-of-type > h2 {
-    margin: 8px 0 32px;
+    padding-top: 16px;
   }
   .detail-layout .hero-copy p {
     margin-top: 8px;
@@ -1705,11 +1522,11 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   color: var(--disabled);
   font-weight: 600;
 }
-/* The problem text takes columns 3-8 and the answer 9-12. */
+/* The problem text and the answer take six columns each. */
 .content-grid {
   display: grid;
   /* --answer-width is set when the contestant drags the answer panel edge. */
-  grid-template-columns: minmax(0, 1fr) var(--answer-width, var(--span-4));
+  grid-template-columns: minmax(0, 1fr) var(--answer-width, var(--span-6));
   column-gap: var(--grid-gutter);
   /* Problem text, redeploy and answer history, then a filler row: the answer
      column spans all four, and its extra height goes only to the 1fr filler
@@ -2025,8 +1842,10 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
 }
 
 @media (max-width: 1000px) and (min-width: 761px) {
+  /* One under the other, both keep the text's six columns. */
   .content-grid {
     display: block;
+    max-width: var(--span-6);
   }
   .answer-section {
     position: static;
@@ -2321,64 +2140,17 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     font-size: var(--type-body);
   }
   .detail-layout {
-    display: block;
+    padding-top: 8px;
   }
-  /* The list scrolls sideways across the full screen width, and its
-     first item starts on the page margin. */
-  .problem-rail {
-    flex-direction: row;
-    overflow-x: auto;
-    margin-inline: calc(-1 * var(--page-gutter));
-    padding: 0 var(--page-gutter);
-    scroll-padding-inline: var(--page-gutter);
-  }
-  .problem-rail-label {
-    flex: 0 0 72px;
-    min-height: 56px;
-    padding: 0;
-    white-space: nowrap;
-  }
-  .problem-rail-group {
-    flex: 0 0 auto;
-    flex-direction: row;
-    align-items: stretch;
-  }
-  .problem-rail-group + .problem-rail-group {
-    margin-top: 0;
-    margin-left: 12px;
-  }
-  .rail-stage-label {
-    line-height: var(--leading-body);
-  }
-  .problem-rail-group > h2 {
-    flex: 0 0 94px;
-    min-height: 56px;
-    margin: 0 8px 0 0;
-    padding: 4px 8px;
-  }
-  .problem-rail-group > a {
-    flex: 0 0 176px;
-    min-height: 56px;
-    padding: 4px 8px calc(4px - 1px);
-  }
-  .problem-rail a::before {
-    left: 4px;
-  }
-  .problem-rail a.is-active {
-    padding-left: 8px;
-  }
-  .problem-rail b {
-    font-size: var(--type-body);
-  }
-  .problem-preview {
-    display: none;
+  .problem-path {
+    margin-bottom: 0;
   }
   .problem-hero {
     min-height: 0;
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
-    padding: 32px 0 24px;
+    padding: 16px 0 24px;
   }
   /* Problem titles run long; on a phone they take the lead size. */
   .hero-copy h1 {
