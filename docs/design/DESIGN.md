@@ -690,7 +690,7 @@
   <p class="deployment-limit"><span>減点なしの上限: </span><b><span class="numeric">2</span>回</b></p>  <!-- 自動で減点する問題だけ -->
   <p class="deployment-notice">再展開しても、次の提出に減点は付かない見込みです。チームの別の人が同時に再展開すると変わることがあります。</p>
   <div class="deployment-reset"><button class="button-secondary button-reset detail-reset" type="button">環境をリセット</button>
-    <span>押すと確認画面が出ます</span></div>  <!-- 再展開できない問題では、ボタンを disabled にし、この文を出さない -->
+    <span>押すと確認画面が出ます</span></div>  <!-- 再展開できない問題と展開中は、ボタンを disabled にし、この文を出さない -->
   <p>再展開履歴はありません。</p>  <!-- 履歴があれば、代わりに次の ul -->
   <ul class="deployment-list"><li><span class="numeric">#2</span><span>展開中</span><span><time class="numeric">9/2 11:50</time></span><span>減点 <span class="numeric">0</span></span></li></ul>  <!-- 減点は、自動で減点する問題だけ -->
 </section>

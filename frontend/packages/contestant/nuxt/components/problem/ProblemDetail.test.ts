@@ -493,6 +493,7 @@ describe("DeploymentHistory reset", () => {
     expect(
       disabled.find<HTMLButtonElement>(".detail-reset").element.disabled,
     ).toBe(true);
+    expect(disabled.text()).not.toContain("確認画面");
   });
 });
 

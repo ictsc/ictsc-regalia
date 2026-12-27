@@ -46,7 +46,7 @@ const notice = computed(() =>
       >
         環境をリセット
       </button>
-      <span v-if="rule.redeployable">押すと確認画面が出ます</span>
+      <span v-if="!resetDisabled">押すと確認画面が出ます</span>
     </div>
     <p v-if="deploying" role="status">再展開を要求しています</p>
     <p v-if="streamError" role="alert">更新の接続を確認しています</p>
