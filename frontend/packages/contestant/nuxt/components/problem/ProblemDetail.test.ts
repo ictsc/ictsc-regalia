@@ -294,14 +294,15 @@ describe("AnswerForm", () => {
   });
 
   it("offers log attachments only when the problem allows them", () => {
-    expect(
-      mount(AnswerForm, { props }).find(".answer-attachments").exists(),
-    ).toBe(false);
-    expect(
-      mount(AnswerForm, { props: { ...props, allowAttachments: true } })
-        .find(".answer-attachments")
-        .exists(),
-    ).toBe(true);
+    const notice = "この問題ではログを添付できません";
+    const refused = mount(AnswerForm, { props });
+    expect(refused.find(".answer-attachments").exists()).toBe(false);
+    expect(refused.text()).toContain(notice);
+    const allowed = mount(AnswerForm, {
+      props: { ...props, allowAttachments: true },
+    });
+    expect(allowed.find(".answer-attachments").exists()).toBe(true);
+    expect(allowed.text()).not.toContain(notice);
   });
 
   it("disables submission while closed, cooling down, sending or empty", () => {

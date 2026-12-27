@@ -213,7 +213,7 @@
 
 ### 6.4 明暗
 
-`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「◐ 自動」、`light` なら「◐ 明」、`dark` なら「◐ 暗」。文言が「◐ 明」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。
+`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: 明」、`dark` なら「テーマ: 暗」。文言が「テーマ: 明」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` に、いまの状態と押したときの動きを書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。
 
 ## 7. ページの枠と共通の部品
 
@@ -260,7 +260,7 @@
       <a class="header-nav-primary" aria-current="page">問題一覧</a> <a class="header-nav-primary">提出履歴</a> <a class="header-nav-primary">順位表</a>
       <a class="header-nav-primary header-notifications">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
       <a class="header-nav-secondary">チーム</a> <a class="header-nav-secondary">ルール</a> <a class="header-nav-secondary">プロフィール</a>
-      <button class="theme-toggle header-nav-secondary" type="button"><span aria-hidden="true">◐ 明</span></button>
+      <button class="theme-toggle header-nav-secondary" type="button"><span aria-hidden="true">テーマ: 明</span></button>
     </nav>
   </div>
   <a class="competition-clock"><time>02:13:48</time><span>本日の残り時間</span></a>
@@ -269,7 +269,7 @@
     <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
     <a class="mobile-menu-primary">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
     <a>チーム</a> <a>ルール</a> <a>プロフィール</a>
-    <button class="theme-toggle" type="button"><span aria-hidden="true">◐ 明</span></button>
+    <button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: 明</span></button>
   </nav></details>
 </header>
 ```
@@ -329,7 +329,7 @@
 <div class="admin-app">
   <header class="admin-header">
     <a class="brand"><span class="brand-name">ICTSC</span><span class="brand-edition">REGALIA<br>ADMIN</span></a>
-    <div class="actions"><button class="theme-toggle" type="button"><span aria-hidden="true">◐ 明</span></button>
+    <div class="actions"><button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: 明</span></button>
       <span>Ops Admin</span> <button class="button-secondary">ログアウト</button></div>
   </header>
   <div class="admin-shell">
@@ -636,12 +636,13 @@
   <p class="answer-length">0 / 3,000 文字 <span class="visually-hidden">（改行を除く）</span></p>
   <div class="answer-attachments"><button type="button" class="answer-attach-button">  <!-- 添付を受け付ける問題だけ -->
     <span>ログの添付（ここにドロップも可、.txt / .log、各1MB、3件まで）</span>（アイコン file-plus）</button></div>
+       <!-- 受け付けない問題では、代わりに <p class="answer-no-attachments">この問題ではログを添付できません。必要な出力は回答に書いてください。</p> -->
   <p class="answer-cooldown" role="status">再提出まで <span class="numeric">10</span>分<span class="numeric">0</span>秒</p>  <!-- 待ちのあいだだけ -->
   <div class="answer-actions"><button class="button-primary button-submit" disabled>回答を提出</button></div>
 </form>
 ```
 
-- 縦: 見出し 32、16、入力欄 240（4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
+- 縦: 見出し 32、16、入力欄 240（4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。添付を受け付けない問題では、ボタンの代わりに 12/16 の文が入る。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
 - 何も書いていないとき、待ちのとき、受付が終わったとき、文字数を超えたとき、提出ボタンは `disabled`。受付が終わった問題では `textarea` も `disabled`。文字数を超えたら `.answer-length` に `is-over`（赤、700）。
 - プレビューにすると `aria-checked="true"` にして `is-active` を目の側へ移し、`.answer-edit-area` の代わりに `<div class="answer-preview"><div class="markdown">…</div></div>` を置く。何も書いていなければ `<p>回答が入力されていません</p>`。
 - 入力欄の左下の角をつまむと、幅（360 以上。問題文は 320 以上残す）と高さ（8 刻みで、240 から画面の 70% まで）が変わる。狭めた分は問題文が広がる。幅は `.content-grid` の `--answer-width` に入れる。ダブルクリックで元に戻す。
@@ -1162,13 +1163,13 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 .header-ranking-menu button:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; }
 
 .header-account {
-  flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0;
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0;
   font-weight: 600; white-space: nowrap;
 }
 .header-notifications { display: inline-flex; align-items: center; gap: 4px; }
 .notification-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .theme-toggle {
-  min-width: 42px; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
+  flex: none; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
   font-size: var(--type-caption); font-weight: 600; white-space: nowrap;
 }
 .header-account .theme-toggle { padding: 0; border: 0; }
@@ -1813,6 +1814,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   max-height: 240px; margin: 0 0 8px; overflow: auto; font: 400 var(--type-caption)/var(--leading-body) var(--mono);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
+.answer-no-attachments { margin: 16px 0 0; font-size: var(--type-caption); line-height: var(--leading-caption); }
 .answer-attachments { position: relative; margin-top: 16px; }
 .answer-attach-button {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px;
@@ -2504,7 +2506,7 @@ document.fonts.ready.then(() => {
 | 問題一覧（メニュー） | 608.7, 12 | – | – |
 | 通知 | 832.7, 12 | – | – |
 | プロフィール | 1020.7, 12 | – | – |
-| ◐ 明 | 1140.2, 15 | – | – |
+| テーマ: 明 | 1140.2, 15 | – | – |
 | 本日の残り時間 | 1324, 3 | 676.5, 3 | 203, 3 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
 | 問題ID / 状態 | 32, 182.5 | – | – |
@@ -2853,7 +2855,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | チーム | 205, 347 |
 | ルール | 205, 403 |
 | プロフィール | 205, 459 |
-| ◐ 自動 | 254.5, 515 |
+| テーマ: 自動 | 254.5, 515 |
 | ページの高さ | 1936 |
 
 | admin-signin | 1440 | 375 |

@@ -211,6 +211,9 @@ function confirm() {
         :sending="sending"
         :container="props.container ?? null"
       />
+      <p v-else class="answer-no-attachments">
+        この問題ではログを添付できません。必要な出力は回答に書いてください。
+      </p>
       <p v-if="submitted" role="status">回答を提出しました</p>
       <p v-if="cooldownSeconds" role="status" class="answer-cooldown">
         再提出まで
@@ -241,6 +244,11 @@ function confirm() {
   </section>
 </template>
 <style scoped>
+.answer-no-attachments {
+  margin: 16px 0 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
 /* The same state label as the problem list and rail (styles.css). */
 .answer-cooldown {
   margin: 8px 0 0;

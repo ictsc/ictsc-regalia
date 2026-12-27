@@ -388,7 +388,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 16px;
+  gap: 12px;
   font-size: var(--type-body);
   font-weight: 600;
   white-space: nowrap;
@@ -400,7 +400,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   cursor: pointer;
 }
 .theme-toggle {
-  min-width: 42px;
+  flex: none;
   padding: calc(8px - 1px) 8px;
   border: 1px solid currentColor;
   background: transparent;

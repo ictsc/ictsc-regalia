@@ -6,10 +6,10 @@ const { preference, theme, toggle } = useTheme();
 const label = computed(() =>
   preference.value === "system" ? "自動" : theme.value === "dark" ? "暗" : "明",
 );
-const actionLabel = computed(() =>
+const description = computed(() =>
   preference.value === "system"
-    ? `現在はOS設定の${theme.value === "dark" ? "ダーク" : "ライト"}テーマです。${theme.value === "dark" ? "ライト" : "ダーク"}テーマに切り替える`
-    : `現在は${theme.value === "dark" ? "ダーク" : "ライト"}テーマです。OS設定に戻す`,
+    ? `現在はOS設定の${theme.value === "dark" ? "ダーク" : "ライト"}テーマです。押すと${theme.value === "dark" ? "ライト" : "ダーク"}テーマに切り替えます`
+    : `現在は${theme.value === "dark" ? "ダーク" : "ライト"}テーマです。押すとOS設定に戻します`,
 );
 
 onMounted(initializeTheme);
@@ -19,9 +19,10 @@ onMounted(initializeTheme);
   <button
     class="theme-toggle"
     type="button"
-    :aria-label="actionLabel"
+    :title="description"
+    :aria-label="`テーマ: ${label}（${description}）`"
     @click="toggle"
   >
-    <span aria-hidden="true">◐ {{ label }}</span>
+    <span aria-hidden="true">テーマ: {{ label }}</span>
   </button>
 </template>
