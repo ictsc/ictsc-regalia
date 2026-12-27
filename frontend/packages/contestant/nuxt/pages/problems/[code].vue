@@ -179,12 +179,12 @@ const open = computed(() => {
     (!s.submittableUntil || now.value < Date.parse(s.submittableUntil))
   );
 });
-async function submit() {
+async function submit(answerBody: string) {
   sending.value = true;
   actionError.value = undefined;
   submitted.value = false;
   try {
-    await submitAnswer(api, code, body.value, attachments.value);
+    await submitAnswer(api, code, answerBody, attachments.value);
     attachments.value = [];
     submitted.value = true;
     // 提出で変わるのは回答履歴だけ。全体を取り直すと、その間に SSE で

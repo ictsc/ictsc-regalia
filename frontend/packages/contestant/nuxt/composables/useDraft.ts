@@ -1,9 +1,11 @@
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import {
   clearAsideDrafts,
+  hasAsideDrafts,
   isAsideKey,
   loadDraft,
   otherDrafts,
+  parseDraft,
   saveDraft,
   setAsideDraft,
   type Draft,
@@ -28,64 +30,83 @@ export function useDraft(key: string | null) {
   const tab = Math.random().toString(36).slice(2);
   /** The saved draft as this tab last read or wrote it. */
   let seen: string | null = null;
-  let seenBody = "";
-  /** The contestant typed here since this tab last matched the saved draft. */
+  /** The text of this tab that is saved; null after a save failed. */
+  let savedBody: string | null = "";
+  /** The contestant typed here since this tab last followed the saved draft. */
   let edited = false;
 
   function findOthers(key: string) {
-    others.value = otherDrafts(localStorage, key, { body: body.value, tab });
+    others.value = otherDrafts(localStorage, key, body.value);
   }
   /** Shows the saved draft in this tab. */
   function follow(key: string) {
     seen = localStorage.getItem(key);
-    const draft = loadDraft(localStorage, key);
-    seenBody = draft?.body ?? "";
-    body.value = seenBody;
+    const draft = parseDraft(seen);
+    body.value = savedBody = draft?.body ?? "";
     savedAt.value = draft?.savedAt ?? "";
     edited = false;
   }
   function save(key: string) {
-    if (localStorage.getItem(key) !== seen) {
-      const unseen = loadDraft(localStorage, key);
-      if (unseen && unseen.body !== body.value)
-        setAsideDraft(localStorage, key, unseen);
+    // Editing the text this tab followed replaces it. A text that this tab has
+    // not shown, or that is still one of the choices, is set aside instead.
+    if (
+      localStorage.getItem(key) !== seen ||
+      hasAsideDrafts(localStorage, key)
+    ) {
+      const last = loadDraft(localStorage, key);
+      if (last && last.tab !== tab && last.body !== body.value)
+        setAsideDraft(localStorage, key, last);
     }
     const draft = saveDraft(localStorage, key, body.value, tab);
     seen = localStorage.getItem(key);
-    seenBody = draft.body;
+    if (hasAsideDrafts(localStorage, key))
+      setAsideDraft(localStorage, key, draft);
+    savedBody = draft.body;
     savedAt.value = draft.savedAt;
-    edited = true;
     findOthers(key);
-    if (others.value.length) setAsideDraft(localStorage, key, draft);
+    if (!others.value.length) clearAsideDrafts(localStorage, key, [body.value]);
+  }
+  /** Another tab saved its text: keeps the one written here as a choice. */
+  function keep(key: string) {
+    if (loadDraft(localStorage, key)?.body === body.value) return;
+    if (savedBody !== body.value) savedAt.value = new Date().toISOString();
+    setAsideDraft(localStorage, key, {
+      body: body.value,
+      savedAt: savedAt.value,
+      tab,
+    });
+    savedBody = body.value;
+    error.value = "";
   }
   function choose(text: string) {
     if (!key) return;
+    const shown = [body.value, ...others.value.map((draft) => draft.body)];
     try {
-      // The other tabs follow this one once the drafts set aside are gone.
-      clearAsideDrafts(localStorage, key);
-      saveDraft(localStorage, key, text, tab);
+      const last = loadDraft(localStorage, key);
+      if (last && !shown.includes(last.body))
+        setAsideDraft(localStorage, key, last);
+      // The other tabs follow this one draft, so it is saved before the texts
+      // shown here are removed.
+      saveDraft(localStorage, key, text, tab, true);
       follow(key);
-      others.value = [];
+      clearAsideDrafts(localStorage, key, shown);
+      findOthers(key);
       error.value = "";
     } catch {
-      body.value = text;
       error.value = saveFailed;
     }
   }
   function onStorage(event: StorageEvent) {
     if (!key || event.key === null || event.storageArea !== localStorage)
       return;
-    const aside = isAsideKey(key, event.key);
-    if (event.key !== key && !aside) return;
+    if (event.key !== key && !isAsideKey(key, event.key)) return;
     try {
-      const chosen = aside && event.newValue === null;
-      if (chosen || (!aside && !edited)) follow(key);
-      else if (!aside && loadDraft(localStorage, key)?.body !== body.value)
-        setAsideDraft(localStorage, key, {
-          body: body.value,
-          savedAt: savedAt.value,
-          tab,
-        });
+      if (event.key === key && localStorage.getItem(key) !== seen) {
+        const chosen =
+          savedBody === body.value && parseDraft(event.newValue)?.chosen;
+        if (!edited || chosen) follow(key);
+        else keep(key);
+      }
       findOthers(key);
     } catch {
       error.value = saveFailed;
@@ -104,11 +125,13 @@ export function useDraft(key: string | null) {
   });
   onUnmounted(() => window.removeEventListener("storage", onStorage));
   watch(body, (value) => {
-    if (!key || value === seenBody) return;
+    if (!key || value === savedBody) return;
+    edited = true;
     try {
       save(key);
       error.value = "";
     } catch {
+      savedBody = null;
       error.value = saveFailed;
     }
   });

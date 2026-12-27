@@ -1,4 +1,10 @@
-import { expect, test, type Request } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import {
   deferred,
   emitSse,
@@ -1141,15 +1147,38 @@ test("提出履歴から開くと、問題文の下にあるその回答まで�
   ).toBeInViewport({ ratio: 1 });
 });
 
-test("2つのタブで書いた下書きは、選ぶまで両方とも残る", async ({ context }) => {
-  const open = async () => {
-    const page = await context.newPage();
-    await installCompetitionApi(page);
-    await page.goto("/problems/B02");
-    const field = page.getByLabel("回答", { exact: true });
-    await expect(field).toBeEnabled();
-    return { page, field, conflict: page.locator(".draft-conflict") };
+async function openDraftTab(context: BrowserContext) {
+  const page = await context.newPage();
+  const { submissions } = await installCompetitionApi(page);
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await expect(field).toBeEnabled();
+  const conflict = page.locator(".draft-conflict");
+  return {
+    page,
+    submissions,
+    field,
+    conflict,
+    others: conflict.locator("pre"),
   };
+}
+/** localStorage がいっぱいのときのように、このタブの保存だけを失敗させる。 */
+async function failSaves(page: Page, fail: boolean) {
+  await page.evaluate((value) => {
+    const storage = Storage.prototype as Storage & {
+      workingSetItem?: Storage["setItem"];
+    };
+    storage.workingSetItem ??= storage.setItem;
+    storage.setItem = value
+      ? () => {
+          throw new DOMException("quota", "QuotaExceededError");
+        }
+      : storage.workingSetItem;
+  }, fail);
+}
+
+test("2つのタブで書いた下書きは、選ぶまで両方とも残る", async ({ context }) => {
+  const open = () => openDraftTab(context);
   const first = await open();
   const second = await open();
 
@@ -1185,6 +1214,93 @@ test("2つのタブで書いた下書きは、選ぶまで両方とも残る", a
   await third.page.reload();
   await expect(third.field).toHaveValue("二つ目の文");
   await expect(third.conflict).toHaveCount(0);
+});
+
+test("選ぶ前に閉じたタブの下書きも、別のタブの編集で消えない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await second.field.fill("二つ目の文");
+  await expect(second.others).toHaveText(["一つ目の文"]);
+  await second.page.close();
+
+  const third = await openDraftTab(context);
+  await expect(third.field).toHaveValue("二つ目の文");
+  await third.field.fill("三つ目の文");
+  await third.field.fill("三つ目の文の続き");
+  const expectOthers = async () => {
+    await expect(third.others).toHaveCount(2);
+    for (const text of ["一つ目の文", "二つ目の文"])
+      await expect(third.others.filter({ hasText: text })).toHaveCount(1);
+  };
+  await expectOthers();
+  await third.page.reload();
+  await expectOthers();
+  await expect(third.field).toHaveValue("三つ目の文の続き");
+});
+
+test("保存できなかった文は、別のタブの編集や選択で消えない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await failSaves(first.page, true);
+  await first.field.fill("保存できない文");
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+  await second.field.fill("別のタブの文");
+  await first.page.waitForTimeout(300);
+  await expect(first.field).toHaveValue("保存できない文");
+
+  // 保存できるようになったら、両方が候補に残る。
+  await failSaves(first.page, false);
+  await first.field.fill("保存できた文");
+  await expect(first.others).toHaveText(["別のタブの文"]);
+  await expect(second.others).toHaveText(["保存できた文"]);
+
+  // 選んだ結果を保存できなければ、候補を消さず、保存済みとも書かない。
+  await failSaves(first.page, true);
+  await first.conflict
+    .getByRole("button", { name: "別のタブの下書きを使う" })
+    .click();
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+  await expect(first.conflict).not.toContainText("保存されています");
+  await expect(first.field).toHaveValue("保存できた文");
+  await expect(first.others).toHaveText(["別のタブの文"]);
+  await expect(second.others).toHaveText(["保存できた文"]);
+
+  // 別のタブで選ばれても、保存できていない文は画面に残る。
+  await first.field.fill("まだ保存できない文");
+  await second.conflict
+    .getByRole("button", { name: "このタブの下書きを使う" })
+    .click();
+  await expect(second.conflict).toHaveCount(0);
+  await first.page.waitForTimeout(300);
+  await expect(first.field).toHaveValue("まだ保存できない文");
+});
+
+test("確認中に別のタブが書き換えても、確認した文を提出する", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("確認した文");
+  await expect(second.field).toHaveValue("確認した文");
+  await second.page.getByRole("button", { name: "回答を提出" }).click();
+  const dialog = second.page.locator(".answer-confirm-dialog");
+  await expect(dialog).toContainText("確認した文");
+
+  await first.field.fill("あとから書き換えた文");
+  await expect(second.field).toHaveValue("あとから書き換えた文");
+  await expect(dialog.locator(".markdown")).toHaveText("確認した文");
+  await expect(dialog.locator(".confirmation-dialog-note")).toContainText(
+    /^\s*5 \//,
+  );
+  await dialog.getByRole("button", { name: "提出する" }).click();
+  await expect(second.page.getByText("回答を提出しました")).toBeVisible();
+  expect(second.submissions).toEqual(["確認した文"]);
 });
 
 test("下書き保存に失敗した場合は保存済みと表示しない", async ({ page }) => {

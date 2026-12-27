@@ -656,6 +656,7 @@
 ```html
 <section class="draft-conflict" aria-label="下書きの選択">
   <p role="alert"><strong>別のタブに、内容の違う下書きがあります。</strong>どちらも保存されています。使う方を選ぶと、ほかの下書きは消えます。</p>
+  <!-- 保存に失敗している間は「どちらも保存されています。」を外す -->
   <button class="button-secondary" type="button">このタブの下書きを使う</button>
   <div>  <!-- 別のタブの下書きごとに1つ -->
     <details><summary>別のタブの下書き（<time class="numeric">12:00:00</time>、120 文字）</summary><pre>…</pre></details>

@@ -38,10 +38,16 @@ const props = defineProps<{
   maxLength: number;
   allowAttachments: boolean;
 }>();
-const emit = defineEmits<{ submit: []; chooseDraft: [body: string] }>();
+const emit = defineEmits<{
+  /** The text the contestant confirmed. */
+  submit: [body: string];
+  chooseDraft: [body: string];
+}>();
 
 const preview = ref(false);
 const confirming = ref(false);
+/** The text in the dialog; another tab may change the draft meanwhile. */
+const confirmedBody = ref("");
 const editor = ref<HTMLTextAreaElement | null>(null);
 const previewBox = ref<HTMLElement | null>(null);
 const { onKeydown, onBlur, hintVisible } = useTabIndent();
@@ -70,17 +76,22 @@ function ignoreFileDrop(event: DragEvent) {
   event.preventDefault();
   event.dataTransfer.dropEffect = "none";
 }
+function askToConfirm() {
+  if (!canSubmit.value) return;
+  confirmedBody.value = body.value;
+  confirming.value = true;
+}
 function confirm() {
   // The form shows progress and errors, so the dialog closes right away.
   confirming.value = false;
-  emit("submit");
+  emit("submit", confirmedBody.value);
 }
 </script>
 <template>
   <section class="answer-section">
     <form
       class="answer-form"
-      @submit.prevent="canSubmit && (confirming = true)"
+      @submit.prevent="askToConfirm"
       @dragover="ignoreFileDrop"
       @drop="ignoreFileDrop"
     >
@@ -142,6 +153,7 @@ function confirm() {
         v-if="otherDrafts?.length"
         :body="body"
         :others="otherDrafts"
+        :save-failed="!!saveError"
         :disabled="sending"
         @choose="emit('chooseDraft', $event)"
       />
@@ -226,9 +238,9 @@ function confirm() {
     </div>
     <AnswerConfirmDialog
       v-model:open="confirming"
-      :body="body"
+      :body="confirmedBody"
       :attachments="attachments"
-      :length="length"
+      :length="answerLength(confirmedBody)"
       :max-length="maxLength"
       :sending="sending"
       @confirm="confirm"

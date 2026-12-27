@@ -44,7 +44,7 @@ describe("private browser drafts", () => {
       ),
     ).toThrow("disabled");
   });
-  it("lists the other tabs' texts of one problem until one is chosen", () => {
+  it("keeps the other tabs' texts of one problem until they are cleared", () => {
     localStorage.clear();
     const key = draftKey("alice", 12, "A01");
     const draft = (body: string, tab: string, minute: number) => ({
@@ -53,19 +53,33 @@ describe("private browser drafts", () => {
       savedAt: `2026-09-02T03:0${minute}:00.000Z`,
     });
     setAsideDraft(localStorage, key, draft("古い文", "a", 0));
-    setAsideDraft(localStorage, key, draft("二つ目", "b", 1));
-    setAsideDraft(localStorage, key, draft("同じ文", "c", 2));
-    setAsideDraft(localStorage, `${key}2`, draft("別の問題", "d", 3));
+    setAsideDraft(localStorage, key, draft("二つ目", "b", 2));
+    setAsideDraft(localStorage, key, draft("二つ目の前の版", "b", 1));
+    setAsideDraft(localStorage, key, draft("同じ文", "c", 3));
+    setAsideDraft(localStorage, `${key}2`, draft("別の問題", "d", 4));
     saveDraft(localStorage, key, "いまの文", "e");
-    const bodies = (body: string, tab: string) =>
-      otherDrafts(localStorage, key, { body, tab }).map((other) => other.body);
-    expect(bodies("同じ文", "a")).toEqual(["いまの文", "二つ目"]);
-    clearAsideDrafts(localStorage, key);
-    expect(bodies("同じ文", "a")).toEqual([]);
+    const others = () =>
+      otherDrafts(localStorage, key, "同じ文").map((other) => other.body);
+    expect(others()).toEqual(["いまの文", "二つ目", "古い文"]);
+    clearAsideDrafts(localStorage, key, ["同じ文", "古い文"]);
+    expect(others()).toEqual(["いまの文", "二つ目"]);
+    clearAsideDrafts(localStorage, key, ["二つ目"]);
+    expect(others()).toEqual([]);
     expect(loadDraft(localStorage, key)?.body).toBe("いまの文");
-    expect(
-      otherDrafts(localStorage, `${key}2`, { body: "", tab: "a" }),
-    ).toHaveLength(1);
+    expect(otherDrafts(localStorage, `${key}2`, "")).toHaveLength(1);
+  });
+  it("reads drafts saved before tabs were told apart", () => {
+    localStorage.clear();
+    const key = draftKey("alice", 12, "A01");
+    localStorage.setItem(
+      key,
+      JSON.stringify({ body: "以前の文", savedAt: "2026-09-02T03:00:00.000Z" }),
+    );
+    expect(loadDraft(localStorage, key)).toMatchObject({
+      body: "以前の文",
+      tab: "",
+      chosen: false,
+    });
   });
   it("rejects malformed drafts and does not import unowned legacy data", () => {
     localStorage.clear();

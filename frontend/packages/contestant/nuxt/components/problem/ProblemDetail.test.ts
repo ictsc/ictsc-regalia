@@ -346,9 +346,12 @@ describe("AnswerForm", () => {
     });
     const conflict = wrapper.find(".draft-conflict");
     expect(conflict.find("pre").text()).toBe("別の回答");
+    expect(conflict.text()).toContain("どちらも保存されています");
     for (const button of conflict.findAll("button"))
       await button.trigger("click");
     expect(wrapper.emitted("chooseDraft")).toEqual([["原因"], ["別の回答"]]);
+    await wrapper.setProps({ saveError: "保存できません" });
+    expect(conflict.text()).not.toContain("保存されています");
     expect(mount(AnswerForm, { props }).find(".draft-conflict").exists()).toBe(
       false,
     );

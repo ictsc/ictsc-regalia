@@ -8,6 +8,8 @@ defineProps<{
   body: string;
   /** The texts other tabs saved. */
   others: readonly Draft[];
+  /** The text shown in this tab could not be saved. */
+  saveFailed: boolean;
   disabled: boolean;
 }>();
 defineEmits<{ choose: [body: string] }>();
@@ -16,7 +18,8 @@ defineEmits<{ choose: [body: string] }>();
   <section class="draft-conflict" aria-label="下書きの選択">
     <p role="alert">
       <strong>別のタブに、内容の違う下書きがあります。</strong
-      >どちらも保存されています。使う方を選ぶと、ほかの下書きは消えます。
+      ><template v-if="!saveFailed">どちらも保存されています。</template
+      >使う方を選ぶと、ほかの下書きは消えます。
     </p>
     <button
       type="button"
@@ -26,7 +29,7 @@ defineEmits<{ choose: [body: string] }>();
     >
       このタブの下書きを使う
     </button>
-    <div v-for="draft in others" :key="draft.tab">
+    <div v-for="draft in others" :key="draft.body">
       <details>
         <summary>
           別のタブの下書き（<time class="numeric" :datetime="draft.savedAt">{{
