@@ -213,7 +213,7 @@
 
 ### 6.4 明暗
 
-`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: ライト」、`dark` なら「テーマ: ダーク」。文言が「テーマ: ライト」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` には現在の状態と押したときの動作を書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。
+`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: ライト」、`dark` なら「テーマ: ダーク」。文言が「テーマ: ライト」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` には現在の状態と押したときの動作を書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。このボタンはログイン前と運営のヘッダーに置く。参加者のヘッダーでは、設定の面で「自動」「明るい」「暗い」を選ぶ。
 
 ## 7. ページの枠と共通の部品
 
@@ -221,8 +221,8 @@
 
 - 骨組みの字下げと、タグとタグの間の改行は残してよい。入れてはいけないのは、文字とタグが隣り合う所（`再提出まで<b>32</b>分`、`1,230<em> / 2,450</em>`）の空白と改行。
 - `detail-page` や `admin-login` のように見た目に効かないクラスも、実装と揃えるために残してある。
-- 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
-- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
+- 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、お知らせと設定の面 70、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
+- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/teams` `/rule`、お知らせの面から `/announces`、設定の面から `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
 - 行き先（運営。どれも `/admin` の下）: ロゴ `/`、メニューと件数の札は 10.1 の画面、チーム名 `/teams/<番号>`、問題 `/content/problems/<ID>`、お知らせ `/content/announcements/<slug>`、採点の札は採点の詳細、ログイン `/api/v1/admin/auth/discord?next=%2Fadmin%2F`。
 
 ### 7.1 組み立て
@@ -258,20 +258,34 @@
      <!-- 同率のときだけ、自チームの次に <span class="is-tie"><small>同率チームあり</small><b>2チーム同率</b></span> -->
     <nav class="header-account">
       <a class="header-nav-primary" aria-current="page">問題一覧</a> <a class="header-nav-primary">提出履歴</a> <a class="header-nav-primary">順位表</a>
-      <a class="header-nav-primary header-notifications">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
-      <a class="header-nav-secondary">チーム</a> <a class="header-nav-secondary">ルール</a> <a class="header-nav-secondary">プロフィール</a>
-      <button class="theme-toggle header-nav-secondary" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
+      <a class="header-nav-secondary">チーム</a> <a class="header-nav-secondary">ルール</a>
     </nav>
   </div>
   <a class="competition-clock" aria-label="本日の残り時間 2:13:48、〜17:00（スケジュールを見る）">
     <span class="clock-name">本日の<wbr>残り時間</span> <time class="clock-left">2:13</time>
     <span class="clock-side"><span class="clock-seconds">48</span><span class="clock-until">〜&NoBreak;17:00</span></span></a>
-  <details class="mobile-menu"><summary><span aria-hidden="true"></span><b class="visually-hidden">メニューを開く</b></summary><nav>
+  <div class="header-tools">
+    <details class="popover header-notices" name="header-popover">
+      <summary class="popover-trigger" aria-label="お知らせ、未読1件" title="お知らせ、未読1件"><svg class="ui-icon">…</svg><span class="notification-dot" aria-hidden="true"></span></summary>  <!-- 未読がなければ点を置かず、名は「お知らせ」 -->
+      <div class="popover-panel">
+        <section class="popover-section"><h2 class="popover-heading">お知らせ</h2>
+          <a class="popover-row notice-row is-unread"><span class="notice-mark"><span><span class="notification-dot" aria-hidden="true"></span><span class="visually-hidden">未読</span></span></span><span>競技を開始しました<small>9/1 12:00</small></span></a>
+          <a class="popover-row notice-all">お知らせをすべて読む</a></section>
+        <section class="popover-section"><button class="popover-row push-switch" type="button" role="switch" aria-checked="false"><span class="push-text">ブラウザの通知<small>新しいお知らせを受け取れます</small></span><b aria-hidden="true">オフ</b></button></section>
+      </div></details>
+    <details class="popover header-settings" name="header-popover">
+      <summary class="popover-trigger" aria-label="設定" title="設定"><svg class="ui-icon">…</svg></summary>
+      <div class="popover-panel">
+        <section class="popover-section"><p class="popover-heading settings-team">KERNEL PANIC</p><a class="popover-row">プロフィール</a></section>
+        <section class="popover-section" role="group" aria-label="表示の明暗"><h2 class="popover-heading">表示の明暗</h2>
+          <button class="popover-row theme-choice" type="button" aria-pressed="true">自動</button> <button class="popover-row theme-choice" type="button" aria-pressed="false">明るい</button> <button class="popover-row theme-choice" type="button" aria-pressed="false">暗い</button></section>
+        <section class="popover-section"><button class="popover-row" type="button">ログアウト</button></section>
+      </div></details>
+  </div>
+  <details class="mobile-menu" name="header-popover"><summary><span aria-hidden="true"></span><b class="visually-hidden">メニューを開く</b></summary><nav>
     <span class="mobile-team-badge">KERNEL PANIC</span>
     <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
-    <a class="mobile-menu-primary">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
-    <a>チーム</a> <a>ルール</a> <a>プロフィール</a>
-    <button class="theme-toggle" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
+    <a>チーム</a> <a>ルール</a>
   </nav></details>
 </header>
 ```
@@ -281,8 +295,7 @@
 | 1400– | 1–2列 | 3列目から | 10列目の右端まで | 11–12列 | なし |
 | 1121–1399 | 1–2 | 3列目から | 主な4つだけ、9列目の右端まで | 10–11 | 12列目 |
 | 1001–1120 | 1–2 | 3列目から | なし | 10–11 | 12列目 |
-| 861–1000（8列） | 1–2 | 3–5 | なし | 6–7 | 8列目 |
-| 761–860（8列） | 1–2 | なし | なし | 6–7 | 8列目 |
+| 761–1000（8列） | 1–2 | なし | なし | 6–7 | 8列目 |
 | –760 | 左端 | なし | なし | ボタンの左 16px | 右端 |
 
 - 順位は決まり15 の2段。時計とメニューは右揃え。下に線は引かない。
@@ -295,11 +308,12 @@
 - ロゴの幅は 128px、761–1399px では 125px。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
 - 順位に出すのは、1位、自チームの1つ上、自チーム、1つ下。自チームには全問題の満点の合計を添える。ほかの3つは幅 42px だが、入りきらない分だけ同じ割合で縮む（1440 で 36.5）。
 - 見ているページの、メニューの項目にだけ `aria-current="page"` を付ける（モバイルメニューも）。ロゴと時計に付いても見た目は変わらない。未読がなければ `.notification-dot` を置かない。
+- お知らせ（ベル）と設定（歯車）は、どの幅でも出る 40×48 の2つのボタン。順位やメニューと同じ列の右端に置く（1000px 以下は8列目のメニューボタンの左、760px 以下はメニューボタンの左）。開くと、ヘッダーの下、ページの右の余白に揃えた幅 360 の面が出る。開いているボタンには下に 2px の線。Escape、外を押す、リンクで移る、もう片方を開く、で閉じる。面は `--paper` と `--ink` の線、行は 48 以上。お知らせは新しい順に5件まで。ブラウザの通知は、使えないとき、止められているとき、準備がないときに理由を行に書く。
 - **問題の詳細**では順位を出さない。`<header class="competition-header simple-header-version">` とし、`.header-performance` の代わりに `<nav class="simple-header-nav header-account">` を直接置く。メニューの位置はほかのページと同じ。
 - 時刻を固定するデモの表示では、時計の名を `<span class="clock-name is-demo">デモ<wbr>モード</span>`（赤、700）、残りを 2:00 と 00 にする。順位の右クリックで `<div class="header-ranking-menu"><p class="header-ranking-menu-label">順位の表示</p><button aria-checked="true">…</button></div>` を出す。
-- モバイルメニューはヘッダーの下、右端に開く。1項目 56（16 + 24 + 16）。いちばん上はチーム名で、押せない。主な4つは 760px 以下だけで出る。
+- モバイルメニューはヘッダーの下、右端に開く。760px 以下のボタンは幅 40。1項目 56（16 + 24 + 16）。いちばん上はチーム名で、押せない。主な4つは 760px 以下だけで出る。
 
-位置（1440）: 「順位」は x=265.3、1位の組は x=305.3 から。メニューの文字 +12、時計の名 +7、残り +3、秒 +6、終わる時刻 +23（右端 1408）、未読の点 箱 +20。4列では名が y=-1、残りが +11。
+位置（1440）: 「順位」は x=265.3、1位の組は x=305.3 から。メニューの文字 +12、時計の名 +7、残り +3、秒 +6、終わる時刻 +23（右端 1408）、未読の点 箱 +8。4列では名が y=-1、残りが +11。
 
 ### 7.3 ログイン前のヘッダー
 
@@ -439,7 +453,7 @@
 
 ### 7.12 アイコン
 
-`icons.html` の絵を、次の `svg` の中に入れて HTML に直接書く。大きさは CSS が決め（saved だけ 22px、線 1.7）、線の色は文字の色になる。pencil（編集）、eye（プレビュー）、file-plus（ログの添付）、close（外す、閉じる）、download、copy（コードのコピー）、check（コピーした直後）、saved（下書きの印）。
+`icons.html` の絵を、次の `svg` の中に入れて HTML に直接書く。大きさは CSS が決め（saved だけ 22px、線 1.7）、線の色は文字の色になる。pencil（編集）、eye（プレビュー）、file-plus（ログの添付）、close（外す、閉じる）、download、bell（お知らせ）、gear（設定。この2つは 24px）、copy（コードのコピー）、check（コピーした直後）、saved（下書きの印）。
 
 ```html
 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -1179,16 +1193,11 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
   flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0;
   font-weight: 600; white-space: nowrap;
 }
-.header-notifications { display: inline-flex; align-items: center; gap: 4px; }
 .notification-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .theme-toggle {
   flex: none; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
   font-size: var(--type-caption); font-weight: 600; white-space: nowrap;
 }
-.header-account .theme-toggle { padding: 0; border: 0; }
-.header-account .theme-toggle-text { display: grid; line-height: var(--leading-body); text-align: left; }
-.header-account .theme-toggle-label { font-weight: 500; line-height: var(--leading-caption); }
-.header-account .theme-toggle-colon { display: none; }
 
 .competition-clock {
   grid-column: 11; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
@@ -1222,9 +1231,48 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
   color: #ffffff;
 }
 .mobile-menu nav > * { padding: 16px; font-size: var(--type-caption); font-weight: 500; overflow-wrap: anywhere; }
-.mobile-menu nav .theme-toggle { margin: 8px 16px; padding: 7px 12px; font-weight: 500; }
 .mobile-menu nav .mobile-menu-primary { display: none; }
-.mobile-menu nav .notification-dot { display: inline-block; margin-left: 4px; }
+
+/* お知らせと設定 */
+.competition-header { position: relative; }
+.header-tools { grid-column: 3 / span 8; grid-row: 1; justify-self: end; display: flex; }
+.header-performance, .simple-header-nav { grid-row: 1; margin-right: calc(80px + 16px); }
+.popover-trigger {
+  position: relative; display: grid; place-items: center; width: 40px; height: var(--header-height); cursor: pointer;
+  list-style: none;
+}
+.popover-trigger::-webkit-details-marker { display: none; }
+.popover-trigger svg.ui-icon { width: 24px; height: 24px; }
+.popover-trigger .notification-dot { position: absolute; top: 8px; right: 8px; }
+.popover[open] > .popover-trigger { box-shadow: inset 0 -2px var(--ink); }
+.popover-trigger:focus-visible, .popover-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.popover-panel {
+  position: absolute; z-index: 70; top: var(--header-height); right: var(--page-gutter);
+  width: min(360px, 100% - 2 * var(--page-gutter)); max-height: calc(100vh - var(--header-height) - 16px);
+  overflow-y: auto; border: 1px solid var(--ink); background: var(--paper); text-align: left;
+}
+.popover-section + .popover-section { border-top: 1px solid var(--line-light); }
+.popover-heading {
+  margin: 0; padding: 12px 16px 4px; font-size: var(--type-caption); font-weight: 700;
+  line-height: var(--leading-caption); overflow-wrap: anywhere;
+}
+.popover-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; padding: 12px 16px; border: 0;
+  background: none; font-weight: 500; line-height: var(--leading-body); text-align: left; overflow-wrap: anywhere;
+}
+a.popover-row, button.popover-row { cursor: pointer; }
+a.popover-row:hover, button.popover-row:not(:disabled):hover { text-decoration: underline; }
+.popover-row small { display: block; font-size: var(--type-caption); font-weight: 400; line-height: var(--leading-caption); }
+.notice-row { align-items: baseline; }
+.notice-mark { flex: none; width: 8px; }
+.notice-mark .notification-dot { display: block; }
+.is-unread { font-weight: 700; }
+.notice-all { text-decoration: underline; }
+.push-switch { justify-content: space-between; }
+.push-switch:disabled b { color: var(--disabled); }
+.theme-choice::before { content: "○" / ""; width: 1em; font-family: var(--mono); }
+.theme-choice[aria-pressed="true"] { font-weight: 700; }
+.theme-choice[aria-pressed="true"]::before { content: "●" / ""; }
 
 @media (max-width: 1399px) {
   .competition-header {
@@ -1232,7 +1280,7 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
       repeat(9, minmax(0, 1fr)) minmax(calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)), auto)
       minmax(0, 1fr);
   }
-  .header-performance, .simple-header-nav { grid-column: 3 / span 7; }
+  .header-performance, .simple-header-nav, .header-tools { grid-column: 3 / span 7; }
   .header-ranking { flex-basis: 320px; }
   .header-account .header-nav-secondary { display: none; }
   .competition-clock { grid-column: 10; }
@@ -1246,11 +1294,15 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
       minmax(0, 1fr);
   }
   .header-performance { grid-column: 3 / span 3; }
-  .competition-clock { grid-column: 6; }
+  .competition-clock { grid-column: 6 / span 2; }
+  .mobile-menu { grid-column: 8; }
+  .header-tools { grid-column: 8; margin-right: 56px; }
+  .header-performance, .simple-header-nav { margin-right: 0; }
+  .competition-clock { margin-right: 48px; }
 }
-@media (max-width: 860px) { .header-performance { display: none; } }
+@media (max-width: 1000px) { .header-performance { display: none; } }
 @media (max-width: 760px) {
-  .competition-header { grid-template-columns: minmax(0, 1fr) auto 56px; }
+  .competition-header { grid-template-columns: minmax(0, 1fr) auto 120px; column-gap: 8px; }
   .competition-header > .brand { grid-column: 1; }
   .competition-clock {
     grid-column: 2; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0;
@@ -1265,6 +1317,9 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
   .is-final .clock-name { grid-column: 1 / -1; justify-self: end; }
   .is-final .clock-side { margin: 0; }
   .mobile-menu { grid-column: 3; }
+  .mobile-menu summary { width: 40px; }
+  .header-tools { grid-column: 3; justify-self: start; margin-right: 0; }
+  .competition-clock { margin-right: 0; }
   .mobile-menu nav { width: 170px; }
   .mobile-menu nav .mobile-menu-primary { display: block; }
 }
@@ -2512,6 +2567,13 @@ document.fonts.ready.then(() => {
 ### A.4 アイコン
 
 ```html icons.html
+<!-- bell -->
+<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+<path d="M10 21h4" />
+<!-- gear -->
+<circle cx="12" cy="12" r="6.5" />
+<circle cx="12" cy="12" r="2.5" />
+<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
 <!-- pencil -->
 <path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>
 <!-- eye -->
@@ -2551,10 +2613,7 @@ document.fonts.ready.then(() => {
 | 12位 | 402.4, 1.5 | 383.1, 1.5 | – |
 | 1,230 | 402.4, 17.5 | 383.1, 17.5 | – |
 | / 2,450 | 466.4, 25.5 | 447.1, 25.5 | – |
-| 問題一覧（メニュー） | 608.7, 12 | – | – |
-| 通知 | 832.7, 12 | – | – |
-| プロフィール | 1020.7, 12 | – | – |
-| ◐ 明 | 1140.2, 15 | – | – |
+| 問題一覧（メニュー） | 742.7, 12 | – | – |
 | 本日の 残り時間 | 1242.4, 7 | 594.9, 7 | 203, -1 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
 | 問題ID / 状態 | 32, 182.5 | – | – |
@@ -2900,11 +2959,8 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 問題一覧 | 205, 123 |
 | 提出履歴 | 205, 179 |
 | 順位表 | 205, 235 |
-| 通知 | 205, 291 |
-| チーム | 205, 347 |
-| ルール | 205, 403 |
-| プロフィール | 205, 459 |
-| テーマ: 自動 | 240.5, 515 |
+| チーム | 205, 291 |
+| ルール | 205, 347 |
 | ページの高さ | 1936 |
 
 | admin-signin | 1440 | 375 |

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
 import BrandLogo from "@ictsc/ui/components/BrandLogo.vue";
-import ThemeToggle from "@ictsc/ui/components/ThemeToggle.vue";
 import HeaderClock from "~/components/header/HeaderClock.vue";
 import type { ContestClock } from "~/features/schedule/clock";
+import HeaderNotices from "~/components/header/HeaderNotices.vue";
+import HeaderSettings from "~/components/header/HeaderSettings.vue";
+import type { WebPushState } from "~/composables/useWebPush";
+import type { Notice } from "~/features/models";
 import type { HeaderRankingItem } from "~/features/ranking";
 import {
   rankingPreviewStates,
@@ -20,7 +23,11 @@ const props = defineProps<{
   maxScore: number;
   clock: ContestClock;
   demoMode: boolean;
-  hasUnreadNotices: boolean;
+  notices: Notice[];
+  unreadSlugs: readonly string[];
+  push: WebPushState;
+  signingOut?: boolean;
+  signOutError?: string;
   teamName?: string;
   /** Closes the mobile menu whenever it changes. */
   routeKey: string;
@@ -30,6 +37,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   "update:rankingPreview": [state: RankingPreviewState];
+  enablePush: [];
+  disablePush: [];
+  signOut: [];
 }>();
 
 const menu = ref<{ x: number; y: number } | undefined>();
@@ -136,19 +146,8 @@ watch(
         <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
         <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
         <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
-        <NuxtLink
-          class="header-nav-primary header-notifications"
-          to="/announces"
-          >通知<span v-if="hasUnreadNotices" class="notification-dot"
-            ><span class="visually-hidden">未読の通知あり</span></span
-          ></NuxtLink
-        >
         <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
         <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
-        <NuxtLink class="header-nav-secondary" to="/profile"
-          >プロフィール</NuxtLink
-        >
-        <ThemeToggle class="header-nav-secondary" />
       </nav>
     </div>
     <nav
@@ -159,20 +158,28 @@ watch(
       <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
       <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
       <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
-      <NuxtLink class="header-nav-primary header-notifications" to="/announces"
-        >通知<span v-if="hasUnreadNotices" class="notification-dot"
-          ><span class="visually-hidden">未読の通知あり</span></span
-        ></NuxtLink
-      >
       <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
       <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
-      <NuxtLink class="header-nav-secondary" to="/profile"
-        >プロフィール</NuxtLink
-      >
-      <ThemeToggle class="header-nav-secondary" />
     </nav>
+    <div class="header-tools">
+      <HeaderNotices
+        :notices="notices"
+        :unread-slugs="unreadSlugs"
+        :push="push"
+        :route-key="routeKey"
+        @enable-push="emit('enablePush')"
+        @disable-push="emit('disablePush')"
+      />
+      <HeaderSettings
+        :team-name="teamName"
+        :signing-out="signingOut"
+        :sign-out-error="signOutError"
+        :route-key="routeKey"
+        @sign-out="emit('signOut')"
+      />
+    </div>
     <HeaderClock :clock="clock" :demo="demoMode" />
-    <details ref="mobileMenu" class="mobile-menu">
+    <details ref="mobileMenu" class="mobile-menu" name="header-popover">
       <summary>
         <span aria-hidden="true" /><b class="visually-hidden">メニューを開く</b>
       </summary>
@@ -181,16 +188,8 @@ watch(
         ><NuxtLink class="mobile-menu-primary" to="/problems">問題一覧</NuxtLink
         ><NuxtLink class="mobile-menu-primary" to="/activity">提出履歴</NuxtLink
         ><NuxtLink class="mobile-menu-primary" to="/ranking">順位表</NuxtLink
-        ><NuxtLink
-          class="mobile-menu-primary mobile-notifications"
-          to="/announces"
-          >通知<span v-if="hasUnreadNotices" class="notification-dot"
-            ><span class="visually-hidden">未読の通知あり</span></span
-          ></NuxtLink
         ><NuxtLink to="/teams">チーム</NuxtLink
-        ><NuxtLink to="/rule">ルール</NuxtLink
-        ><NuxtLink to="/profile">プロフィール</NuxtLink>
-        <ThemeToggle />
+        ><NuxtLink to="/rule">ルール</NuxtLink>
       </nav>
     </details>
     <div

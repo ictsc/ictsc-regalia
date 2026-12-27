@@ -11,6 +11,8 @@ import {
   problems,
   ranking,
   sections,
+  idlePush,
+  notices,
 } from "~/stories/fixtures";
 
 const header = {
@@ -20,7 +22,9 @@ const header = {
   maxScore: problems.reduce((sum, p) => sum + p.maxScore, 0),
   clock: contestClock(Object.values(sections), fixedNow),
   demoMode: false,
-  hasUnreadNotices: true,
+  notices,
+  unreadSlugs: notices.map((n) => n.slug),
+  push: idlePush,
   teamName: "KERNEL PANIC",
   routeKey: "/problems",
 };

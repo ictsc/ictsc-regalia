@@ -8,7 +8,8 @@
     "./markdown": "./markdown.ts",
     "./attachments": "./attachments.ts",
     "./textarea": "./textarea.ts",
-    "./terminal-text": "./terminal-text.ts"
+    "./terminal-text": "./terminal-text.ts",
+    "./theme": "./theme.ts"
   },
   "scripts": {
     "test": "vitest run",

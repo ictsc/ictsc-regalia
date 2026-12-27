@@ -33,7 +33,7 @@ const completedDeployment = {
   status: "COMPLETED",
 };
 
-test("トップバーではチーム名とログアウトを隠し、プロフィールへ案内する", async ({
+test("トップバーのメニューはチーム名を出さず、お知らせと設定は右のアイコンから開く", async ({
   page,
 }) => {
   const state = await installCompetitionApi(page);
@@ -44,59 +44,99 @@ test("トップバーではチーム名とログアウトを隠し、プロフ�
 
   const header = page.locator(".competition-header");
   const account = header.locator(".header-account");
+  const notices = header.locator(".header-notices");
+  const settings = header.locator(".header-settings");
+  const bell = notices.locator("summary");
+  const gear = settings.locator("summary");
   await expect(account).toBeVisible();
-  expect(
-    await account.evaluate(
-      (element) => element.scrollWidth <= element.clientWidth,
-    ),
-  ).toBe(true);
   await expect(account).not.toContainText(
     "千葉工大で、何を始めるつもりなのか。",
   );
-  await expect(
-    account.getByRole("link", { name: "プロフィール" }),
-  ).toBeVisible();
-  await expect(
-    account.getByRole("button", { name: /ログアウト|代理操作を終了/ }),
-  ).toHaveCount(0);
+  await expect(account).not.toContainText(/通知|プロフィール|ログアウト/);
   await expect(header.locator(".mobile-menu summary")).toBeHidden();
 
-  await page.setViewportSize({ width: 1360, height: 900 });
-  await expect(account).toBeVisible();
+  await expect(bell).toHaveAccessibleName("お知らせ、未読1件");
+  await bell.click();
+  const panel = notices.locator(".popover-panel");
   await expect(
-    account.getByRole("link", { name: "プロフィール" }),
-  ).toBeHidden();
-  await expect(header.locator(".mobile-menu summary")).toBeVisible();
-  expect(
-    await header.evaluate(
-      (element) => element.scrollWidth <= element.clientWidth,
-    ),
-  ).toBe(true);
+    panel.getByRole("link", { name: /競技を開始しました/ }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("link", { name: "お知らせをすべて読む" }),
+  ).toBeVisible();
+  await expect(panel.getByRole("switch")).toContainText("ブラウザの通知");
+  const noticesBox = (await panel.boundingBox())!;
 
-  await page.setViewportSize({ width: 1024, height: 768 });
-  expect(
-    await header.evaluate(
-      (element) => element.scrollWidth <= element.clientWidth,
-    ),
-  ).toBe(true);
-  await header.locator(".mobile-menu summary").click();
-  await expect(header.locator(".mobile-menu nav")).toBeVisible();
-  await expect(
-    header
-      .locator(".mobile-menu")
-      .getByText("千葉工大で、何を始めるつもりなのか。", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    header.locator(".mobile-menu").getByRole("link", { name: "プロフィール" }),
-  ).toBeVisible();
-  await expect(
-    header
-      .locator(".mobile-menu")
-      .getByRole("button", { name: /ログアウト|代理操作を終了/ }),
-  ).toHaveCount(0);
-  await page.goto("/profile");
-  await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
+  // Opening one closes the other; both open in the same place.
+  await gear.click();
+  await expect(panel).toBeHidden();
+  const settingsPanel = settings.locator(".popover-panel");
+  await expect(settingsPanel).toContainText(
+    "千葉工大で、何を始めるつもりなのか。",
+  );
+  const settingsBox = (await settingsPanel.boundingBox())!;
+  expect(settingsBox.width).toBe(noticesBox.width);
+  expect(settingsBox.x).toBe(noticesBox.x);
+  expect(settingsBox.y).toBe(noticesBox.y);
+  await settingsPanel.getByRole("button", { name: "暗い" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await settingsPanel.getByRole("button", { name: "自動" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.keyboard.press("Escape");
+  await expect(settingsPanel).toBeHidden();
+  await expect(gear).toBeFocused();
+  await gear.click();
+  await page.mouse.click(8, 400);
+  await expect(settingsPanel).toBeHidden();
+  await gear.click();
+  await settingsPanel.getByRole("link", { name: "プロフィール" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(settingsPanel).toBeHidden();
   await expect(page.getByText(/代理操作|代理ログイン/)).toHaveCount(0);
+
+  // Always in view, at least 40px, and clear of everything else.
+  for (const width of [
+    1920, 1440, 1361, 1360, 1121, 1001, 1000, 861, 761, 760, 390, 320,
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/problems");
+    await page.evaluate(() => document.fonts.ready);
+    for (const trigger of [bell, gear]) {
+      await expect(trigger).toBeVisible();
+      const box = (await trigger.boundingBox())!;
+      expect(box.width, `${width}px`).toBeGreaterThanOrEqual(40);
+      expect(box.height, `${width}px`).toBeGreaterThanOrEqual(40);
+    }
+    const hits = await header.evaluate((el) => {
+      const tools = el.querySelector(".header-tools")!.getBoundingClientRect();
+      return [
+        ...el.querySelectorAll(
+          ":scope > :not(.header-tools) :is(a, button, summary, small, b, em, time, span)",
+        ),
+      ]
+        .filter((other) => other.checkVisibility())
+        .filter((other) => {
+          const box = other.getBoundingClientRect();
+          return (
+            box.width > 0 && box.right > tools.left && box.left < tools.right
+          );
+        })
+        .map((other) => other.textContent!.trim() || other.className);
+    });
+    expect(hits, `${width}px`).toEqual([]);
+    expect((await header.boundingBox())!.height, `${width}px`).toBe(48);
+    await gear.click();
+    const box = (await settings.locator(".popover-panel").boundingBox())!;
+    expect(box.x, `${width}px`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width);
+    await gear.click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+      `${width}px`,
+    ).toBeLessThanOrEqual(0);
+  }
 });
 
 function requestBody(request: Request): unknown {
@@ -1823,36 +1863,6 @@ test("ヘッダーのメニューは、どのページでも同じ位置にあ�
       left.push((await link.boundingBox())!.x);
     }
     expect(left[1]).toBeCloseTo(left[0]!, 0);
-  }
-});
-
-test("テーマを固定しても、ヘッダーの順位とメニューは重ならない", async ({
-  page,
-}) => {
-  await installCompetitionApi(page);
-  await page.addInitScript(() => localStorage.setItem("ictsc/theme", "light"));
-  await page.goto("/problems");
-  const toggle = page.locator(".header-account .theme-toggle");
-  await expect(toggle).toContainText("ライト");
-  await page.evaluate(() => document.fonts.ready);
-  const right = async (selector: string) => {
-    const box = await page.locator(selector).last().boundingBox();
-    return box!.x + box!.width;
-  };
-  for (const [width, whole] of [
-    [1440, true],
-    [1400, true],
-    [1399, false],
-    [1361, false],
-    [1121, false],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(toggle).toBeVisible({ visible: whole });
-    const menu = page.locator("header a.header-nav-primary").first();
-    expect(
-      (await menu.boundingBox())!.x - (await right(".header-neighbors b")),
-      `${width}px`,
-    ).toBeGreaterThanOrEqual(16);
   }
 });
 

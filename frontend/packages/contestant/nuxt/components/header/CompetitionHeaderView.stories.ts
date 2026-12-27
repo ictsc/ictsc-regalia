@@ -5,6 +5,8 @@ import { contestClock } from "~/features/schedule/clock";
 import { withContestantFrame } from "~/stories/decorators";
 import {
   fixedNow,
+  idlePush,
+  notices,
   ownTeamCode,
   problems,
   ranking,
@@ -26,7 +28,9 @@ const meta = {
     maxScore,
     clock: contestClock(entries, fixedNow),
     demoMode: false,
-    hasUnreadNotices: false,
+    notices,
+    unreadSlugs: [],
+    push: idlePush,
     teamName: "KERNEL PANIC",
     routeKey: "/problems",
   },
@@ -65,7 +69,7 @@ export const NoOwnRank: Story = {
 };
 
 export const UnreadNotices: Story = {
-  args: { hasUnreadNotices: true },
+  args: { unreadSlugs: [notices[0]!.slug] },
 };
 
 export const Compact: Story = {

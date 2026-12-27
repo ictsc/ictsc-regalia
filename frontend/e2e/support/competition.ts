@@ -226,6 +226,11 @@ export async function installCompetitionApi(
         frozen_at: null,
         hidden: false,
       });
+    if (path === "/api/v1/contestant/web-push/config")
+      return fulfillJson(route, {
+        enabled: true,
+        vapid_public_key: "A".repeat(87),
+      });
     if (path === "/api/v1/contestant/announcements")
       return fulfillJson(route, {
         announcements: [

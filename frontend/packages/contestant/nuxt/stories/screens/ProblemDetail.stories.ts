@@ -19,6 +19,8 @@ import {
   problems,
   ranking,
   sections,
+  idlePush,
+  notices,
 } from "~/stories/fixtures";
 
 const problem = problems.find((p) => p.code === "B02")!;
@@ -57,7 +59,9 @@ const meta = {
         maxScore: problems.reduce((sum, p) => sum + p.maxScore, 0),
         clock: contestClock(Object.values(sections), fixedNow),
         demoMode: false,
-        hasUnreadNotices: false,
+        notices,
+        unreadSlugs: [],
+        push: idlePush,
         teamName: "KERNEL PANIC",
         routeKey: "/problems/B02",
       },
