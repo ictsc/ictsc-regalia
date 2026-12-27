@@ -642,13 +642,14 @@
 </form>
 ```
 
-- 縦: 見出し 32、16、入力欄 240（4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。添付を受け付けない問題では、ボタンの代わりに 12/16 の文が入る。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
+- 縦: 見出し 32、16、入力欄 456（画面の高さ 900 のとき。8列では 240、4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。添付を受け付けない問題では、ボタンの代わりに 12/16 の文が入る。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
+- 12列の入力欄は、最初の画面に提出ボタンまで収まる高さにする。画面の高さから 440（上の 256 と、下の文字数・添付・待ち・提出ボタンの 184）を引いて 8 の倍数に切り捨て、240 から画面の 70% までに収める。
 - 何も書いていないとき、待ちのとき、受付が終わったとき、文字数を超えたとき、提出ボタンは `disabled`。受付が終わった問題では `textarea` も `disabled`。文字数を超えたら `.answer-length` に `is-over`（赤、700）。
 - プレビューにすると `aria-checked="true"` にして `is-active` を目の側へ移し、`.answer-edit-area` の代わりに `<div class="answer-preview"><div class="markdown">…</div></div>` を置く。何も書いていなければ `<p>回答が入力されていません</p>`。
 - 入力欄の左下の角をつまむと、幅（360 以上。問題文は 320 以上残す）と高さ（8 刻みで、240 から画面の 70% まで）が変わる。狭めた分は問題文が広がる。幅は `.content-grid` の `--answer-width` に入れる。ダブルクリックで元に戻す。
 - 記述欄では Tab が字下げになる。欄に入って最初に押したときだけ、`textarea` の次に `<p class="tab-hint" role="status">ヒント: Esc で入力欄からフォーカスが外れます</p>` を 4 秒出す（黒い面で、欄の右下の内側 8。ログの作成欄も同じ）。
 
-位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +295、提出ボタン 箱 +328。添付があると、添付 箱 +328、提出 箱 +392。待ちのときは、待ち +319、提出 箱 +352。4列では、入力欄より下がどれも 40 増える（375 では添付の文が2行になり、提出がさらに 8 下がる）。
+位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +511、添付できない旨の文 +543、提出ボタン 箱 +576。添付があると、添付 箱 +544、提出 箱 +608。待ちのときは、待ち +567、提出がさらに 24 下がる。入力欄より下は、8列ではどれも 216、4列では 176 減る（375 では添付の文と添付できない旨の文が2行になり、提出がさらに 8 と 16 下がる）。
 
 **下書きの選択**（別のタブに内容の違う下書きがあるときだけ、`.answer-heading-row` の次）
 
@@ -1754,6 +1755,10 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .answer-preview-option.is-active { color: var(--paper); }
 .answer-edit-area, .answer-editor { position: relative; }
 .answer-editor textarea { display: block; font-family: "IBM Plex Mono", "Noto Sans JP", monospace; resize: none; }
+.answer-edit-area { --answer-height: max(240px, round(down, min(100vh - 440px, 70vh), 8px)); }
+@media (max-width: 1000px) { .answer-edit-area { --answer-height: 240px; } }
+@media (max-width: 760px) { .answer-edit-area { --answer-height: 280px; } }
+:is(.answer-editor textarea, .answer-preview) { height: var(--answer-height); }
 .answer-preview {
   min-height: 240px; max-height: 70vh; padding: 23px 24px; overflow: auto; border: 1px solid var(--ink);
 }

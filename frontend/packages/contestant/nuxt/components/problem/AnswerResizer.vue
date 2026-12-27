@@ -59,8 +59,7 @@ function onPointerDown(event: PointerEvent) {
   const startX = event.clientX;
   const startY = event.clientY;
   const startWidth = currentWidth();
-  const startHeight =
-    (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
+  const startHeight = currentHeight();
   const move = (moveEvent: PointerEvent) => {
     // Dragging left widens the panel and dragging down grows the field.
     setWidth(startWidth + startX - moveEvent.clientX);
@@ -91,9 +90,7 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault();
 }
 function currentHeight() {
-  // While the preview is shown the editor is display:none and reports 0,
-  // so fall back to the editor's default min-height.
-  return (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
+  return height.value ?? props.field?.offsetHeight ?? props.minHeight;
 }
 </script>
 <template>

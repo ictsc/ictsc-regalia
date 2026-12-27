@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import MarkdownContent from "@ictsc/ui/components/MarkdownContent.vue";
 import { answerLength, type AttachmentFile } from "@ictsc/ui/attachments";
 import TabHint from "@ictsc/ui/components/TabHint.vue";
@@ -43,7 +43,7 @@ const emit = defineEmits<{ submit: []; chooseDraft: [body: string] }>();
 const preview = ref(false);
 const confirming = ref(false);
 const editor = ref<HTMLTextAreaElement | null>(null);
-const previewHeight = ref<string>();
+const previewBox = ref<HTMLElement | null>(null);
 const { onKeydown, onBlur, hintVisible } = useTabIndent();
 const length = computed(() => answerLength(body.value));
 const remaining = computed(() => props.maxLength - length.value);
@@ -55,18 +55,9 @@ const canSubmit = computed(
     body.value.trim() !== "" &&
     remaining.value >= 0,
 );
-// The preview keeps the editor's size and scrolls inside it. A dragged
-// height wins over the copied one so dragging during preview is visible.
-const previewStyle = computed(() => ({
-  height: height.value ? `${height.value}px` : previewHeight.value,
-}));
-watch(
-  preview,
-  (showing) => {
-    if (showing && editor.value?.offsetHeight)
-      previewHeight.value = `${editor.value.offsetHeight}px`;
-  },
-  { flush: "pre" },
+/** The editor and its preview share one size; undefined keeps the CSS one. */
+const fieldStyle = computed(() =>
+  height.value ? { height: `${height.value}px` } : undefined,
 );
 
 /**
@@ -165,7 +156,7 @@ function confirm() {
             required
             :disabled="!open || sending"
             :aria-describedby="'answer-length'"
-            :style="height ? { height: `${height}px` } : undefined"
+            :style="fieldStyle"
             placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
             @keydown="onKeydown"
             @blur="onBlur"
@@ -174,10 +165,11 @@ function confirm() {
         </div>
         <div
           v-if="preview"
+          ref="previewBox"
           class="answer-preview"
           aria-label="回答のプレビュー"
           tabindex="0"
-          :style="previewStyle"
+          :style="fieldStyle"
         >
           <MarkdownContent
             v-if="body.trim()"
@@ -191,7 +183,7 @@ function confirm() {
           v-model:width="width"
           v-model:height="height"
           :container="props.container ?? null"
-          :field="editor"
+          :field="preview ? previewBox : editor"
         />
       </div>
       <p
@@ -310,6 +302,26 @@ function confirm() {
 .answer-preview-option :deep(.ui-icon) {
   width: 16px;
   height: 16px;
+}
+/* Beside the problem text the field fills the first screen: 256px above it,
+   and 184px below for the length, the log attachments, the cooldown and the
+   submit button. In whole 8px modules, and no higher than dragging allows. */
+.answer-edit-area {
+  --answer-height: max(240px, round(down, min(100vh - 440px, 70vh), 8px));
+}
+@media (max-width: 1000px) {
+  .answer-edit-area {
+    --answer-height: 240px;
+  }
+}
+@media (max-width: 760px) {
+  .answer-edit-area {
+    --answer-height: 280px;
+  }
+}
+.answer-editor textarea,
+.answer-preview {
+  height: var(--answer-height);
 }
 .answer-preview {
   min-height: 240px;

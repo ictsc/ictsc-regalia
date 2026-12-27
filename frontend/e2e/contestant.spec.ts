@@ -1624,6 +1624,44 @@ const wideTable = [
   "本文",
 ].join("\n");
 
+test("回答欄は最初の画面に収まる高さで開き、プレビューも同じ高さになる", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    nextSubmittableAt: { B02: "2026-09-02T12:10:00+09:00" },
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+      ],
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await expect(page.locator(".answer-cooldown")).toBeVisible();
+  await expect(field).toHaveCSS("height", "456px");
+  await expect(page.locator(".button-submit")).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole("switch", { name: "プレビュー" }).click();
+  const preview = page.locator(".answer-preview");
+  await expect(preview).toHaveCSS("height", "456px");
+  await page.locator(".answer-resizer").press("ArrowUp");
+  await expect(preview).toHaveCSS("height", "480px");
+  await page.locator(".answer-resizer").press("Escape");
+
+  await page.getByRole("switch", { name: "プレビュー" }).click();
+  for (const [width, height, expected] of [
+    [1440, 600, "240px"],
+    [1440, 1600, "1120px"],
+    [900, 900, "240px"],
+    [375, 900, "280px"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(field).toHaveCSS("height", expected);
+  }
+});
+
 test("回答欄を狭めると、その分だけ問題文が広がる", async ({ page }) => {
   await installCompetitionApi(page);
   await page.setViewportSize({ width: 1440, height: 900 });
