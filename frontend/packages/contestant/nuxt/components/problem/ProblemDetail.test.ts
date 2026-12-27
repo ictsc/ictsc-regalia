@@ -429,12 +429,14 @@ describe("AnswerHistory", () => {
     expect(links[1]!.props("to")).toEqual({
       path: "/problems/B02",
       query: { answer: "1" },
-      hash: "#answer-history",
+      hash: "#selected-answer",
     });
     expect(links[1]!.attributes("aria-current")).toBe("true");
     expect(links[0]!.attributes("aria-current")).toBeUndefined();
     expect(wrapper.findAll("tbody tr")[0]!.text()).toContain("採点中");
-    expect(wrapper.find("[aria-live]").exists()).toBe(true);
+    expect(wrapper.find(".selected-answer h3").text()).toBe(
+      `提出 #1・${new Date(answers[1]!.submittedAt).toLocaleString("ja-JP")}・50点`,
+    );
   });
   it("shows the empty state", () => {
     const wrapper = mount(AnswerHistory, {
@@ -442,7 +444,7 @@ describe("AnswerHistory", () => {
       global,
     });
     expect(wrapper.text()).toContain("提出はありません。");
-    expect(wrapper.find("[aria-live]").exists()).toBe(false);
+    expect(wrapper.find(".selected-answer").exists()).toBe(false);
   });
 });
 

@@ -1084,7 +1084,7 @@ test("過去の回答を開いても、戻る・進むでも、書きかけの�
   await page.locator(".log-composer textarea").fill("kernel: oops");
   await page.getByRole("button", { name: "添付", exact: true }).click();
 
-  const shown = page.locator("#answer-history .reading-copy");
+  const shown = page.locator("#selected-answer");
   const expectAnswer = async (number: number | null) => {
     if (number === null) await expect(shown).toHaveCount(0);
     else await expect(shown).toContainText(`提出${number}の本文`);
@@ -1106,6 +1106,36 @@ test("過去の回答を開いても、戻る・進むでも、書きかけの�
   await expectAnswer(null);
   await page.goForward();
   await expectAnswer(3);
+});
+
+test("提出履歴から開くと、問題文の下にあるその回答まで移動する", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    problemBodies: {
+      B02: `${"長い問題文です。\n\n".repeat(80)}\n\n\`\`\`mermaid\nflowchart TD\n  a --> b --> c\n\`\`\``,
+    },
+    answers: {
+      B02: [
+        { number: 2, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/activity");
+  await page.getByRole("link", { name: "B02の回答 #1 を見る" }).click();
+  const heading = page.getByRole("heading", {
+    name: "提出 #1・2026/9/2 11:00:00・120点",
+  });
+  await expect(page.locator("#selected-answer")).toContainText("提出1の本文");
+  await expect(page.locator(".mermaid-diagram.is-rendered")).toHaveCount(1);
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goto("/problems/B02?answer=2#selected-answer");
+  await expect(page.locator("#selected-answer")).toContainText("提出2の本文");
+  await expect(
+    page.getByRole("heading", { name: /提出 #2・.*・採点中/ }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test("2つのタブで書いた下書きは、選ぶまで両方とも残る", async ({ context }) => {
@@ -1389,7 +1419,7 @@ test("問題文の見出し・箇条書き・表・コード・引用・区切�
 
 // @layout の付いたテストは Safari と同じ系統の WebKit でも走る（playwright.config.ts）。
 for (const paths of [
-  ["/problems", "/problems/B02", "/problems/A01"],
+  ["/problems", "/problems/B02?answer=1", "/problems/A01"],
   ["/ranking", "/schedule", "/activity"],
   ["/announces", "/profile", "/rule", "/teams"],
 ])

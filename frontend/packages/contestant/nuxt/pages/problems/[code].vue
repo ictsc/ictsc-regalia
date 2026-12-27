@@ -238,6 +238,10 @@ onAnswerChange((problemCode) => {
   if (problemCode === undefined || problemCode === code)
     refreshAnswers().catch((e) => console.error("回答履歴の更新に失敗", e));
 });
+// 問題文と回答は後から描画されて位置が動くので、描画のたびに合わせる。
+function scrollToSelectedAnswer() {
+  document.getElementById("selected-answer")?.scrollIntoView();
+}
 async function redeploy() {
   resetOpen.value = false;
   deploying.value = true;
@@ -296,7 +300,11 @@ const score = computed(
             >
               <section class="reading-section">
                 <div class="reading-copy">
-                  <MarkdownContent :source="data.problem.body" diagrams />
+                  <MarkdownContent
+                    :source="data.problem.body"
+                    diagrams
+                    @rendered="scrollToSelectedAnswer"
+                  />
                 </div>
               </section>
               <AnswerForm
@@ -334,6 +342,7 @@ const score = computed(
                 :selected-answer="selectedAnswer"
                 :selected-answer-error="selectedAnswerError"
                 @retry="refreshSelectedAnswer"
+                @rendered="scrollToSelectedAnswer"
               />
             </div>
           </article></div></template

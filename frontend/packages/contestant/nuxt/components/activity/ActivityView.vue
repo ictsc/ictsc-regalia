@@ -41,7 +41,7 @@ defineEmits<{ retry: [] }>();
                 :to="{
                   path: `/problems/${a.problemCode}`,
                   query: { answer: String(a.answerId) },
-                  hash: '#answer-history',
+                  hash: '#selected-answer',
                 }"
                 :aria-label="`${a.problemCode}の回答 #${a.answerId} を見る`"
               >

@@ -222,7 +222,7 @@
 - 骨組みの字下げと、タグとタグの間の改行は残してよい。入れてはいけないのは、文字とタグが隣り合う所（`再提出まで<b>32</b>分`、`1,230<em> / 2,450</em>`）の空白と改行。
 - `detail-page` や `admin-login` のように見た目に効かないクラスも、実装と揃えるために残してある。
 - 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
-- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#answer-history`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
+- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
 - 行き先（運営。どれも `/admin` の下）: ロゴ `/`、メニューと件数の札は 10.1 の画面、チーム名 `/teams/<番号>`、問題 `/content/problems/<ID>`、お知らせ `/content/announcements/<slug>`、採点の札は採点の詳細、ログイン `/api/v1/admin/auth/discord?next=%2Fadmin%2F`。
 
 ### 7.1 組み立て
@@ -693,14 +693,16 @@
   <p>提出はありません。</p>  <!-- 履歴があれば、代わりに次の表 -->
   <table class="data-table"><thead><tr><th>回答</th><th>提出日時</th><th>得点</th></tr></thead>
     <tbody><tr><td><a><span class="numeric">#2</span> を見る</a></td><td class="numeric">2026/9/2 11:50:00</td><td><span class="numeric">120</span></td></tr></tbody></table>  <!-- 採点前は span を外して「採点中」 -->
-  <div class="reading-copy"><div class="markdown">…</div>  <!-- 選んだ回答の中身 -->
-    <h3 class="answer-history-attachments">添付したログ</h3>（7.11 の一覧）</div>
+  <article class="selected-answer" id="selected-answer">  <!-- 選んだ回答。#selected-answer で開くと、ここまで送る -->
+    <h3>提出 <span class="numeric">#2</span>・<time class="numeric">2026/9/2 11:50:00</time>・<span class="numeric">120</span>点</h3>  <!-- 採点前は「採点中」 -->
+    <div class="reading-copy"><div class="markdown">…</div>
+      <h4 class="answer-history-attachments">添付したログ</h4>（7.11 の一覧）</div></article>
 </section>
 ```
 
 - 問題文の終わりから 48 空けて再展開、続けて提出履歴。どちらも上 24・下 48 の余白を持つ。1000px 以下では、問題文、回答欄、再展開、提出履歴の順に積む。
 - 見出しは小さい `12/24 600 +0.1em`。問題文の見出しより弱くして、続きに見せない。
-- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。再展開の履歴は1行 40 で、番号1列、状態2列、減点1列、残り（4列では2列2段）。
+- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態2列、減点1列、残り（4列では2列2段）。
 
 位置（節の上端から）: 見出し +27、回数 +64、「減点なしの上限」+68、ボタン 箱 +104、「再展開履歴はありません。」+168、次の節 +256。提出履歴は、「提出はありません。」+64、表なら見出し +83 と1行目 +120。
 
@@ -1864,7 +1866,12 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   display: grid; grid-template-columns: var(--col) var(--span-2) var(--col) minmax(0, 1fr);
   column-gap: var(--grid-gutter); align-items: center; min-height: 40px; border-bottom: var(--table-rule);
 }
-#answer-history > .reading-copy { margin-top: 24px; }
+.selected-answer {
+  margin: 24px -12px 0; padding: 23px 11px; border: 1px solid var(--ink); scroll-margin-top: 24px;
+}
+.selected-answer h3 { margin: 0; font-size: var(--type-body); font-weight: 700; line-height: var(--leading-body); }
+.selected-answer .numeric { line-height: 0; }
+.selected-answer > .reading-copy { margin-top: 16px; }
 .answer-history-attachments { margin: 24px 0 8px; font: 700 var(--type-body)/var(--leading-body) var(--sans-id); }
 @media (min-width: 761px) {
   #answer-history .data-table { table-layout: fixed; }
