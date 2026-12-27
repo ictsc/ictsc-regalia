@@ -23,8 +23,8 @@ export const layout = defineLayout({
         ".problem-row > :is(.problem-id, .problem-category, .problem-title)",
       from: 0,
     },
-    // On phones the score ends on the right margin instead.
-    { selector: ".problem-row > .problem-score", from: 761 },
+    // The score ends on the right margin instead of starting on a line.
+    { selector: ".problem-row > .problem-wait", from: 1101 },
     { selector: ".ranking-row:not(.is-team) > :first-child", from: 761 },
     { selector: ".schedule-table :is(th, td)", from: 761 },
     { selector: ".markdown > :is(p, h2, h3)", from: 0 },
@@ -39,7 +39,8 @@ export const layout = defineLayout({
         ".problem-category",
         ".problem-title-text",
       ],
-      centeredFrom: 761,
+      // Narrower, the title has a line of its own.
+      centeredFrom: 1101,
     },
     {
       row: ".ranking-row:not(.ranking-heading)",

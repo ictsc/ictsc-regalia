@@ -96,46 +96,7 @@ function resetFilters() {
         {{ sectionLabel(group.slug) }}の問題
       </h2>
       <div class="problem-row problem-heading">
-        <span class="problem-heading-filter"
-          ><details class="column-filter">
-            <summary :class="{ 'is-filtered': selectedStatuses.length }">
-              <span class="filter-label-desktop">問題ID / 状態</span>
-              <span class="filter-label-mobile">状態</span>
-            </summary>
-            <div class="column-filter-menu">
-              <fieldset>
-                <legend>状態で絞り込む</legend>
-                <label v-for="(label, key) in visibleStatuses" :key="key">
-                  <input
-                    v-model="selectedStatuses"
-                    type="checkbox"
-                    :value="key"
-                  />
-                  <span>{{ label }}</span>
-                </label>
-              </fieldset>
-            </div>
-          </details></span
-        ><span v-if="resultsHidden" class="score-filter">得点</span
-        ><span v-else class="problem-heading-filter score-filter"
-          ><details class="column-filter">
-            <summary :class="{ 'is-filtered': selectedScores.length }">
-              得点
-            </summary>
-            <div class="column-filter-menu">
-              <fieldset>
-                <legend>得点で絞り込む</legend>
-                <label v-for="(label, key) in scoreOptions" :key="key">
-                  <input
-                    v-model="selectedScores"
-                    type="checkbox"
-                    :value="key"
-                  />
-                  <span>{{ label }}</span>
-                </label>
-              </fieldset>
-            </div>
-          </details></span
+        <span>番号</span><span>問題</span
         ><span class="problem-heading-filter"
           ><details class="column-filter">
             <summary :class="{ 'is-filtered': selectedCategories.length }">
@@ -155,7 +116,49 @@ function resetFilters() {
               </fieldset>
             </div>
           </details></span
-        ><span>問題</span>
+        ><span>再提出</span
+        ><span class="heading-score"
+          ><span class="problem-heading-filter"
+            ><details class="column-filter">
+              <summary :class="{ 'is-filtered': selectedStatuses.length }">
+                状態
+              </summary>
+              <div class="column-filter-menu">
+                <fieldset>
+                  <legend>状態で絞り込む</legend>
+                  <label v-for="(label, key) in visibleStatuses" :key="key">
+                    <input
+                      v-model="selectedStatuses"
+                      type="checkbox"
+                      :value="key"
+                    />
+                    <span>{{ label }}</span>
+                  </label>
+                </fieldset>
+              </div>
+            </details></span
+          ><span v-if="resultsHidden" class="score-filter">得点</span
+          ><span v-else class="problem-heading-filter score-filter"
+            ><details class="column-filter">
+              <summary :class="{ 'is-filtered': selectedScores.length }">
+                得点
+              </summary>
+              <div class="column-filter-menu">
+                <fieldset>
+                  <legend>得点で絞り込む</legend>
+                  <label v-for="(label, key) in scoreOptions" :key="key">
+                    <input
+                      v-model="selectedScores"
+                      type="checkbox"
+                      :value="key"
+                    />
+                    <span>{{ label }}</span>
+                  </label>
+                </fieldset>
+              </div>
+            </details></span
+          ></span
+        >
       </div>
       <NuxtLink
         v-for="{ problem: p, status, cooldownMinutes } in group.items"
@@ -165,39 +168,35 @@ function resetFilters() {
         :class="{ 'is-answer-closed': !p.submissionStatus?.isSubmittable }"
         ><span class="problem-id"
           ><b>{{ p.code }}</b
-          ><span class="visually-hidden">{{
-            cooldownMinutes
-              ? `再提出可能まで${cooldownMinutes}分`
-              : statusLabels[status]
-          }}</span></span
-        ><span class="problem-score"
-          ><span class="problem-score-value"
-            ><b>{{ p.score?.score ?? "—" }}</b
-            ><small>/ {{ p.maxScore }}</small></span
-          ><em
-            v-if="cooldownMinutes > 0"
-            class="problem-cooldown-badge"
-            aria-hidden="true"
-            >再提出まで<b>{{ cooldownMinutes }}</b
-            >分</em
-          ><em
-            v-else-if="status === 'pending'"
-            class="problem-pending"
-            aria-hidden="true"
-            >採点中</em
-          ><em
-            v-else-if="status === 'submitted'"
-            class="problem-pending"
-            aria-hidden="true"
-            >提出済み</em
-          ></span
-        ><span class="problem-category">{{ p.category }}</span
+          ><span class="visually-hidden">{{ statusLabels[status] }}</span></span
         ><span class="problem-title"
           ><small
             v-if="!p.submissionStatus?.isSubmittable"
             class="answer-closed-label"
             >受付時間外</small
           ><span class="problem-title-text">{{ p.title }}</span></span
+        ><span class="problem-category">{{ p.category }}</span
+        ><span class="problem-wait"
+          ><template v-if="cooldownMinutes > 0"
+            ><span class="visually-hidden"
+              >再提出可能まで{{ cooldownMinutes }}分</span
+            ><em class="problem-cooldown-badge" aria-hidden="true"
+              ><b>{{ cooldownMinutes }}</b
+              >分後</em
+            ></template
+          ></span
+        ><span class="problem-score"
+          ><em
+            v-if="status === 'pending' || status === 'submitted'"
+            class="problem-pending"
+            aria-hidden="true"
+            >{{ statusLabels[status] }}</em
+          ><span class="problem-score-value"
+            ><b
+              v-if="p.score || (status !== 'pending' && status !== 'submitted')"
+              >{{ p.score?.score ?? "—" }}</b
+            ><small>/ {{ p.maxScore }}</small></span
+          ></span
         ></NuxtLink
       >
     </section>

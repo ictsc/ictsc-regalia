@@ -131,7 +131,7 @@
 
 - 参加者サイトは 1480px で止めて中央に置く。運営サイトは左に寄せて 1920px で止める。
 - 列に載せる行は `display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter)`。
-- 列線から始めなくてよいのは、枠のある部品の中の文字（枠から 12・16・24px 内側）、同じ行で前の文字に続く文字、右揃えの数字とボタン、4列の問題一覧の見出し行（3等分）だけ。
+- 列線から始めなくてよいのは、枠のある部品の中の文字（枠から 12・16・24px 内側）、同じ行で前の文字に続く文字、右揃えの数字とボタン（問題一覧の得点と、その見出しの「状態」「得点」も）、1100 以下の問題一覧の見出し行だけ。
 
 ### 4.2 縦
 
@@ -511,46 +511,53 @@
 
 ページの題は出さず、`<h1 class="visually-hidden">問題一覧</h1>` を置く。日ごとの `section` を縦に並べる。題はページの題と同じ見た目で、1つ目の上だけ 48（4列では 32）空ける。まとまりの間は 64。
 
-| 部分 | 1440 以上 | 761–1439 | 4列 |
-|---|---|---|---|
-| 見出し行 48 | ID 1列目、得点 2列目、カテゴリ 3–4列、問題 5列目から | ID 1、得点 2–3、カテゴリ 4–5、問題 6列目から | 間 16 を挟んで3等分（状態・得点・カテゴリ） |
-| 行 | 56 = 16 + 24 + 15 + 線1 | 同じ | 112 = 12 + 32 + 4 + 32 + 4 + 16 + 11 + 線1 |
+列は選ぶときに読む順（番号、問題、カテゴリ、再提出、得点）。
+
+| 部分 | 1101 以上 | 1100 以下 |
+|---|---|---|
+| 見出し行 48 | 番号 1列目、問題 2–7列、カテゴリ 8–9列、再提出 10列、状態と得点は 11–12列の右端 | 左にカテゴリ、右端に状態と得点。「番号」「問題」「再提出」は消える |
+| 行 | 56 = 16 + 24 + 15 + 線1 | 88 = 12 + 32 + 32 + 11 + 線1。1段目が問題名、2段目が番号（1列目）、カテゴリ（2列目から。12px）、再提出、得点 |
 
 ```html
 <section class="problem-table">
   <h2 class="problem-day-heading page-title">2日目の問題</h2>
   <div class="problem-row problem-heading">
+    <span>番号</span><span>問題</span>
     <span class="problem-heading-filter"><details class="column-filter">
-      <summary><span class="filter-label-desktop">問題ID / 状態</span><span class="filter-label-mobile">状態</span></summary>
-      <div class="column-filter-menu"><fieldset><legend>状態で絞り込む</legend>
-        <label><input type="checkbox"><span>未回答</span></label> …  <!-- 採点中 / 満点 / 部分点 / 0点 -->
+      <summary>カテゴリ</summary>
+      <div class="column-filter-menu"><fieldset><legend>カテゴリで絞り込む</legend>
+        <label><input type="checkbox"><span>サーバー</span></label> …
       </fieldset></div></details></span>
-    <span class="problem-heading-filter">…得点…</span> <span class="problem-heading-filter">…カテゴリ…</span> <span>問題</span>
+    <span>再提出</span>
+    <span class="heading-score"><span class="problem-heading-filter">…状態…</span> <span class="problem-heading-filter score-filter">…得点…</span></span>
+      <!-- 状態は 未回答 / 採点中 / 満点 / 部分点 / 0点 -->
   </div>
   <a class="problem-row" href="/problems/A02">  <!-- 受付を終えたものは is-answer-closed を足す -->
-    <span class="problem-id"><b>A02</b><span class="visually-hidden">再提出可能まで32分</span></span>
-    <span class="problem-score"><span class="problem-score-value"><b>80</b><small>/ 150</small></span>
-      <em class="problem-cooldown-badge" aria-hidden="true">再提出まで<b>32</b>分</em></span>
-                      <!-- 採点中と提出済みは <em class="problem-pending" aria-hidden="true">採点中</em>。どちらもなければ置かない -->
-    <span class="problem-category">サーバー</span>
+    <span class="problem-id"><b>A02</b><span class="visually-hidden">部分点</span></span>
     <span class="problem-title"><small class="answer-closed-label">受付時間外</small>  <!-- 受付を終えたものだけ -->
       <span class="problem-title-text">Webサーバーに接続できない</span></span>
+    <span class="problem-category">サーバー</span>
+    <span class="problem-wait"><span class="visually-hidden">再提出可能まで32分</span>
+      <em class="problem-cooldown-badge" aria-hidden="true"><b>32</b>分後</em></span>  <!-- 待ちがなければ空 -->
+    <span class="problem-score"><span class="problem-score-value"><b>80</b><small>/ 150</small></span></span>
+      <!-- 採点中と提出済みは値の前に <em class="problem-pending" aria-hidden="true">採点中</em> -->
   </a>
 </section>
 ```
 
-- 得点がまだない問題は「—」。状態の1行は、待ち、採点中、提出済みの順で最初の1つだけを得点の下に置き（待ちと採点中が重なれば待ち）、行の高さと文字の位置を変えない。
-- 4列では、1段目が ID と「状態　得点」、2段目が問題名、3段目がカテゴリ（12px）。「問題」の見出しは消える。
-- メニューは見出し行のすぐ下に、見出しの左端から幅 220 で開く。4列では2つ目を見出しの中央、3つ目を右端に揃える。
+- 得点がまだない問題は「—」。採点中と提出済みは得点の列に言葉で出し、得点がまだなければ「—」の代わりにする（「採点中 / 200」）。
+- 再提出までの時間は得点と別の列で、赤の「9分後」。待ちがなければ空ける。
+- 1100 以下の2段目で幅が足りないときは、カテゴリは4字分を残し、「採点中」が得点の上に折り返して行が伸びる。
+- メニューは見出し行のすぐ下に、幅 220 で開く。カテゴリは見出しの左端、状態と得点は右端に揃える。
 - 選んだ列の `summary` に `class="is-filtered"` を付ける。1つでも選んだら、最初の `section` の前に `<div class="table-tools"><button class="filter-reset">絞り込みを解除</button></div>` を置く。題の行の右端に重なり、高さは取らない。4列では題の上に左揃えで置く。
 - 該当がなければ 7.5 の囲みで「該当する問題はありません。」。
 
-| 位置 | ID | 得点 | / 満点 | 状態の1行 | 受付時間外 | 問題名 | カテゴリ |
+| 位置 | 番号 | 問題名 | カテゴリ | 再提出 | 得点 | / 満点 | 受付時間外 |
 |---|---|---|---|---|---|---|---|
-| 行 56 | +14 | +15 | +23 | +37 | +22 | +14 | +18 |
-| 行 112 | +14 | +15 | +23 | +22 | 問題名の左 | +49 | +83 |
+| 行 56 | +14 | +14 | +18 | +23 | +14 | +23 | +22 |
+| 行 88 | +42 | +13 | +50 | +51 | +42 | +51 | +21 |
 
-見出し行の文字 +14.5。メニューの中（メニューの左上から）: 題 (18, +16)、項目 (54, +52) から 36 ごと。
+見出し行の文字 +14.5。メニューの中（メニューの左上から）: 題 (16, +16)、項目 (54, +52) から 36 ごと。
 
 ### 9.2 問題の詳細 `/problems/<ID>`
 
@@ -938,10 +945,10 @@
 
 | 幅 | 変わること |
 |---|---|
-| 1440 以上 | 問題一覧の得点が1列になり、問題名が1列広がる |
-| 1360 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px。「問題ID / 状態」が「状態」になる。運営の「REGALIA ADMIN」が消える |
+| 1360 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px。運営の「REGALIA ADMIN」が消える |
+| 1100 以下 | 問題一覧の行が2段になる（9.1） |
 | 1000 以下 | 8列。回答欄が問題文の下に来て、画面に張り付かない。運営のメニューが本文の上の1行になる |
-| 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24。一覧の行が縦に積まれ、問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
+| 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24。問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
 | 650 以下 | 運営の名前が消え、節の間が 40、線の下が 15 になる。採点の絞り込みが1段になる |
 | 480 以下 | 確認の窓の余白が 24 になる |
 
@@ -1493,19 +1500,17 @@ html[data-theme="dark"] .markdown .shiki span { color: var(--shiki-dark) !import
   display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter);
   border-bottom: var(--table-rule);
 }
-.problem-row > :nth-child(1) { grid-column: 1; }
-.problem-row > :nth-child(2) { grid-column: 2 / span 2; }
-.problem-row > :nth-child(3) { grid-column: 4 / span 2; }
-.problem-row > :nth-child(4) { grid-column: 6 / -1; }
-@media (min-width: 1440px) {
-  .problem-row > :nth-child(2) { grid-column: 2; }
-  .problem-row > :nth-child(3) { grid-column: 3 / span 2; }
-  .problem-row > :nth-child(4) { grid-column: 5 / -1; }
+@media (min-width: 1101px) {
+  .problem-row > :nth-child(2) { grid-column: span 6; }
+  .problem-row > :is(:nth-child(3), :nth-child(5)) { grid-column: span 2; }
 }
 
 .problem-heading { height: var(--table-header-height); font-size: var(--type-caption); font-weight: 500; }
 .problem-heading > span { display: flex; align-items: center; }
 .problem-heading > .problem-heading-filter { position: relative; display: block; }
+.problem-heading > .heading-score { align-items: stretch; justify-content: flex-end; gap: 16px; }
+.heading-score > span { position: relative; display: flex; align-items: center; }
+.heading-score .column-filter-menu { right: 0; left: auto; }
 .column-filter { height: 100%; }
 .column-filter summary {
   display: flex; align-items: center; gap: 8px; height: 100%; cursor: pointer; list-style: none; white-space: nowrap;
@@ -1513,7 +1518,6 @@ html[data-theme="dark"] .markdown .shiki span { color: var(--shiki-dark) !import
 .column-filter summary::-webkit-details-marker { display: none; }
 .column-filter summary::after { content: "▾"; color: var(--accent); font-family: var(--mono); }
 .column-filter[open] summary::after { content: "▴"; }
-.filter-label-mobile { display: none; }
 .column-filter-menu {
   position: absolute; z-index: 50; top: calc(100% + 1px); left: 0; width: 220px; max-height: 320px; padding: 16px;
   overflow-y: auto; background: var(--inverse); color: #ffffff; font-size: var(--type-body);
@@ -1530,7 +1534,7 @@ a.problem-row { height: var(--table-row-height); padding-top: 16px; align-items:
 a.problem-row > * { display: flex; align-items: baseline; min-width: 0; }
 .problem-id { overflow: hidden; }
 .problem-id b { font-size: var(--type-lead); letter-spacing: -0.025em; }
-a.problem-row > .problem-score { flex-direction: column; align-items: flex-start; font-family: var(--mono); }
+a.problem-row > .problem-score { justify-content: flex-end; gap: 8px; font-family: var(--mono); white-space: nowrap; }
 .problem-score-value { display: flex; align-items: baseline; gap: 8px; }
 .problem-score-value b { font-size: var(--type-lead); font-weight: 500; }
 .problem-score-value small, .answer-closed-label { line-height: var(--leading-caption); white-space: nowrap; }
@@ -1540,15 +1544,17 @@ a.problem-row > .problem-score { flex-direction: column; align-items: flex-start
 .answer-closed-label { flex: none; margin-right: 12px; font-weight: 600; letter-spacing: 0.08em; }
 .answer-closed-label::before { content: "×"; margin-right: 4px; font-family: var(--mono); }
 
-/* 状態の1行。問題ナビ（§8.2）も同じ見た目 */
+.problem-wait:empty::before { content: "\200b"; }  /* 空でも行を持たせ、下端の位置を変えない */
+
+/* 状態の言葉。問題ナビ（§8.2）も同じ見た目 */
 :is(.problem-pending, .problem-cooldown-badge, .rail-pending, .rail-cooldown) {
   font: 700 var(--type-caption)/var(--leading-caption) var(--sans-id); white-space: nowrap;
 }
-:is(.problem-pending, .problem-cooldown-badge) { margin-top: -2px; }  /* 下の線より得点に近づける */
 :is(.problem-cooldown-badge, .rail-cooldown) { color: var(--accent); }
 :is(.problem-cooldown-badge, .rail-cooldown, .preview-cooldown) > b, .problem-cooldown > strong {
   margin: 0 2px; font-family: var(--mono); font-size: inherit; font-weight: 600; font-variant-numeric: tabular-nums;
 }
+.problem-cooldown-badge > b { margin: 0; }
 
 .is-answer-closed { color: var(--disabled); }
 a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
@@ -1561,34 +1567,30 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 }
 .filter-reset::before { content: "×"; margin-right: 8px; color: var(--accent); font-family: var(--mono); }
 
-@media (max-width: 1360px) {
-  .filter-label-desktop { display: none; }
-  .filter-label-mobile { display: inline; }
+@media (max-width: 1100px) {
+  .problem-heading { display: flex; }
+  .problem-heading > :is(:nth-child(1), :nth-child(2), :nth-child(4)) { display: none; }
+  .problem-heading > .heading-score { margin-left: auto; }
+  /* 88 = 上12 + 32 + 32 + 下11 + 線1。2段目の行送りは 24 にして、書体の違う下端を揃えても段が伸びないようにする */
+  a.problem-row {
+    height: auto; grid-template: "title title title title" 32px "id category wait score" minmax(32px, auto)
+      / var(--col) minmax(4em, 1fr) auto auto;
+    padding: 12px 0 11px; line-height: 24px;
+  }
+  a.problem-row > .problem-id { grid-area: id; }
+  a.problem-row > .problem-title { grid-area: title; line-height: 32px; }
+  a.problem-row > .problem-category {
+    grid-area: category; display: block; font-size: var(--type-caption); line-height: var(--leading-caption);
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  a.problem-row > .problem-wait { grid-area: wait; }
+  a.problem-row > .problem-score { grid-area: score; flex-wrap: wrap; gap: 0 8px; }
+  .answer-closed-label { line-height: 0; }
 }
 @media (max-width: 760px) {
   .problem-table:first-of-type .problem-day-heading { padding-top: 32px; }
   .problem-day-heading { padding-bottom: 24px; }
-  .problem-heading { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .problem-heading > :nth-child(n) { grid-column: auto; }
-  .problem-heading > :nth-child(4) { display: none; }
   .column-filter summary { gap: 4px; }
-  .problem-heading-filter:nth-child(2) .column-filter-menu { left: 50%; transform: translateX(-50%); }
-  .problem-heading-filter:nth-child(3) .column-filter-menu { right: 0; left: auto; }
-  /* 112 = 上12 + 32 + 4 + 32 + 4 + 16 + 下11 + 線1 */
-  a.problem-row {
-    height: auto; grid-template: "id score" 32px "title title" 32px "category category" / minmax(0, 1fr) auto;
-    gap: 4px 8px; padding: 12px 0 11px; line-height: 32px;
-  }
-  a.problem-row > .problem-id { grid-area: id; }
-  a.problem-row > .problem-score { grid-area: score; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
-  a.problem-row > .problem-title { grid-area: title; }
-  a.problem-row > .problem-category {
-    grid-area: category; font-size: var(--type-caption); line-height: var(--leading-caption); white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .problem-score-value small { line-height: inherit; }
-  .answer-closed-label { line-height: 0; }
-  :is(.problem-pending, .problem-cooldown-badge) { margin-top: 0; }
   .table-tools { height: auto; justify-content: flex-start; }
   .filter-reset { margin-top: 12px; }
 }
@@ -2465,39 +2467,39 @@ document.fonts.ready.then(() => {
 | ◐ 明 | 1140.2, 15 | – | – |
 | 本日の残り時間 | 1324, 3 | 676.5, 3 | 203, 3 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
-| 問題ID / 状態 | 32, 182.5 | – | – |
-| 状態 | – | 32, 182.5 | 16, 158.5 |
-| 得点 | 148.7, 182.5 | 139.5, 182.5 | 135.7, 158.5 |
-| カテゴリ | 265.3, 182.5 | 354.5, 182.5 | 255.3, 158.5 |
-| 問題（見出し行） | 498.7, 182.5 | 569.5, 182.5 | – |
-| □ 1件目の行 | 32, 216　1376×56 | 32, 216　836×56 | 16, 192　343×112 |
-| A04 | 32, 230 | 32, 230 | 16, 206 |
-| —（A04 の得点） | 148.7, 231 | 139.5, 231 | 303, 207 |
-| / 200（A04） | 168.7, 239 | 159.5, 239 | 323, 215 |
-| 無線（A04） | 265.3, 234 | 354.5, 234 | 16, 275 |
-| 無線LANに接続できない | 498.7, 230 | 569.5, 230 | 16, 241 |
-| 両日の問題 | 32, 444 | 32, 444 | 16, 588 |
-| A02 | 32, 582 | 32, 582 | 16, 718 |
-| 80 | 148.7, 583 | 139.5, 583 | 291, 719 |
-| 再提出まで 分 | 148.7, 605 | 139.5, 605 | 192.6, 726 |
-| Webサーバーに接続できない | 498.7, 582 | 569.5, 582 | 16, 753 |
-| 1日目の問題 | 32, 852 | 32, 852 | 16, 1212 |
-| A01 | 32, 990 | 32, 990 | 16, 1342 |
-| DNSの名前解決ができない | 587.6, 990 | 658.5, 990 | 105, 1377 |
-| ICTSC 2026 / REGALIA | 32, 1320 | 32, 1320 | 16, 1896 |
-| 競技システム | 1328.8, 1320 | 788.8, 1320 | 279.8, 1896 |
-| ページの高さ | 1360 | 1360 | 1936 |
+| 番号 | 32, 182.5 | – | – |
+| 問題（見出し行） | 148.7, 182.5 | – | – |
+| カテゴリ | 848.7, 182.5 | 32, 182.5 | 16, 158.5 |
+| 再提出（見出し行） | 1082, 182.5 | – | – |
+| 状態 | 1316, 182.5 | 776, 182.5 | 275, 158.5 |
+| 得点 | 1370, 182.5 | 830, 182.5 | 325, 158.5 |
+| □ 1件目の行 | 32, 216　1376×56 | 32, 216　836×88 | 16, 192　343×88 |
+| A04 | 32, 230 | 32, 258 | 16, 234 |
+| —（A04 の得点） | 1352, 230 | 812, 258 | 303, 234 |
+| / 200（A04） | 1372, 239 | 832, 267 | 323, 243 |
+| 無線（A04） | 848.7, 234 | 139.5, 266 | 105.8, 242 |
+| 無線LANに接続できない | 148.7, 230 | 32, 229 | 16, 205 |
+| 両日の問題 | 32, 444 | 32, 540 | 16, 516 |
+| A02 | 32, 582 | 32, 706 | 16, 674 |
+| 80 | 1340, 582 | 800, 706 | 291, 674 |
+| Webサーバーに接続できない | 148.7, 582 | 32, 677 | 16, 645 |
+| 1日目の問題 | 32, 852 | 32, 1076 | 16, 1044 |
+| A01 | 32, 990 | 32, 1242 | 16, 1202 |
+| DNSの名前解決ができない | 237.6, 990 | 121, 1213 | 105, 1173 |
+| ICTSC 2026 / REGALIA | 32, 1320 | 32, 1672 | 16, 1632 |
+| 競技システム | 1328.8, 1320 | 788.8, 1672 | 279.8, 1632 |
+| ページの高さ | 1360 | 1712 | 1672 |
 
 1つ目の絞り込みを開いた状態。
 
 | contestant-problems-filter-open-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| □ メニュー | 32, 216　220×240 | 32, 216　220×240 | 16, 192　220×240 |
-| 状態で絞り込む | 50, 232 | 50, 232 | 34, 208 |
-| 未回答 | 86, 268 | 86, 268 | 70, 244 |
-| 採点中 | 86, 304 | 86, 304 | 70, 280 |
-| 0点 | 86, 412 | 86, 412 | 70, 388 |
-| ページの高さ | 1360 | 1360 | 1936 |
+| □ メニュー | 848.7, 216　220×204 | 32, 216　220×204 | 16, 192　220×204 |
+| カテゴリで絞り込む | 864.7, 232 | 48, 232 | 32, 208 |
+| その他 | 902.7, 268 | 86, 268 | 70, 244 |
+| サーバー | 902.7, 304 | 86, 304 | 70, 280 |
+| 無線 | 902.7, 376 | 86, 376 | 70, 352 |
+| ページの高さ | 1360 | 1712 | 1672 |
 
 受付中、添付なし。
 
