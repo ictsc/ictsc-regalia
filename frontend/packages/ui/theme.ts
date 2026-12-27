@@ -73,5 +73,6 @@ export function useTheme() {
     preference: readonly(preference),
     theme,
     toggle,
+    setPreference,
   };
 }

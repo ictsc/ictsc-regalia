@@ -1,6 +1,14 @@
 <script setup lang="ts">
 defineProps<{
-  name: "file-plus" | "close" | "download" | "pencil" | "eye" | "arrow-right";
+  name:
+    | "file-plus"
+    | "close"
+    | "download"
+    | "pencil"
+    | "eye"
+    | "arrow-right"
+    | "bell"
+    | "gear";
 }>();
 </script>
 <template>
@@ -23,6 +31,17 @@ defineProps<{
     </template>
     <path v-else-if="name === 'close'" d="M6 6l12 12M18 6L6 18" />
     <path v-else-if="name === 'arrow-right'" d="M5 12h14M13 6l6 6-6 6" />
+    <template v-else-if="name === 'bell'">
+      <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 21h4" />
+    </template>
+    <template v-else-if="name === 'gear'">
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path
+        d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"
+      />
+    </template>
     <template v-else-if="name === 'pencil'">
       <path d="M15.5 4.5l4 4L9 19H5v-4z" />
       <path d="M13 7l4 4" />

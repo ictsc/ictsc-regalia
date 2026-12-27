@@ -393,12 +393,6 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   font-weight: 600;
   white-space: nowrap;
 }
-.header-account button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
 .theme-toggle {
   min-width: 42px;
   padding: calc(8px - 1px) 8px;
@@ -417,9 +411,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   text-underline-offset: 3px;
 }
 .header-account a:hover,
-.header-account a:focus-visible,
-.header-account button:hover,
-.header-account button:focus-visible {
+.header-account a:focus-visible {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -431,18 +423,28 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-.header-notifications,
-.mobile-notifications {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .notification-dot {
   width: 8px;
   height: 8px;
   flex: none;
   border-radius: 50%;
   background: var(--accent);
+}
+/* The notices and the settings, in view at every width. They share the
+   menu's columns and end where it would. */
+.header-tools {
+  grid-column: 3 / span 8;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+}
+.competition-header {
+  position: relative;
+}
+.header-performance,
+.simple-header-nav {
+  grid-row: 1;
+  margin-right: calc(80px + 16px);
 }
 /* Demo mode: the states of the top bar's ranking, picked from a context
    menu. Set like the column filter menus: ink panel, one 40px line per
@@ -616,17 +618,6 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 .mobile-team-badge {
   overflow-wrap: anywhere;
-}
-.mobile-menu nav .theme-toggle {
-  width: auto;
-  margin: 8px 16px;
-  padding: calc(8px - 1px) 12px;
-  border: 1px solid currentColor;
-  text-align: center;
-}
-.mobile-menu nav .notification-dot {
-  display: inline-block;
-  margin-left: 4px;
 }
 /* Same states as the top bar: hover underlines, the current page is bold
    with a thicker underline. */
@@ -1992,7 +1983,8 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     min-width: 0;
   }
   .competition-header > .header-performance,
-  .competition-header > .simple-header-nav {
+  .competition-header > .simple-header-nav,
+  .header-tools {
     grid-column: 3 / span 7;
   }
   .competition-clock {
@@ -2051,6 +2043,18 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .mobile-menu {
     grid-column: 8;
   }
+  /* Beside the menu button; the clock makes room for both. */
+  .competition-header > .header-tools {
+    grid-column: 8;
+    margin-right: 56px;
+  }
+  .competition-header > .header-performance,
+  .competition-header > .simple-header-nav {
+    margin-right: 0;
+  }
+  .competition-clock {
+    margin-right: 48px;
+  }
 }
 @media (max-width: 860px) and (min-width: 761px) {
   .header-performance {
@@ -2068,9 +2072,9 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .competition-header {
     min-width: 0;
     min-height: var(--header-height);
-    grid-template-columns: minmax(0, 1fr) auto 56px;
+    grid-template-columns: minmax(0, 1fr) auto 120px;
     grid-template-rows: var(--header-height);
-    column-gap: 16px;
+    column-gap: 8px;
   }
   .competition-header > .brand {
     grid-column: 1;
@@ -2115,7 +2119,16 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-column: 3;
   }
   .mobile-menu summary {
+    width: 40px;
     height: var(--header-height);
+  }
+  .competition-header > .header-tools {
+    grid-column: 3;
+    justify-self: start;
+    margin-right: 0;
+  }
+  .competition-clock {
+    margin-right: 0;
   }
   .mobile-menu nav {
     top: var(--header-height);

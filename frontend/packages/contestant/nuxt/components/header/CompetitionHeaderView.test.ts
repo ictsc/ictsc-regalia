@@ -10,6 +10,14 @@ const ranking: Rank[] = [
   { rank: 3, teamCode: 13, teamName: "C", organization: "", score: 1000 },
 ];
 
+const notice = (slug: string, day: string) => ({
+  slug,
+  title: slug,
+  markdown: "",
+  body: "",
+  effectiveFrom: `2026-09-0${day}T12:00:00+09:00`,
+});
+
 function mountHeader(
   props: Partial<InstanceType<typeof CompetitionHeaderView>["$props"]> = {},
 ) {
@@ -21,12 +29,21 @@ function mountHeader(
       maxScore: 3000,
       clock: { label: "本日の残り時間", text: "02:13:48" },
       demoMode: false,
-      hasUnreadNotices: false,
+      notices: [notice("old", "1"), notice("new", "2")],
+      unreadSlugs: [],
+      push: {
+        status: "unsubscribed",
+        supported: true,
+        denied: false,
+        serverEnabled: true,
+        busy: false,
+        error: undefined,
+      },
       teamName: "KERNEL PANIC",
       routeKey: "/problems",
       ...props,
     },
-    global: { stubs: { NuxtLink: RouterLinkStub, ThemeToggle: true } },
+    global: { stubs: { NuxtLink: RouterLinkStub } },
   });
 }
 
@@ -60,9 +77,79 @@ describe("CompetitionHeaderView", () => {
     expect(wrapper.find(".simple-header-nav").exists()).toBe(true);
   });
 
-  it("marks unread notices and shows the team in the mobile menu", () => {
-    const wrapper = mountHeader({ hasUnreadNotices: true });
-    expect(wrapper.findAll(".notification-dot").length).toBeGreaterThan(0);
+  it("marks unread notices on the bell and in its panel, newest first", () => {
+    const wrapper = mountHeader({ unreadSlugs: ["new"] });
+    expect(wrapper.find(".header-notices summary").attributes()).toMatchObject({
+      "aria-label": "お知らせ、未読1件",
+      title: "お知らせ、未読1件",
+    });
+    expect(
+      wrapper.find(".header-notices summary .notification-dot").exists(),
+    ).toBe(true);
+    const rows = wrapper.findAll(".header-notices .notice-row");
+    expect(rows.map((row) => row.classes("is-unread"))).toEqual([true, false]);
+    expect(rows[0]!.text()).toContain("未読");
+    expect(
+      mountHeader().find(".header-notices summary .notification-dot").exists(),
+    ).toBe(false);
+  });
+
+  it("says why notifications cannot be turned on", () => {
+    const push = mountHeader().props().push;
+    const note = (change: object) => {
+      const button = mountHeader({ push: { ...push, ...change } }).find(
+        ".push-switch",
+      );
+      return [button.find("small").text(), button.attributes("disabled")];
+    };
+    expect(note({})).toEqual(["新しいお知らせを受け取れます", undefined]);
+    expect(note({ denied: true })).toEqual([
+      "ブラウザの設定で止められています",
+      "",
+    ]);
+    expect(note({ supported: false })).toEqual([
+      "このブラウザでは使えません",
+      "",
+    ]);
+    expect(note({ status: "subscribed" })).toEqual([
+      "このブラウザで受け取ります",
+      undefined,
+    ]);
+  });
+
+  it("turns notifications on and off and signs out", async () => {
+    const wrapper = mountHeader();
+    await wrapper.find(".push-switch").trigger("click");
+    await wrapper.setProps({
+      push: { ...wrapper.props().push, status: "subscribed" },
+    });
+    await wrapper.find(".push-switch").trigger("click");
+    await wrapper.findAll(".header-settings button").at(-1)!.trigger("click");
+    expect(Object.keys(wrapper.emitted())).toEqual(
+      expect.arrayContaining(["enablePush", "disablePush", "signOut"]),
+    );
+  });
+
+  it("closes a panel on Escape, on a press outside and on a new route", async () => {
+    const wrapper = mountHeader();
+    const panel = wrapper.find<HTMLDetailsElement>(".header-settings").element;
+    for (const close of [
+      () =>
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+      () =>
+        document.body.dispatchEvent(
+          new Event("pointerdown", { bubbles: true }),
+        ),
+      () => wrapper.setProps({ routeKey: "/ranking" }),
+    ]) {
+      panel.open = true;
+      await close();
+      expect(panel.open).toBe(false);
+    }
+  });
+
+  it("shows the team in the mobile menu", () => {
+    const wrapper = mountHeader();
     expect(wrapper.find(".mobile-team-badge").text()).toBe("KERNEL PANIC");
     expect(
       mountHeader({ teamName: undefined }).find(".mobile-team-badge").exists(),

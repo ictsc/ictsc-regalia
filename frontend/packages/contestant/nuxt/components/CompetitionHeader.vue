@@ -29,9 +29,24 @@ watch(now, (value) => {
 });
 const detail = computed(() => /^\/problems\/.+/.test(route.path));
 const { getUnreadNotices } = useReadAnnouncements();
-const hasUnreadNotices = computed(
-  () => getUnreadNotices(data.value?.notices ?? []).length > 0,
+const unreadSlugs = computed(() =>
+  getUnreadNotices(data.value?.notices ?? []).map((notice) => notice.slug),
 );
+const { state: push, enable: enablePush, disable: disablePush } = useWebPush();
+const { signOut } = useSession();
+const signingOut = ref(false);
+const signOutError = ref("");
+async function logout() {
+  signingOut.value = true;
+  signOutError.value = "";
+  try {
+    await signOut();
+  } catch (e) {
+    signOutError.value = e instanceof Error ? e.message : String(e);
+  } finally {
+    signingOut.value = false;
+  }
+}
 const own = computed(() =>
   data.value?.ranking.ranking.find(
     (r) =>
@@ -79,11 +94,18 @@ const clock = computed(() => {
     :max-score="maxScore"
     :clock="clock"
     :demo-mode="demoMode"
-    :has-unread-notices="hasUnreadNotices"
+    :notices="data?.notices ?? []"
+    :unread-slugs="unreadSlugs"
+    :push="push"
+    :signing-out="signingOut"
+    :sign-out-error="signOutError"
     :team-name="viewer?.state === 'CONTESTANT' ? viewer.team.name : undefined"
     :route-key="route.fullPath"
     :ranking-menu="demoMode"
     :ranking-preview="rankingPreview"
     @update:ranking-preview="rankingPreview = $event"
+    @enable-push="enablePush"
+    @disable-push="disablePush"
+    @sign-out="logout"
   />
 </template>

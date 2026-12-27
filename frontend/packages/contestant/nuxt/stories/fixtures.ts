@@ -243,3 +243,13 @@ export const teams: TeamProfile[] = [
     { name: "carol", displayName: "Carol", selfIntroduction: "" },
   ]),
 ];
+
+/** A browser that can take notifications and has not turned them on. */
+export const idlePush = {
+  status: "unsubscribed" as const,
+  supported: true,
+  denied: false,
+  serverEnabled: true,
+  busy: false,
+  error: undefined,
+};
