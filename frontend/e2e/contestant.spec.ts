@@ -1286,6 +1286,35 @@ test("ログイン前の画面もグリッドを守る @layout", async ({ page }
   expect((await page.locator("header").first().boundingBox())!.height).toBe(48);
 });
 
+test("フッターは、短いページでは画面の下端に、長いページでは中身の後に来る", async ({
+  page,
+}) => {
+  await installCompetitionApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const footer = page.locator(".site-footer");
+  const bottom = async () => {
+    const box = (await footer.boundingBox())!;
+    return box.y + box.height;
+  };
+
+  await page.goto("/ranking");
+  await expect(page.locator(".ranking-row.is-team")).toBeVisible();
+  await expect(footer.locator("span")).toHaveText([
+    "競技システム REGALIA",
+    "ICTSC 2026",
+  ]);
+  expect(await bottom()).toBeCloseTo(900, 0);
+  // The page keeps its width inside the frame that lowers the footer.
+  expect((await page.locator("main").boundingBox())!.width).toBeGreaterThan(
+    1400,
+  );
+
+  await page.goto("/problems/B02");
+  await expect(page.locator(".reading-copy .markdown")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 400 });
+  expect(await bottom()).toBeGreaterThan(400);
+});
+
 test("ヘッダーのメニューは、どのページでも同じ位置にある", async ({ page }) => {
   await installCompetitionApi(page);
   for (const width of [1440, 1200]) {
