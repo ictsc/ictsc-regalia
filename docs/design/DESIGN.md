@@ -648,6 +648,20 @@
 
 位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +295、提出ボタン 箱 +328。添付があると、添付 箱 +328、提出 箱 +392。待ちのときは、待ち +319、提出 箱 +352。4列では、入力欄より下がどれも 40 増える（375 では添付の文が2行になり、提出がさらに 8 下がる）。
 
+**下書きの選択**（別のタブに内容の違う下書きがあるときだけ、`.answer-heading-row` の次）
+
+```html
+<section class="draft-conflict" aria-label="下書きの選択">
+  <p role="alert"><strong>別のタブに、内容の違う下書きがあります。</strong>どちらも保存されています。使う方を選ぶと、ほかの下書きは消えます。</p>
+  <button class="button-secondary" type="button">このタブの下書きを使う</button>
+  <div>  <!-- 別のタブの下書きごとに1つ -->
+    <details><summary>別のタブの下書き（<time class="numeric">12:00:00</time>、120 文字）</summary><pre>…</pre></details>
+    <button class="button-secondary" type="button">別のタブの下書きを使う</button></div>
+</section>
+```
+
+枠は `--accent` で、内側の余白 16。文は 12/24、ボタンは高さ 32 で幅いっぱい。
+
 **添付したログ**（`.answer-attachments` の中、ボタンの下）
 
 ```html
@@ -1779,6 +1793,20 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .draft-save-status:is(:hover, :focus-within) .draft-save-tooltip { visibility: visible; }
 @media (max-width: 760px) { .answer-heading-row { align-items: flex-start; } }
 
+.draft-conflict {
+  display: grid; gap: 8px; margin-bottom: 16px; padding: 15px 16px; border: 1px solid var(--accent);
+  font-size: var(--type-caption); line-height: var(--leading-body);
+}
+.draft-conflict p { margin: 0; }
+.draft-conflict strong { color: var(--accent); }
+.draft-conflict button { width: 100%; min-height: 32px; font-size: var(--type-caption); font-weight: 600; }
+.draft-conflict summary { min-height: 32px; line-height: 32px; cursor: pointer; }
+.draft-conflict summary:is(:hover, :focus-visible) { text-decoration: underline; }
+.draft-conflict time { line-height: 0; }
+.draft-conflict pre {
+  max-height: 240px; margin: 0 0 8px; overflow: auto; font: 400 var(--type-caption)/var(--leading-body) var(--mono);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .answer-attachments { position: relative; margin-top: 16px; }
 .answer-attach-button {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px;

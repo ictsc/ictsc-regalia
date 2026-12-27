@@ -8,7 +8,7 @@ import {
   subscribeDeployments,
   mapDeployment,
 } from "~/features/deployment";
-import { draftKey, loadDraft, saveDraft } from "~/features/draft";
+import { draftKey } from "~/features/draft";
 import { fetchActivity } from "~/features/activity";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
@@ -26,18 +26,14 @@ import ProblemRail, {
   type ProblemRailItem,
 } from "~/components/problem/ProblemRail.vue";
 import ResetDialog from "~/components/problem/ResetDialog.vue";
-definePageMeta({ key: (route) => route.fullPath });
+// 過去の回答(?answer=)を開いても、書きかけの回答と添付を残すため作り直さない。
+definePageMeta({ key: (route) => String(route.params.code) });
 const route = useRoute();
 const code = String(route.params.code);
-const requestedAnswer = Array.isArray(route.query.answer)
-  ? route.query.answer[0]
-  : route.query.answer;
-const selectedAnswerNumber =
-  typeof requestedAnswer === "string" &&
-  Number.isSafeInteger(Number(requestedAnswer)) &&
-  Number(requestedAnswer) > 0
-    ? Number(requestedAnswer)
-    : null;
+const selectedAnswerNumber = computed(() => {
+  const number = Number(route.query.answer);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+});
 const { viewer } = useSession();
 const { data: competition } = await useCompetition();
 const { data: activity } = await useAsyncData("activity", () =>
@@ -51,17 +47,14 @@ let latestAnswers: Awaited<ReturnType<typeof fetchAnswers>> | undefined;
 let deploymentsVersion = 0;
 let latestDeployments: Awaited<ReturnType<typeof fetchDeployments>> = [];
 const { data, error, pending, refresh } = await useAsyncData(
-  `problem:${code}:answer:${selectedAnswerNumber ?? "none"}`,
+  `problem:${code}`,
   async () => {
     const request = ++answersRequest;
     const version = deploymentsVersion;
-    const [problem, answers, deployments, selectedAnswer] = await Promise.all([
+    const [problem, answers, deployments] = await Promise.all([
       fetchProblem(api, code),
       fetchAnswers(api, code),
       fetchDeployments(api, code),
-      selectedAnswerNumber == null
-        ? Promise.resolve(null)
-        : fetchAnswer(api, code, selectedAnswerNumber),
     ]);
     return {
       problem,
@@ -69,10 +62,20 @@ const { data, error, pending, refresh } = await useAsyncData(
         request !== answersRequest && latestAnswers ? latestAnswers : answers,
       deployments:
         version !== deploymentsVersion ? latestDeployments : deployments,
-      selectedAnswer,
     };
   },
   { deep: true },
+);
+const {
+  data: selectedAnswer,
+  error: selectedAnswerError,
+  refresh: refreshSelectedAnswer,
+} = useAsyncData(
+  () => `problem:${code}:answer:${selectedAnswerNumber.value ?? "none"}`,
+  async () =>
+    selectedAnswerNumber.value == null
+      ? null
+      : fetchAnswer(api, code, selectedAnswerNumber.value),
 );
 useHead({
   title: computed(() =>
@@ -105,10 +108,18 @@ watch(answerHeight, (height) => {
     /* The height just is not remembered. */
   }
 });
-const body = ref(""),
-  attachments = ref<AttachmentFile[]>([]),
-  savedAt = ref(""),
-  saveError = ref(""),
+const {
+  body,
+  savedAt,
+  error: saveError,
+  others: otherDrafts,
+  choose: chooseDraft,
+} = useDraft(
+  viewer.value?.state === "CONTESTANT"
+    ? draftKey(viewer.value.profile.name, viewer.value.team.code, code)
+    : null,
+);
+const attachments = ref<AttachmentFile[]>([]),
   actionError = ref<unknown>(),
   sending = ref(false),
   deploying = ref(false),
@@ -118,34 +129,6 @@ const now = useClock(false),
   retryAt = ref(0);
 const displayNow = useClock();
 const problemCooldown = useProblemCooldown();
-const key = computed(() =>
-  viewer.value?.state === "CONTESTANT"
-    ? draftKey(viewer.value.profile.name, viewer.value.team.code, code)
-    : null,
-);
-onMounted(() => {
-  if (key.value) {
-    try {
-      const draft = loadDraft(localStorage, key.value);
-      body.value = draft?.body ?? "";
-      savedAt.value = draft?.savedAt ?? "";
-    } catch {
-      saveError.value =
-        "下書きを読み込めません。このブラウザの保存設定を確認してください。";
-    }
-  }
-});
-watch(body, (value) => {
-  if (key.value) {
-    try {
-      savedAt.value = saveDraft(localStorage, key.value, value).savedAt;
-      saveError.value = "";
-    } catch {
-      saveError.value =
-        "下書きを保存できません。入力内容をコピーして保管してください。";
-    }
-  }
-});
 const nextSubmittableAt = computed(() => {
   const metadata = data.value?.answers.metadata;
   const intervalEnd = metadata?.lastSubmittedAt
@@ -328,10 +311,12 @@ const score = computed(
                 :cooldown-seconds="cooldown"
                 :saved-at="savedAt"
                 :save-error="saveError"
+                :other-drafts="otherDrafts"
                 :action-error="actionError"
                 :max-length="data.problem.answerMaxLength"
                 :allow-attachments="data.problem.allowAttachments"
                 @submit="submit"
+                @choose-draft="chooseDraft"
               />
               <DeploymentHistory
                 :deployments="data.deployments"
@@ -346,8 +331,9 @@ const score = computed(
                 :answers="data.answers.answers"
                 :results-hidden="resultsHidden"
                 :selected-answer-number="selectedAnswerNumber"
-                :selected-answer-body="data.selectedAnswer?.answerBody"
-                :selected-answer-attachments="data.selectedAnswer?.attachments"
+                :selected-answer="selectedAnswer"
+                :selected-answer-error="selectedAnswerError"
+                @retry="refreshSelectedAnswer"
               />
             </div>
           </article></div></template

@@ -334,6 +334,25 @@ describe("AnswerForm", () => {
     expect(wrapper.find('[role="alert"]').text()).toBe("失敗しました");
   });
 
+  it("offers the drafts of other tabs next to the shown one", async () => {
+    const wrapper = mount(AnswerForm, {
+      props: {
+        ...props,
+        otherDrafts: [
+          { body: "別の回答", savedAt: "2026-09-02T03:00:00Z", tab: "b" },
+        ],
+      },
+    });
+    const conflict = wrapper.find(".draft-conflict");
+    expect(conflict.find("pre").text()).toBe("別の回答");
+    for (const button of conflict.findAll("button"))
+      await button.trigger("click");
+    expect(wrapper.emitted("chooseDraft")).toEqual([["原因"], ["別の回答"]]);
+    expect(mount(AnswerForm, { props }).find(".draft-conflict").exists()).toBe(
+      false,
+    );
+  });
+
   it("shows draft save state", () => {
     const saved = mount(AnswerForm, {
       props: { ...props, savedAt: "2026-09-02T03:00:00.000Z" },
@@ -402,7 +421,7 @@ describe("AnswerHistory", () => {
         problemCode: "B02",
         answers,
         selectedAnswerNumber: 1,
-        selectedAnswerBody: "回答本文",
+        selectedAnswer: { answerBody: "回答本文", attachments: [] },
       },
       global,
     });

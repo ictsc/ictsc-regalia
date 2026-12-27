@@ -20,6 +20,9 @@ export const None: Story = {
 export const Several: Story = {};
 
 export const AnswerSelected: Story = {
-  args: { selectedAnswerNumber: 2, selectedAnswerBody: answerBody },
+  args: {
+    selectedAnswerNumber: 2,
+    selectedAnswer: { answerBody, attachments: [] },
+  },
   parameters: { route: "/problems/B02?answer=2" },
 };

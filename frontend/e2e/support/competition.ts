@@ -225,6 +225,16 @@ export async function installCompetitionApi(
           },
         ],
       });
+    const answer = path.match(
+      /^\/api\/v1\/contestant\/problems\/[^/]+\/answers\/(\d+)$/,
+    );
+    if (answer)
+      return fulfillJson(route, {
+        answer: {
+          body: { type: "DESCRIPTIVE", body: `提出${answer[1]}の本文` },
+          attachments: [],
+        },
+      });
     const match = path.match(
       /^\/api\/v1\/contestant\/problems\/([^/]+)(?:\/(answers|deployments))?$/,
     );

@@ -8,6 +8,8 @@ import { useTabIndent } from "@ictsc/ui/textarea";
 import AnswerAttachments from "./AnswerAttachments.vue";
 import AnswerConfirmDialog from "./AnswerConfirmDialog.vue";
 import AnswerResizer from "./AnswerResizer.vue";
+import DraftConflict from "./DraftConflict.vue";
+import type { Draft } from "~/features/draft";
 
 const body = defineModel<string>("body", { required: true });
 const attachments = defineModel<AttachmentFile[]>("attachments", {
@@ -29,12 +31,14 @@ const props = defineProps<{
   /** ISO time of the last draft save in this browser. */
   savedAt: string;
   saveError: string;
+  /** Different texts saved by other tabs, to choose from. */
+  otherDrafts?: readonly Draft[];
   actionError?: unknown;
   /** Characters allowed, not counting line breaks. */
   maxLength: number;
   allowAttachments: boolean;
 }>();
-const emit = defineEmits<{ submit: [] }>();
+const emit = defineEmits<{ submit: []; chooseDraft: [body: string] }>();
 
 const preview = ref(false);
 const confirming = ref(false);
@@ -143,6 +147,13 @@ function confirm() {
           </button>
         </div>
       </div>
+      <DraftConflict
+        v-if="otherDrafts?.length"
+        :body="body"
+        :others="otherDrafts"
+        :disabled="sending"
+        @choose="emit('chooseDraft', $event)"
+      />
       <label class="visually-hidden" for="answer">回答</label>
       <div class="answer-edit-area">
         <div v-show="!preview" class="answer-editor">

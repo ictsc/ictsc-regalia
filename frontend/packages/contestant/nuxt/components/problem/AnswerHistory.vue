@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import MarkdownContent from "@ictsc/ui/components/MarkdownContent.vue";
 import AttachmentList from "@ictsc/ui/components/AttachmentList.vue";
-import type { AttachmentFile } from "@ictsc/ui/attachments";
-import type { Answer } from "~/features/answer";
+import RequestState from "@ictsc/ui/components/RequestState.vue";
+import type { Answer, AnswerContent } from "~/features/answer";
 
 defineProps<{
   problemCode: string;
   answers: readonly Answer[];
   selectedAnswerNumber: number | null;
-  /** Body of the answer chosen with `?answer=`; omitted when none is selected. */
-  selectedAnswerBody?: string;
-  /** Logs attached to the selected answer. */
-  selectedAnswerAttachments?: AttachmentFile[];
+  /** The answer chosen with `?answer=`; empty until it is loaded. */
+  selectedAnswer?: AnswerContent | null;
+  selectedAnswerError?: unknown;
   /** Results stay hidden until the final reveal (secondary qualifier mode). */
   resultsHidden?: boolean;
 }>();
+defineEmits<{ retry: [] }>();
 </script>
 <template>
   <section
@@ -59,19 +59,27 @@ defineProps<{
       </tbody>
     </table>
     <div
-      v-if="selectedAnswerBody != null"
+      v-if="selectedAnswerNumber != null"
       class="reading-copy"
       aria-live="polite"
     >
-      <MarkdownContent
-        :source="selectedAnswerBody"
-        block-external-images
-        diagrams
-      />
-      <template v-if="selectedAnswerAttachments?.length">
-        <h3 class="answer-history-attachments">添付したログ</h3>
-        <AttachmentList :attachments="selectedAnswerAttachments" />
-      </template>
+      <RequestState
+        :pending="!selectedAnswer"
+        :error="selectedAnswerError"
+        @retry="$emit('retry')"
+      >
+        <template v-if="selectedAnswer">
+          <MarkdownContent
+            :source="selectedAnswer.answerBody"
+            block-external-images
+            diagrams
+          />
+          <template v-if="selectedAnswer.attachments.length">
+            <h3 class="answer-history-attachments">添付したログ</h3>
+            <AttachmentList :attachments="selectedAnswer.attachments" />
+          </template>
+        </template>
+      </RequestState>
     </div>
   </section>
 </template>

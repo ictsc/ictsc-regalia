@@ -42,9 +42,8 @@ export async function fetchAnswers(
   };
 }
 
-type FetchAnswerResult = {
+export type AnswerContent = {
   readonly answerBody: string;
-  readonly submittedAtString: string;
   readonly attachments: AttachmentFile[];
 };
 
@@ -52,7 +51,7 @@ export async function fetchAnswer(
   client: ApiClient,
   problemCode: string,
   answerNumber: number,
-): Promise<FetchAnswerResult> {
+): Promise<AnswerContent> {
   const response = expectData(
     await client.GET(
       "/api/v1/contestant/problems/{problem_code}/answers/{answer_number}",
@@ -71,7 +70,6 @@ export async function fetchAnswer(
     : [];
   return {
     answerBody: response.answer.body.body,
-    submittedAtString: response.answer.submitted_at,
     attachments,
   };
 }

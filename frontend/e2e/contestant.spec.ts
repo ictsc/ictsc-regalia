@@ -1065,6 +1065,95 @@ test.describe("タッチ操作での保存状態", () => {
   });
 });
 
+test("過去の回答を開いても、戻る・進むでも、書きかけの本文と添付が残る", async ({
+  page,
+}) => {
+  const answers = [3, 2, 1].map((number) => ({
+    number,
+    submittedAt: `2026-09-02T1${number - 1}:00:00+09:00`,
+    score: number * 10,
+  }));
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    answers: { B02: answers },
+  });
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await field.fill("書きかけの回答");
+  await page.getByRole("button", { name: /ログの添付/ }).click();
+  await page.locator(".log-composer textarea").fill("kernel: oops");
+  await page.getByRole("button", { name: "添付", exact: true }).click();
+
+  const shown = page.locator("#answer-history .reading-copy");
+  const expectAnswer = async (number: number | null) => {
+    if (number === null) await expect(shown).toHaveCount(0);
+    else await expect(shown).toContainText(`提出${number}の本文`);
+    await expect(
+      page.locator('#answer-history a[aria-current="true"]'),
+    ).toHaveText(number === null ? [] : [`#${number} を見る`]);
+    await expect(field).toHaveValue("書きかけの回答");
+    await expect(page.locator(".answer-attachment-list")).toContainText(
+      "log-1.txt",
+    );
+  };
+  await page.getByRole("link", { name: "回答 #3 の内容" }).click();
+  await expectAnswer(3);
+  await page.getByRole("link", { name: "回答 #1 の内容" }).click();
+  await expectAnswer(1);
+  await page.goBack();
+  await expectAnswer(3);
+  await page.goBack();
+  await expectAnswer(null);
+  await page.goForward();
+  await expectAnswer(3);
+});
+
+test("2つのタブで書いた下書きは、選ぶまで両方とも残る", async ({ context }) => {
+  const open = async () => {
+    const page = await context.newPage();
+    await installCompetitionApi(page);
+    await page.goto("/problems/B02");
+    const field = page.getByLabel("回答", { exact: true });
+    await expect(field).toBeEnabled();
+    return { page, field, conflict: page.locator(".draft-conflict") };
+  };
+  const first = await open();
+  const second = await open();
+
+  // 触っていないタブは、ほかのタブに書いた文へ追従する。
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await expect(second.conflict).toHaveCount(0);
+
+  // 両方で書いたら、どちらのタブにも相手の文が出る。
+  await second.field.fill("二つ目の文");
+  await expect(first.conflict.locator("pre")).toHaveText("二つ目の文");
+  await expect(second.conflict.locator("pre")).toHaveText("一つ目の文");
+  await expect(first.field).toHaveValue("一つ目の文");
+  await first.field.fill("一つ目の文の続き");
+  await expect(second.conflict.locator("pre")).toHaveText("一つ目の文の続き");
+  await expect(second.field).toHaveValue("二つ目の文");
+
+  // 片方を閉じて、もう片方を読み込み直しても、両方の文がある。
+  await first.page.close();
+  await second.page.reload();
+  await expect(second.field).toHaveValue("一つ目の文の続き");
+  await expect(second.conflict.locator("pre")).toHaveText("二つ目の文");
+
+  const third = await open();
+  await expect(third.conflict).toBeVisible();
+  await second.conflict
+    .getByRole("button", { name: "別のタブの下書きを使う" })
+    .click();
+  for (const tab of [second, third]) {
+    await expect(tab.conflict).toHaveCount(0);
+    await expect(tab.field).toHaveValue("二つ目の文");
+  }
+  await third.page.reload();
+  await expect(third.field).toHaveValue("二つ目の文");
+  await expect(third.conflict).toHaveCount(0);
+});
+
 test("下書き保存に失敗した場合は保存済みと表示しない", async ({ page }) => {
   const { installCompetitionApi } = await import("./support/competition");
   await installCompetitionApi(page);
