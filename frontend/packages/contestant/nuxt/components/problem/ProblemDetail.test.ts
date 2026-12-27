@@ -165,6 +165,7 @@ describe("AnswerForm", () => {
     const wrapper = mount(AnswerForm, {
       props,
       global: { stubs: { MarkdownContent: true } },
+      attachTo: document.body,
     });
     expect(wrapper.find(".answer-preview").exists()).toBe(false);
     const toggle = wrapper.find(".answer-preview-switch");
@@ -173,6 +174,7 @@ describe("AnswerForm", () => {
     expect(toggle.attributes("aria-checked")).toBe("true");
     expect(wrapper.find(".answer-preview").exists()).toBe(true);
     expect(wrapper.find("textarea").isVisible()).toBe(false);
+    wrapper.unmount();
   });
 
   it("creates a log attachment from pasted text", async () => {
