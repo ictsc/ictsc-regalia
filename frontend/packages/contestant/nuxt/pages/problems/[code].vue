@@ -68,15 +68,23 @@ const { data, error, pending, refresh } = await useAsyncData(
   { deep: true },
 );
 const {
-  data: selectedAnswer,
+  data: fetchedAnswer,
   error: selectedAnswerError,
   refresh: refreshSelectedAnswer,
 } = useAsyncData(
   () => `problem:${code}:answer:${selectedAnswerNumber.value ?? "none"}`,
-  async () =>
-    selectedAnswerNumber.value == null
+  async () => {
+    const number = selectedAnswerNumber.value;
+    return number == null
       ? null
-      : fetchAnswer(api, code, selectedAnswerNumber.value),
+      : { number, ...(await fetchAnswer(api, code, number)) };
+  },
+);
+// 番号を変えると、取得が終わるまで前の回答が data に残る。
+const selectedAnswer = computed(() =>
+  fetchedAnswer.value?.number === selectedAnswerNumber.value
+    ? fetchedAnswer.value
+    : null,
 );
 useHead({
   title: computed(() =>

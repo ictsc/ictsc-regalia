@@ -1117,6 +1117,32 @@ test("過去の回答を開いても、戻る・進むでも、書きかけの�
   await expectAnswer(3);
 });
 
+test("過去の回答を続けて開いても、前の回答の本文を新しい番号で出さない", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    answers: {
+      B02: [
+        { number: 2, submittedAt: "2026-09-02T11:20:00+09:00", score: null },
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+  });
+  const answered = deferred();
+  await page.route("**/answers/1", async (route) => {
+    await answered.promise;
+    await route.fallback();
+  });
+  await page.goto("/problems/B02?answer=2");
+  const shown = page.locator("#selected-answer");
+  await expect(shown).toContainText("提出2の本文");
+  await page.getByRole("link", { name: "回答 #1 の内容" }).click();
+  await expect(shown.locator("h3")).toContainText("提出 #1");
+  await expect(shown).not.toContainText("提出2の本文");
+  answered.resolve();
+  await expect(shown).toContainText("提出1の本文");
+});
+
 test("提出履歴から開くと、問題文の下にあるその回答まで移動する", async ({
   page,
 }) => {
