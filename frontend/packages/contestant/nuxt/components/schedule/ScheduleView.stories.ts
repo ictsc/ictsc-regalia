@@ -10,7 +10,7 @@ const meta = {
     withContestantFrame(),
     () => ({ template: "<main><story /></main>" }),
   ],
-  parameters: { layout: "fullscreen", route: "/schedule" },
+  parameters: { layout: "fullscreen", route: "/guide" },
   args: {
     entries: [sections.day2, sections.day1],
     now: fixedNow,

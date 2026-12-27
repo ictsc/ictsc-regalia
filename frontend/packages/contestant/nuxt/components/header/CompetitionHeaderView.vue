@@ -141,8 +141,12 @@ watch(
             ><span class="visually-hidden">未読の通知あり</span></span
           ></NuxtLink
         >
-        <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
-        <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
+        <NuxtLink
+          class="header-nav-secondary"
+          to="/guide"
+          active-class="is-current-section"
+          >大会案内</NuxtLink
+        >
         <NuxtLink class="header-nav-secondary" to="/profile"
           >プロフィール</NuxtLink
         >
@@ -162,8 +166,12 @@ watch(
           ><span class="visually-hidden">未読の通知あり</span></span
         ></NuxtLink
       >
-      <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
-      <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
+      <NuxtLink
+        class="header-nav-secondary"
+        to="/guide"
+        active-class="is-current-section"
+        >大会案内</NuxtLink
+      >
       <NuxtLink class="header-nav-secondary" to="/profile"
         >プロフィール</NuxtLink
       >
@@ -171,7 +179,7 @@ watch(
     </nav>
     <NuxtLink
       class="competition-clock"
-      to="/schedule"
+      to="/guide"
       :aria-label="`${clock.label} ${clock.text}（スケジュールを見る）`"
       title="スケジュールを見る"
     >
@@ -193,8 +201,8 @@ watch(
           >通知<span v-if="hasUnreadNotices" class="notification-dot"
             ><span class="visually-hidden">未読の通知あり</span></span
           ></NuxtLink
-        ><NuxtLink to="/teams">チーム</NuxtLink
-        ><NuxtLink to="/rule">ルール</NuxtLink
+        ><NuxtLink to="/guide" active-class="is-current-section"
+          >大会案内</NuxtLink
         ><NuxtLink to="/profile">プロフィール</NuxtLink>
         <ThemeToggle />
       </nav>

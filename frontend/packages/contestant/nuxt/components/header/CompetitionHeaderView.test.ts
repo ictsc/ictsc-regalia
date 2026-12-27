@@ -81,7 +81,7 @@ describe("CompetitionHeaderView", () => {
     const clock = mountHeader()
       .findAllComponents(RouterLinkStub)
       .find((link) => link.classes("competition-clock"));
-    expect(clock?.props("to")).toBe("/schedule");
+    expect(clock?.props("to")).toBe("/guide");
     expect(clock?.text()).toContain("02:13:48");
   });
 });
