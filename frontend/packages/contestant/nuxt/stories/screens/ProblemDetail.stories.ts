@@ -110,7 +110,7 @@ const meta = {
         />
         <DeploymentHistory
           :deployments="deployments"
-          :penalty-threshold="2"
+          :rule="{ redeployable: true, penaltyThreshold: 2 }"
           :deploying="false"
           :stream-error="false"
           :reset-disabled="false"

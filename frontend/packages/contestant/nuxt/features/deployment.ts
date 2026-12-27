@@ -8,12 +8,17 @@ import { DeploymentStatus, type DeploymentStatus as Status } from "./models";
 
 export { DeploymentStatus } from "./models";
 
+export const deploymentStatusLabels: Record<Status, string> = {
+  QUEUED: "待機中",
+  DEPLOYING: "展開中",
+  COMPLETED: "完了",
+  FAILED: "失敗",
+};
+
 export type Deployment = {
   revision: number;
   status: Status;
   requestedAt: string;
-  allowedDeploymentCount: number;
-  thresholdExceeded: boolean;
   penalty: number;
   contentCommit?: string;
 };
@@ -62,16 +67,12 @@ export function mapDeployment(deployment: {
   status: string;
   requested_at: string;
   penalty: number;
-  allowed_request_count: number;
   content_commit?: string;
 }): Deployment {
-  const allowed = deployment.allowed_request_count;
   return {
     revision: deployment.revision,
     status: mapStatus(deployment.status),
     requestedAt: deployment.requested_at,
-    allowedDeploymentCount: allowed,
-    thresholdExceeded: allowed === 0,
     penalty: deployment.penalty,
     contentCommit: deployment.content_commit,
   };

@@ -10,6 +10,7 @@ import {
 } from "~/features/deployment";
 import { draftKey } from "~/features/draft";
 import { fetchActivity } from "~/features/activity";
+import { redeployNotice } from "~/features/problem/redeploy";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
 import AnswerForm from "~/components/problem/AnswerForm.vue";
@@ -271,6 +272,22 @@ const deploymentBusy = computed(
       ["QUEUED", "DEPLOYING"].includes(d.status),
     ),
 );
+// 問題名の下に、展開中と、この画面を開いている間に終わった再展開を出す。
+const watchedRevision = ref<number>();
+watch(
+  () => data.value?.deployments[0],
+  (latest) => {
+    if (latest && ["QUEUED", "DEPLOYING"].includes(latest.status))
+      watchedRevision.value = latest.revision;
+  },
+  { immediate: true },
+);
+const deploymentStatus = computed(() => {
+  const latest = data.value?.deployments[0];
+  return latest?.revision === watchedRevision.value
+    ? latest?.status
+    : undefined;
+});
 const score = computed(
   () => competition.value?.problems.find((p) => p.code === code)?.score,
 );
@@ -290,6 +307,7 @@ const score = computed(
               :max-score="data.problem.maxScore"
               :cooldown-minutes="cooldownMinutes"
               :open="open"
+              :deployment-status="deploymentStatus"
             />
             <div
               ref="contentGrid"
@@ -328,10 +346,12 @@ const score = computed(
               />
               <DeploymentHistory
                 :deployments="data.deployments"
-                :penalty-threshold="data.problem.penaltyThreashold"
+                :rule="data.problem.redeployRule"
                 :deploying="deploying"
                 :stream-error="streamError"
-                :reset-disabled="!data.problem.redeployable || !!deploymentBusy"
+                :reset-disabled="
+                  !data.problem.redeployRule.redeployable || !!deploymentBusy
+                "
                 @reset="resetOpen = true"
               />
               <AnswerHistory
@@ -348,8 +368,11 @@ const score = computed(
           </article></div></template
     ></RequestState>
     <ResetDialog
+      v-if="data"
       v-model:open="resetOpen"
-      :penalty-threshold="data?.problem.penaltyThreashold"
+      :notice="
+        redeployNotice(data.problem.redeployRule, data.deployments.length)
+      "
       @confirm="redeploy"
     />
   </main>

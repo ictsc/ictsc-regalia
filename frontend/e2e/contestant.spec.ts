@@ -8,7 +8,7 @@ import {
   setTabHidden,
 } from "./support/http";
 import { installCompetitionApi } from "./support/competition";
-import { expectEdges, expectOnGrid } from "./support/grid";
+import { expectEdges, expectOnGrid, expectShownOnGrid } from "./support/grid";
 
 const commit = "a".repeat(40);
 const requestedAt = "2026-09-01T12:00:00+09:00";
@@ -325,12 +325,14 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   await resetDialog.getByRole("button", { name: "環境をリセットする" }).click();
 
   await postStarted.promise;
-  await expect(page.getByText("QUEUED — 再展開を要求中")).toBeVisible();
+  await expect(page.getByText("再展開を要求しています")).toBeVisible();
   await expect(redeployButton).toBeDisabled();
   expect(deploymentRequests).toEqual([null]);
 
   allowPostResponse.resolve();
   await expect(redeployButton).toBeDisabled();
+  const meta = page.locator(".problem-meta");
+  await expect(meta).toContainText("再展開 待機中");
 
   await emitSse(
     page,
@@ -338,7 +340,8 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
     "deployment",
     { deployment: completedDeployment },
   );
-  await expect(page.getByText(/#1 COMPLETED/)).toBeVisible();
+  await expect(page.getByText(/#1 完了/)).toBeVisible();
+  await expect(meta).toContainText("再展開 完了");
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
 
@@ -353,7 +356,7 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   await expect.poll(() => answerGets).toBeGreaterThan(answerGetsBefore);
   await page.waitForTimeout(600);
   expect(answerGets).toBe(answerGetsBefore + 1);
-  await expect(page.getByText(/#1 COMPLETED/)).toBeVisible();
+  await expect(page.getByText(/#1 完了/)).toBeVisible();
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
 });
@@ -1419,7 +1422,7 @@ test("問題文の見出し・箇条書き・表・コード・引用・区切�
 
 // @layout の付いたテストは Safari と同じ系統の WebKit でも走る（playwright.config.ts）。
 for (const paths of [
-  ["/problems", "/problems/B02?answer=1", "/problems/A01"],
+  ["/problems", "/problems/B02", "/problems/A01"],
   ["/ranking", "/schedule", "/activity"],
   ["/announces", "/profile", "/rule", "/teams"],
 ])
@@ -1436,11 +1439,38 @@ for (const paths of [
           { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
         ],
       },
+      deployments: { B02: [completedDeployment] },
+      redeployRules: {
+        A01: { redeployable: false, penalty_threshold: null },
+      },
       // 得点の横や下に状態が付いても、行はずれない。
       nextSubmittableAt: { A02: "2026-09-02T12:32:00+09:00" },
     });
     await expectOnGrid(page, paths);
   });
+
+test("選んだ回答と下書きの選択もグリッドを守る @layout", async ({ page }) => {
+  test.setTimeout(90_000);
+  await installCompetitionApi(page, {
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+  });
+  await page.addInitScript(() => {
+    const key = "regalia/draft/v1/alice/12/B02";
+    const savedAt = "2026-09-02T02:50:00.000Z";
+    localStorage.setItem(
+      `${key}/b`,
+      JSON.stringify({ body: "別のタブの文", savedAt, tab: "b" }),
+    );
+  });
+  await page.goto("/problems/B02?answer=1#selected-answer");
+  await expect(page.locator("#selected-answer")).toContainText("提出1の本文");
+  await expect(page.locator(".draft-conflict")).toBeVisible();
+  await expectShownOnGrid(page, "/problems/B02?answer=1");
+});
 
 test("ログイン前の画面もグリッドを守る @layout", async ({ page }) => {
   await installCompetitionApi(page);

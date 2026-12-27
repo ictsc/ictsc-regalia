@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { Deployment } from "~/features/deployment";
+import { computed } from "vue";
+import { deploymentStatusLabels, type Deployment } from "~/features/deployment";
+import { redeployNotice, type RedeployRule } from "~/features/problem/redeploy";
 
-defineProps<{
+const props = defineProps<{
   deployments: Deployment[];
-  penaltyThreshold: number;
+  rule: RedeployRule;
   /** A redeploy request is being sent. */
   deploying: boolean;
   /** The deployment event stream is reconnecting. */
@@ -11,28 +13,42 @@ defineProps<{
   resetDisabled: boolean;
 }>();
 defineEmits<{ reset: [] }>();
+// Without year and seconds it fits two columns on one line.
+const timeFormat = new Intl.DateTimeFormat("ja-JP", {
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const notice = computed(() =>
+  redeployNotice(props.rule, props.deployments.length),
+);
 </script>
 <template>
   <section class="content-section deployment-section">
     <h2>再展開</h2>
-    <p class="deployment-limit">
+    <p v-if="rule.penaltyThreshold !== null" class="deployment-limit">
       <span>減点なしの上限: </span
       ><b
-        ><span class="numeric">{{ penaltyThreshold }}</span
+        ><span class="numeric">{{ rule.penaltyThreshold }}</span
         >回</b
       >
     </p>
+    <p class="deployment-notice">{{ notice }}</p>
     <!-- Kept in the reading column, away from the answer submit button; the
          dialog still asks before anything is reset. -->
-    <button
-      class="button-secondary button-reset detail-reset"
-      type="button"
-      :disabled="resetDisabled"
-      @click="$emit('reset')"
-    >
-      環境をリセット
-    </button>
-    <p v-if="deploying" role="status">QUEUED — 再展開を要求中</p>
+    <div class="deployment-reset">
+      <button
+        class="button-secondary button-reset detail-reset"
+        type="button"
+        :disabled="resetDisabled"
+        @click="$emit('reset')"
+      >
+        環境をリセット
+      </button>
+      <span v-if="rule.redeployable">押すと確認画面が出ます</span>
+    </div>
+    <p v-if="deploying" role="status">再展開を要求しています</p>
     <p v-if="streamError" role="alert">更新の接続を確認しています</p>
     <p v-if="!deployments.length">再展開履歴はありません。</p>
     <!-- Each field starts on a column line; the slashes are read aloud
@@ -40,14 +56,15 @@ defineEmits<{ reset: [] }>();
     <ul v-else class="deployment-list">
       <li v-for="d in deployments" :key="d.revision">
         <span class="numeric">#{{ d.revision }}</span
-        ><span>{{ ` ${d.status}` }}</span
+        ><span>{{ ` ${deploymentStatusLabels[d.status]}` }}</span
         ><span
-          ><span class="deployment-separator"> /</span> 減点
+          ><span class="visually-hidden"> / 要求 </span
+          ><time class="numeric" :datetime="d.requestedAt">{{
+            timeFormat.format(new Date(d.requestedAt))
+          }}</time></span
+        ><span v-if="rule.penaltyThreshold !== null"
+          ><span class="visually-hidden"> /</span> 減点
           <span class="numeric">{{ d.penalty }}</span></span
-        ><span
-          ><span class="deployment-separator"> /</span> 残り
-          <span class="numeric">{{ d.allowedDeploymentCount }}</span
-          >回</span
         >
       </li>
     </ul>
@@ -63,7 +80,8 @@ defineEmits<{ reset: [] }>();
   line-height: var(--leading-body);
 }
 /* The digits' face must not make the line taller. */
-.deployment-limit .numeric {
+.deployment-limit .numeric,
+.deployment-list .numeric {
   line-height: 0;
 }
 .deployment-limit > span {
@@ -71,16 +89,29 @@ defineEmits<{ reset: [] }>();
   color: var(--muted);
   font-size: var(--type-caption);
 }
+.deployment-notice {
+  margin: 16px 0;
+}
+.deployment-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.deployment-reset > span {
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
 .deployment-list {
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
-/* Revision, status, penalty and remaining count each start on a column
-   line of the reading column. */
+/* Revision, status, request time and penalty each start on a column line of
+   the reading column. */
 .deployment-list li {
   display: grid;
-  grid-template-columns: var(--col) var(--span-2) var(--col) minmax(0, 1fr);
+  grid-template-columns: repeat(2, var(--col)) var(--span-2) minmax(0, 1fr);
   column-gap: var(--grid-gutter);
   min-height: 40px;
   align-items: center;
@@ -89,15 +120,7 @@ defineEmits<{ reset: [] }>();
 @media (max-width: 760px) {
   .deployment-list li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 8px 0;
+    padding: 8px 0 calc(8px - 1px);
   }
-}
-.deployment-separator {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 </style>

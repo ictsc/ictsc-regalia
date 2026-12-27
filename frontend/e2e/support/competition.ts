@@ -12,6 +12,13 @@ export async function installCompetitionApi(
     labels?: Record<string, { title: string; category: string }>;
     /** Problems whose answers accept log attachments. */
     allowAttachments?: string[];
+    /** Deployments per problem, newest first. */
+    deployments?: Record<string, unknown[]>;
+    /** Redeploy rules other than two free redeploys. */
+    redeployRules?: Record<
+      string,
+      { redeployable: boolean; penalty_threshold: number | null }
+    >;
     /** Answers per problem, newest first; a null score is still being graded. */
     answers?: Record<
       string,
@@ -77,7 +84,10 @@ export async function installCompetitionApi(
         score === null || options.resultsHidden
           ? null
           : { marked_score: score, penalty: 0, score, max_score },
-      deployment: { redeployable: true, penalty_threshold: 2 },
+      deployment: options.redeployRules?.[code] ?? {
+        redeployable: true,
+        penalty_threshold: 2,
+      },
       next_submittable_at: options.nextSubmittableAt?.[code] ?? null,
       submission_status: {
         is_submittable: section_slug !== "day1",
@@ -241,7 +251,9 @@ export async function installCompetitionApi(
     if (match) {
       const problem = problems.find((p) => p.code === match[1]);
       if (match[2] === "deployments")
-        return fulfillJson(route, { deployments: [] });
+        return fulfillJson(route, {
+          deployments: options.deployments?.[match[1]!] ?? [],
+        });
       if (match[2] === "answers") {
         if (route.request().method() === "POST") {
           state.submissions.push(route.request().postDataJSON().body);

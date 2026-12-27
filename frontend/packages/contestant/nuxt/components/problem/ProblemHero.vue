@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { ScoreModel } from "~/features/models";
+import { deploymentStatusLabels } from "~/features/deployment";
+import type { DeploymentStatus, ScoreModel } from "~/features/models";
 
 defineProps<{
   code: string;
@@ -11,6 +12,8 @@ defineProps<{
   cooldownMinutes: number;
   /** Answers are being accepted now. */
   open: boolean;
+  /** A redeploy that is running, or that ended while the page was open. */
+  deploymentStatus?: DeploymentStatus;
 }>();
 </script>
 <template>
@@ -37,6 +40,9 @@ defineProps<{
             ><small>分</small></template
           ><span v-else>{{ open ? "回答受付中" : "回答終了" }}</span>
         </span>
+        <span v-if="deploymentStatus" class="problem-deployment" role="status"
+          >再展開 {{ deploymentStatusLabels[deploymentStatus] }}</span
+        >
       </p>
     </div>
   </header>

@@ -2,7 +2,10 @@
 import { onMounted, ref, watch } from "vue";
 
 const open = defineModel<boolean>("open", { default: false });
-defineProps<{ penaltyThreshold?: number }>();
+defineProps<{
+  /** What the redeploy means for the score. */
+  notice: string;
+}>();
 defineEmits<{ confirm: [] }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -30,10 +33,7 @@ function onBackdrop(event: MouseEvent) {
     <p class="confirmation-dialog-eyebrow">操作の確認</p>
     <h2 id="reset-dialog-title">環境をリセットしますか？</h2>
     <p id="reset-dialog-message" class="confirmation-dialog-message">
-      この問題の環境を再展開します。再展開ルールに応じて減点される場合があります。
-    </p>
-    <p v-if="penaltyThreshold != null" class="confirmation-dialog-note">
-      減点なしの上限: {{ penaltyThreshold }}回
+      この問題の環境を再展開します。{{ notice }}
     </p>
     <div class="confirmation-dialog-actions">
       <button

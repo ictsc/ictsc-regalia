@@ -595,7 +595,8 @@
         <span class="problem-score-summary"><strong>300点</strong><span>/ 300点満点</span></span>
         <span class="problem-cooldown"><span>回答受付中</span></span></p>
          <!-- 待ち <span class="problem-cooldown is-waiting"><span>再提出まで</span><strong>10</strong><small>分</small></span>
-              終了 <span class="problem-cooldown is-answer-closed"><span>回答終了</span></span> -->
+              終了 <span class="problem-cooldown is-answer-closed"><span>回答終了</span></span>
+              展開中と終わった直後は、最後に <span class="problem-deployment" role="status">再展開 展開中</span> を足す -->
     </header>
     <div class="content-grid">
       <section class="reading-section"><div class="reading-copy"><div class="markdown">…</div></div></section>
@@ -684,10 +685,12 @@
 
 ```html
 <section class="content-section"><h2>再展開</h2>
-  <p class="deployment-limit"><span>減点なしの上限: </span><b><span class="numeric">2</span>回</b></p>
-  <button class="button-secondary button-reset detail-reset" type="button">環境をリセット</button>
+  <p class="deployment-limit"><span>減点なしの上限: </span><b><span class="numeric">2</span>回</b></p>  <!-- 自動で減点する問題だけ -->
+  <p class="deployment-notice">再展開しても、次の提出に減点は付かない見込みです。チームの別の人が同時に再展開すると変わることがあります。</p>
+  <div class="deployment-reset"><button class="button-secondary button-reset detail-reset" type="button">環境をリセット</button>
+    <span>押すと確認画面が出ます</span></div>  <!-- 再展開できない問題では、ボタンを disabled にし、この文を出さない -->
   <p>再展開履歴はありません。</p>  <!-- 履歴があれば、代わりに次の ul -->
-  <ul class="deployment-list"><li><span class="numeric">#2</span><span>QUEUED</span><span>減点 <span class="numeric">0</span></span><span>残り <span class="numeric">1</span>回</span></li></ul>
+  <ul class="deployment-list"><li><span class="numeric">#2</span><span>展開中</span><span><time class="numeric">9/2 11:50</time></span><span>減点 <span class="numeric">0</span></span></li></ul>  <!-- 減点は、自動で減点する問題だけ -->
 </section>
 <section class="content-section" id="answer-history"><h2>提出履歴</h2>
   <p>提出はありません。</p>  <!-- 履歴があれば、代わりに次の表 -->
@@ -702,7 +705,8 @@
 
 - 問題文の終わりから 48 空けて再展開、続けて提出履歴。どちらも上 24・下 48 の余白を持つ。1000px 以下では、問題文、回答欄、再展開、提出履歴の順に積む。
 - 見出しは小さい `12/24 600 +0.1em`。問題文の見出しより弱くして、続きに見せない。
-- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態2列、減点1列、残り（4列では2列2段）。
+- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態1列、要求した日時2列、減点が残り（4列では2列2段）。状態は「待機中」「展開中」「完了」「失敗」。
+- `.deployment-notice` の文は、超えるときは「再展開すると、次の提出に減点が付く見込みです。チームの…」、運営が決める問題では「減点の扱いは運営が判断します。問題文とルールを確認してください。」、再展開できない問題では「この問題は再展開できません。」。
 
 位置（節の上端から）: 見出し +27、回数 +64、「減点なしの上限」+68、ボタン 箱 +104、「再展開履歴はありません。」+168、次の節 +256。提出履歴は、「提出はありません。」+64、表なら見出し +83 と1行目 +120。
 
@@ -1026,7 +1030,7 @@ textarea::placeholder { color: var(--ink); }
 select { border: 1px solid var(--line-light); border-radius: 0; background: var(--paper); color: var(--ink); }
 .numeric { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .data-table td :is(small, .numeric),
-:is(.deployment-limit, .answer-cooldown, .admin-lead, .grading-detail-meta, .grading-history) .numeric {
+:is(.deployment-limit, .deployment-list, .answer-cooldown, .admin-lead, .grading-detail-meta, .grading-history) .numeric {
   line-height: 0;
 }  /* 別の書体や小さい字が、行を高くしないように */
 .visually-hidden {
@@ -1856,6 +1860,9 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 
 .deployment-limit { display: flex; align-items: baseline; gap: 8px; margin: 16px 0; }
 .deployment-limit > span { font-size: var(--type-caption); line-height: var(--leading-caption); }
+.deployment-notice { margin: 16px 0; }
+.deployment-reset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.deployment-reset > span { font-size: var(--type-caption); line-height: var(--leading-caption); }
 .detail-reset {
   display: flex; align-items: center; justify-content: space-between; width: var(--span-2); min-height: 48px;
   padding: 0 16px; font-size: var(--type-caption); font-weight: 600; letter-spacing: 0.08em;
@@ -1863,7 +1870,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .button-reset::after { content: "↻"; min-width: 1em; margin-left: 12px; }
 .deployment-list { margin: 16px 0 0; padding: 0; list-style: none; }
 .deployment-list li {
-  display: grid; grid-template-columns: var(--col) var(--span-2) var(--col) minmax(0, 1fr);
+  display: grid; grid-template-columns: repeat(2, var(--col)) var(--span-2) minmax(0, 1fr);
   column-gap: var(--grid-gutter); align-items: center; min-height: 40px; border-bottom: var(--table-rule);
 }
 .selected-answer {
@@ -1879,7 +1886,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   #answer-history th:nth-child(2) { width: calc(var(--span-2) + var(--grid-gutter)); }
 }
 @media (max-width: 760px) {
-  .deployment-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0; }
+  .deployment-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0 7px; }
 }
 
 .ranking-row {

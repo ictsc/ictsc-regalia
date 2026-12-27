@@ -61,11 +61,18 @@ export async function expectOnGrid(page: Page, paths: string[]) {
   for (const path of paths) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeAttached();
-    // Resized in place, so the page must also refit itself.
-    for (const width of [1440, 1100, 900, 375]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expectLayout(page, layout, `${path} (${width}px)`);
-    }
+    await expectShownOnGrid(page, path);
+  }
+}
+
+/** For a page that is already open, as `expectOnGrid` checks each path. */
+export async function expectShownOnGrid(page: Page, label: string) {
+  // Resized in place, so the page must also refit itself.
+  for (const width of [1440, 1100, 900, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The sticky answer panel is on the page's grid only at the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectLayout(page, layout, `${label} (${width}px)`);
   }
 }
 
