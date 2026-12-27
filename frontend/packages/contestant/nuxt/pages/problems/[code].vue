@@ -218,12 +218,10 @@ async function submit() {
     sending.value = false;
   }
 }
-let unsubscribe: (() => void) | undefined;
 const streamError = ref(false);
-function connect() {
-  unsubscribe?.();
+useVisibleStream(() => {
   streamError.value = false;
-  unsubscribe = subscribeDeployments(
+  return subscribeDeployments(
     code,
     (message) => {
       if (!data.value) return;
@@ -243,9 +241,7 @@ function connect() {
       streamError.value = true;
     },
   );
-}
-onMounted(connect);
-onUnmounted(() => unsubscribe?.());
+});
 // チームメイトの提出や採点で、この問題の回答履歴だけを更新する。
 // 選択中の回答の本文と添付は提出後に変わらないので取り直さない。
 async function refreshAnswers() {

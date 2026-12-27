@@ -11,6 +11,12 @@ import {
  */
 type AnswerChangeListener = (problemCode: string | undefined) => void;
 
+/**
+ * タブに戻ってから、接続の完了(ready)を待たずに再取得するまでの時間。
+ * 接続が拒否されても、戻った画面を古いままにしない。
+ */
+const RESUME_WAIT_MS = 2000;
+
 const listeners = new Set<AnswerChangeListener>();
 
 /**
@@ -19,10 +25,10 @@ const listeners = new Set<AnswerChangeListener>();
  * レイアウトで一度だけ呼ぶ。チームメイトが別の端末で提出しても、
  * 再読み込みなしで「提出済み」に変わる。
  * 接続・再接続時の再取得は 0〜5 秒ばらし、全員が同時に取り直さないようにする。
+ * タブに戻ったときだけは、待たせず 1 回で取り直す。
  */
 export function useAnswerStream() {
   const { viewer } = useSession();
-  let unsubscribe: (() => void) | undefined;
   const scheduler = createRefetchScheduler<ContestantAnswerChange>(
     (changes) => {
       void refreshNuxtData(["competition", "activity"]);
@@ -36,32 +42,25 @@ export function useAnswerStream() {
     },
   );
 
-  function connect() {
-    // ready は初回接続でも再取得する。ページの初期取得が終わってから
-    // 購読が始まるまでの間の提出を取りこぼさないため。
-    unsubscribe = subscribeContestantAnswerEvents((message) => {
-      if (message.type === "answer") scheduler.change(message.change);
-      else scheduler.ready();
-    });
-  }
-
-  function disconnect() {
-    scheduler.cancel();
-    unsubscribe?.();
-    unsubscribe = undefined;
-  }
-
-  onMounted(() => {
-    watch(
-      () => viewer.value?.state === "CONTESTANT",
-      (contestant) => {
-        disconnect();
-        if (contestant) connect();
-      },
-      { immediate: true },
-    );
-  });
-  onUnmounted(disconnect);
+  useVisibleStream(
+    (resumed) => {
+      if (resumed) scheduler.refetchAll(RESUME_WAIT_MS);
+      const unsubscribe = subscribeContestantAnswerEvents((message) => {
+        if (message.type === "answer") scheduler.change(message.change);
+        // ready は初回接続でも再取得する。ページの初期取得が終わってから
+        // 購読が始まるまでの間の提出を取りこぼさないため。
+        else if (resumed) {
+          resumed = false;
+          scheduler.refetchAll(0);
+        } else scheduler.ready();
+      });
+      return () => {
+        scheduler.cancel();
+        unsubscribe();
+      };
+    },
+    () => viewer.value?.state === "CONTESTANT",
+  );
 }
 
 /** 回答の変更を購読する。アンマウント時に自動で解除する。 */

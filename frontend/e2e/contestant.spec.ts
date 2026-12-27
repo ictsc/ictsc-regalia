@@ -4,6 +4,8 @@ import {
   emitSse,
   fulfillJson,
   installEventSourceMock,
+  openStreams,
+  setTabHidden,
 } from "./support/http";
 import { installCompetitionApi } from "./support/competition";
 import { expectEdges, expectOnGrid } from "./support/grid";
@@ -354,6 +356,50 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   await expect(page.getByText(/#1 COMPLETED/)).toBeVisible();
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
+});
+
+test("裏のタブはSSEを持たず、戻ったときに1回だけ取り直す", async ({ page }) => {
+  const streams = [
+    "/api/v1/contestant/answers/stream",
+    "/api/v1/contestant/problems/B02/deployments/stream",
+  ];
+  await installCompetitionApi(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => true,
+    }),
+  );
+  let refetches = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/contestant/schedule")) refetches += 1;
+  });
+  await page.goto("/problems/B02");
+  await expect(page.getByLabel("回答", { exact: true })).toBeEnabled();
+  expect(await openStreams(page)).toEqual([]);
+
+  // 接続が完了したら、待ち時間を入れずに取り直す。
+  refetches = 0;
+  await setTabHidden(page, false);
+  expect(await openStreams(page)).toEqual(streams);
+  await emitSse(page, streams[0]!, "ready", {});
+  await expect.poll(() => refetches, { timeout: 1000 }).toBe(1);
+  await page.waitForTimeout(2500);
+  expect(refetches).toBe(1);
+
+  // すぐ戻れば接続を保ち、戻らなければ数秒で閉じる。
+  await setTabHidden(page, true);
+  await page.waitForTimeout(500);
+  await setTabHidden(page, false);
+  await page.waitForTimeout(2500);
+  expect(await openStreams(page)).toEqual(streams);
+  await setTabHidden(page, true);
+  await expect.poll(() => openStreams(page)).toEqual([]);
+  expect(refetches).toBe(1);
+
+  // 接続が完了しなくても、戻った画面は古いままにならない。
+  await setTabHidden(page, false);
+  await expect.poll(() => refetches).toBe(2);
 });
 
 test("ANONYMOUSとDISCORD_AUTHENTICATEDをsignin/signupへ誘導する", async ({

@@ -102,7 +102,7 @@ Redisなどの共有状態は使いません。
 
 | 環境変数 | 既定 | 対象 |
 |---|---|---|
-| `ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT` | 6 | 参加者1アカウント（展開と回答の合計。問題タブ1枚で2本使うので問題タブ3枚分） |
+| `ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT` | 6 | 参加者1アカウント（展開と回答の合計。見えている問題タブ1枚で2本使うので3枚分。隠れたタブは接続を閉じる） |
 | `ICTSC_SSE_MAX_STREAMS_PER_ADMIN` | 10 | 運営1アカウント（Discord IDごと。なりすまし閲覧も運営本人の枠） |
 | `ICTSC_SSE_MAX_STREAMS_PER_INSTANCE` | 600 | インスタンス全体の安全弁 |
 
