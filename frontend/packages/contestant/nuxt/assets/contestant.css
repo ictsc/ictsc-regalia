@@ -1,0 +1,122 @@
+/* Colors of the contestant site only. The admin site does not load this file
+   and keeps those of @ictsc/ui/styles.css, so set variables here rather than
+   colors on parts.
+   - The page is a quiet blue grey; only what is written on or opens over it
+     is white (--write).
+   - Blue is where the team acts, red (--hot) is what will not wait. */
+:root {
+  --write: #ffffff;
+  /* Shiki's light colors fall short of 4.5:1 on the page, its dark ones on a
+     lighter ground: code keeps the surfaces they are made for. */
+  --code: var(--write);
+  --go: #0b57c4;
+  --go-hover: #08439a;
+  --on-go: #ffffff;
+  --hot: #b8391b;
+  --pick: #d3dde2;
+
+  --paper: #e6ebed;
+  --ink: #17242b;
+  --muted: #50606a;
+  --line-light: #9aa8b0;
+  --inverse: #17242b;
+  --preview-background: #17242b;
+  --preview-foreground: #ffffff;
+  /* The one filled surface that keeps white text on it, in both themes. */
+  --accent-surface: #0b57c4;
+}
+:root[data-theme="dark"] {
+  --write: #263238;
+  --code: #121212;
+  --go: #7db4ff;
+  --go-hover: #a3caff;
+  --on-go: #0d1a2b;
+  --hot: #ff9b7d;
+  --pick: #35454d;
+
+  --paper: #141c20;
+  --ink: #e8eef0;
+  --muted: #a5b4bb;
+  --line-light: #52636c;
+  --inverse: #263238;
+  --preview-background: #e8eef0;
+  --preview-foreground: #17242b;
+  --accent-surface: #0b57c4;
+}
+/* Both selectors: the shared dark theme sets these with the longer one. */
+:root,
+:root[data-theme="dark"] {
+  --line: var(--ink);
+  --accent: var(--go);
+  --accent-interactive: var(--go);
+  --accent-interactive-text: var(--on-go);
+  --accent-light: var(--go);
+  --disabled: var(--muted);
+  --disabled-hover: var(--ink);
+}
+
+/* What is written on or opens over the page is white. */
+textarea,
+select,
+input:where(:not([type="checkbox"], [type="radio"], [type="file"])),
+.log-composer,
+.answer-preview,
+.confirmation-dialog {
+  --paper: var(--write);
+}
+.markdown pre {
+  --paper: var(--code);
+  background: var(--paper);
+}
+
+/* Red: unread, errors and waiting. */
+.notification-dot,
+.error-message,
+.form-error,
+.answer-length.is-over,
+.answer-drop-errors,
+.log-composer-error,
+.answer-cooldown,
+.problem-cooldown.is-waiting,
+.problem-cooldown-badge,
+.rail-cooldown {
+  --accent: var(--hot);
+}
+/* Neither an action nor urgent: the own team in the header, day tags, the
+   running slot, the demo label and quotes. */
+.header-neighbors,
+.rail-stage-label,
+.schedule-state.is-running,
+.competition-clock .is-demo,
+.markdown blockquote {
+  --accent: var(--ink);
+}
+/* The menus stay dark in both themes, so they take the light blue and red. */
+.column-filter-menu,
+.mobile-menu nav {
+  --accent: #7db4ff;
+}
+.mobile-menu nav .notification-dot {
+  --accent: #ff9b7d;
+}
+/* The own team's row is picked out quietly instead of filled. */
+.ranking-row.is-team {
+  --accent-interactive: var(--pick);
+  --accent-interactive-text: var(--ink);
+}
+
+/* The main button and links in running tables say they can be pressed. */
+.button-primary {
+  background: var(--accent-interactive);
+  color: var(--accent-interactive-text);
+}
+.button-primary:hover {
+  background: var(--go-hover);
+}
+.data-table a,
+.notice-entry h2 a,
+.linked-page-heading a,
+.text-link,
+.workspace > a {
+  color: var(--accent);
+}

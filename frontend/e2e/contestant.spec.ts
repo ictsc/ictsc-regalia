@@ -1372,8 +1372,42 @@ test("表の罫線は、暗い表示でもどのページでも同じ太さと�
     ))
       rules.add(rule);
   }
-  expect([...rules]).toEqual(["1px rgb(74, 74, 74)"]);
+  expect([...rules]).toEqual(["1px rgb(82, 99, 108)"]);
 });
+
+for (const [theme, blue, red, paper] of [
+  ["light", "rgb(11, 87, 196)", "rgb(184, 57, 27)", "rgb(230, 235, 237)"],
+  ["dark", "rgb(125, 180, 255)", "rgb(255, 155, 125)", "rgb(20, 28, 32)"],
+] as const)
+  test(`参加者画面は、押すものが青で急ぐものが赤になる（${theme}）`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await installCompetitionApi(page, {
+      nextSubmittableAt: { A02: "2026-09-02T12:32:00+09:00" },
+    });
+    await page.goto("/problems");
+    await expect(page.locator("body")).toHaveCSS("background-color", paper);
+    await expect(page.locator(".problem-cooldown-badge")).toHaveCSS(
+      "color",
+      red,
+    );
+    await expect(page.locator(".notification-dot:visible")).toHaveCSS(
+      "background-color",
+      red,
+    );
+    await page.goto("/profile");
+    await expect(page.locator(".button-primary")).toHaveCSS(
+      "background-color",
+      blue,
+    );
+    // The own team is picked out, not filled with a strong color.
+    await page.goto("/ranking");
+    const own = page.locator(".ranking-row.is-team");
+    await expect(own).toBeVisible();
+    await expect(own).not.toHaveCSS("background-color", blue);
+    await expect(own).not.toHaveCSS("background-color", red);
+  });
 
 test("取り込める上限の長さの題名とカテゴリでも、一覧の行は増えず重ならない", async ({
   page,
