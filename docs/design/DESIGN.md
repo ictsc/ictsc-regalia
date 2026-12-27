@@ -213,7 +213,7 @@
 
 ### 6.4 明暗
 
-`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: 明」、`dark` なら「テーマ: 暗」。文言が「テーマ: 明」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` に、いまの状態と押したときの動きを書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。
+`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: ライト」、`dark` なら「テーマ: ダーク」。文言が「テーマ: ライト」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` には現在の状態と押したときの動作を書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。
 
 ## 7. ページの枠と共通の部品
 
@@ -260,7 +260,7 @@
       <a class="header-nav-primary" aria-current="page">問題一覧</a> <a class="header-nav-primary">提出履歴</a> <a class="header-nav-primary">順位表</a>
       <a class="header-nav-primary header-notifications">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
       <a class="header-nav-secondary">チーム</a> <a class="header-nav-secondary">ルール</a> <a class="header-nav-secondary">プロフィール</a>
-      <button class="theme-toggle header-nav-secondary" type="button"><span aria-hidden="true">テーマ: 明</span></button>
+      <button class="theme-toggle header-nav-secondary" type="button"><span aria-hidden="true">テーマ: ライト</span></button>
     </nav>
   </div>
   <a class="competition-clock"><time>02:13:48</time><span>本日の残り時間</span></a>
@@ -269,7 +269,7 @@
     <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
     <a class="mobile-menu-primary">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
     <a>チーム</a> <a>ルール</a> <a>プロフィール</a>
-    <button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: 明</span></button>
+    <button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: ライト</span></button>
   </nav></details>
 </header>
 ```
@@ -329,7 +329,7 @@
 <div class="admin-app">
   <header class="admin-header">
     <a class="brand"><span class="brand-name">ICTSC</span><span class="brand-edition">REGALIA<br>ADMIN</span></a>
-    <div class="actions"><button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: 明</span></button>
+    <div class="actions"><button class="theme-toggle" type="button"><span aria-hidden="true">テーマ: ライト</span></button>
       <span>Ops Admin</span> <button class="button-secondary">ログアウト</button></div>
   </header>
   <div class="admin-shell">
@@ -596,7 +596,7 @@
         <span class="problem-cooldown"><span>回答受付中</span></span></p>
          <!-- 待ち <span class="problem-cooldown is-waiting"><span>再提出まで</span><strong>10</strong><small>分</small></span>
               終了 <span class="problem-cooldown is-answer-closed"><span>回答終了</span></span>
-              展開中と終わった直後は、最後に <span class="problem-deployment" role="status">再展開 展開中</span> を足す -->
+              再展開の進行中と終了直後は、最後に <span class="problem-deployment" role="status">再展開中</span> を足す -->
     </header>
     <div class="content-grid">
       <section class="reading-section"><div class="reading-copy"><div class="markdown">…</div></div></section>
@@ -636,14 +636,14 @@
   <p class="answer-length">0 / 3,000 文字 <span class="visually-hidden">（改行を除く）</span></p>
   <div class="answer-attachments"><button type="button" class="answer-attach-button">  <!-- 添付を受け付ける問題だけ -->
     <span>ログの添付（ここにドロップも可、.txt / .log、各1MB、3件まで）</span>（アイコン file-plus）</button></div>
-       <!-- 受け付けない問題では、代わりに <p class="answer-no-attachments">この問題ではログを添付できません。必要な出力は回答に書いてください。</p> -->
+       <!-- 受け付けない問題では、代わりに <p class="answer-no-attachments">この問題ではログを添付できません。必要なログは回答欄に記入してください。</p> -->
   <p class="answer-cooldown" role="status">再提出まで <span class="numeric">10</span>分<span class="numeric">0</span>秒</p>  <!-- 待ちのあいだだけ -->
   <div class="answer-actions"><button class="button-primary button-submit" disabled>回答を提出</button></div>
 </form>
 ```
 
 - 縦: 見出し 32、16、入力欄 456（画面の高さ 900 のとき。8列では 240、4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。添付を受け付けない問題では、ボタンの代わりに 12/16 の文が入る。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
-- 12列の入力欄は、最初の画面に提出ボタンまで収まる高さにする。画面の高さから 440（上の 256 と、下の文字数・添付・待ち・提出ボタンの 184）を引いて 8 の倍数に切り捨て、240 から画面の 70% までに収める。
+- 12列の入力欄は初期表示で提出ボタンまで画面に収まる高さにする。画面の高さから 440（上の 256 と、下の文字数・添付・待ち・提出ボタンの 184）を引いて 8 の倍数に切り捨て、240 から画面の 70% までに収める。
 - 何も書いていないとき、待ちのとき、受付が終わったとき、文字数を超えたとき、提出ボタンは `disabled`。受付が終わった問題では `textarea` も `disabled`。文字数を超えたら `.answer-length` に `is-over`（赤、700）。
 - プレビューにすると `aria-checked="true"` にして `is-active` を目の側へ移し、`.answer-edit-area` の代わりに `<div class="answer-preview"><div class="markdown">…</div></div>` を置く。何も書いていなければ `<p>回答が入力されていません</p>`。
 - 入力欄の左下の角をつまむと、幅（360 以上。問題文は 320 以上残す）と高さ（8 刻みで、240 から画面の 70% まで）が変わる。狭めた分は問題文が広がる。幅は `.content-grid` の `--answer-width` に入れる。ダブルクリックで元に戻す。
@@ -651,12 +651,12 @@
 
 位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +511、添付できない旨の文 +543、提出ボタン 箱 +576。添付があると、添付 箱 +544、提出 箱 +608。待ちのときは、待ち +567、提出がさらに 24 下がる。入力欄より下は、8列ではどれも 216、4列では 176 減る（375 では添付の文と添付できない旨の文が2行になり、提出がさらに 8 と 16 下がる）。
 
-**下書きの選択**（別のタブに内容の違う下書きがあるときだけ、`.answer-heading-row` の次）
+**下書きの選択**（別のタブに内容の異なる下書きがあるときだけ、`.answer-heading-row` の次）
 
 ```html
 <section class="draft-conflict" aria-label="下書きの選択">
-  <p role="alert"><strong>別のタブに、内容の違う下書きがあります。</strong>どちらも保存されています。使う方を選ぶと、ほかの下書きは消えます。</p>
-  <!-- 保存に失敗している間は「どちらも保存されています。」を外す -->
+  <p role="alert"><strong>別のタブに内容の異なる下書きがあります。</strong>このタブの下書きも保存済みです。使う下書きを選ぶと、ほかは削除されます。</p>
+  <!-- 保存に失敗している間は「このタブの下書きも保存済みです。」を外す -->
   <button class="button-secondary" type="button">このタブの下書きを使う</button>
   <div>  <!-- 別のタブの下書きごとに1つ -->
     <details><summary>別のタブの下書き（<time class="numeric">12:00:00</time>、120 文字）</summary><pre>…</pre></details>
@@ -697,7 +697,7 @@
   <p>提出はありません。</p>  <!-- 履歴があれば、代わりに次の表 -->
   <table class="data-table"><thead><tr><th>回答</th><th>提出日時</th><th>得点</th></tr></thead>
     <tbody><tr><td><a><span class="numeric">#2</span> を見る</a></td><td class="numeric">2026/9/2 11:50:00</td><td><span class="numeric">120</span></td></tr></tbody></table>  <!-- 採点前は span を外して「採点中」 -->
-  <article class="selected-answer" id="selected-answer">  <!-- 選んだ回答。#selected-answer で開くと、ここまで送る -->
+  <article class="selected-answer" id="selected-answer">  <!-- 選んだ回答。#selected-answer で開くと、ここまでスクロールする -->
     <h3>提出 <span class="numeric">#2</span>・<time class="numeric">2026/9/2 11:50:00</time>・<span class="numeric">120</span>点</h3>  <!-- 採点前は「採点中」 -->
     <div class="reading-copy"><div class="markdown">…</div>
       <h4 class="answer-history-attachments">添付したログ</h4>（7.11 の一覧）</div></article>
@@ -706,7 +706,7 @@
 
 - 問題文の終わりから 48 空けて再展開、続けて提出履歴。どちらも上 24・下 48 の余白を持つ。1000px 以下では、問題文、回答欄、再展開、提出履歴の順に積む。
 - 見出しは小さい `12/24 600 +0.1em`。問題文の見出しより弱くして、続きに見せない。
-- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態1列、要求した日時2列、減点が残り（4列では2列2段）。状態は「待機中」「展開中」「完了」「失敗」。
+- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態1列、要求日時2列、減点が残り（4列では2列2段）。状態は「待機中」「展開中」「完了」「失敗」。
 
 位置（節の上端から）: 見出し +27、回数 +64、「減点なしの上限」+68、ボタン 箱 +104、「再展開履歴はありません。」+168、次の節 +256。自動で減点しない問題では「減点なしの上限」の行がなく、ボタンから下が 40 上がる。提出履歴は、「提出はありません。」+64、表なら見出し +83 と1行目 +120。
 
@@ -2503,10 +2503,10 @@ document.fonts.ready.then(() => {
 | 12位 | 402.4, 1.5 | 383.1, 1.5 | – |
 | 1,230 | 402.4, 17.5 | 383.1, 17.5 | – |
 | / 2,450 | 466.4, 25.5 | 447.1, 25.5 | – |
-| 問題一覧（メニュー） | 623.7, 12 | – | – |
-| 通知 | 835.7, 12 | – | – |
-| プロフィール | 1011.7, 12 | – | – |
-| テーマ: 明 | 1119.7, 15 | – | – |
+| 問題一覧（メニュー） | 599.7, 12 | – | – |
+| 通知 | 811.7, 12 | – | – |
+| プロフィール | 987.7, 12 | – | – |
+| テーマ: ライト | 1095.7, 15 | – | – |
 | 本日の残り時間 | 1324, 3 | 676.5, 3 | 203, 3 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
 | 問題ID / 状態 | 32, 182.5 | – | – |

@@ -14,7 +14,7 @@ export type RefetchScheduler<Change> = {
   change: (change: Change) => void;
   /** 接続・再接続。取りこぼしがあり得るので、ばらした時間の後に全体を再取得する。 */
   ready: () => void;
-  /** 全体を、遅くとも delayMs 後に再取得する。 */
+  /** 遅くとも delayMs 後に全体を再取得する。 */
   refetchAll: (delayMs: number) => void;
   /** 予定している再取得を取り消す。 */
   cancel: () => void;

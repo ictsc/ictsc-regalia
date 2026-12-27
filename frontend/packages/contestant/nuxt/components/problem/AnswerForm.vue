@@ -216,7 +216,7 @@ function confirm() {
         :container="props.container ?? null"
       />
       <p v-else class="answer-no-attachments">
-        この問題ではログを添付できません。必要な出力は回答に書いてください。
+        この問題ではログを添付できません。必要なログは回答欄に記入してください。
       </p>
       <p v-if="submitted" role="status">回答を提出しました</p>
       <p v-if="cooldownSeconds" role="status" class="answer-cooldown">

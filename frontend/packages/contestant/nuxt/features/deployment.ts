@@ -15,6 +15,13 @@ export const deploymentStatusLabels: Record<Status, string> = {
   FAILED: "失敗",
 };
 
+export const deploymentHeroStatusLabels: Record<Status, string> = {
+  QUEUED: "再展開待機中",
+  DEPLOYING: "再展開中",
+  COMPLETED: "再展開完了",
+  FAILED: "再展開失敗",
+};
+
 export type Deployment = {
   revision: number;
   status: Status;

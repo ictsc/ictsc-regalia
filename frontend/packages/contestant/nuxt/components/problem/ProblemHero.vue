@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { deploymentStatusLabels } from "~/features/deployment";
+import { deploymentHeroStatusLabels } from "~/features/deployment";
 import type { DeploymentStatus, ScoreModel } from "~/features/models";
 
 defineProps<{
@@ -40,8 +40,11 @@ defineProps<{
             ><small>分</small></template
           ><span v-else>{{ open ? "回答受付中" : "回答終了" }}</span>
         </span>
-        <span v-if="deploymentStatus" class="problem-deployment" role="status"
-          >再展開 {{ deploymentStatusLabels[deploymentStatus] }}</span
+        <span
+          v-if="deploymentStatus"
+          class="problem-deployment"
+          role="status"
+          >{{ deploymentHeroStatusLabels[deploymentStatus] }}</span
         >
       </p>
     </div>

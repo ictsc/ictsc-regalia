@@ -338,7 +338,7 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   allowPostResponse.resolve();
   await expect(redeployButton).toBeDisabled();
   const meta = page.locator(".problem-meta");
-  await expect(meta).toContainText("再展開 待機中");
+  await expect(meta).toContainText("再展開待機中");
 
   await emitSse(
     page,
@@ -347,7 +347,7 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
     { deployment: completedDeployment },
   );
   await expect(page.getByText(/#1 完了/)).toBeVisible();
-  await expect(meta).toContainText("再展開 完了");
+  await expect(meta).toContainText("再展開完了");
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
 
@@ -367,7 +367,7 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   expect(deploymentListRequests).toBe(1);
 });
 
-test("裏のタブはSSEを持たず、戻ったら1回、接続が遅れたら2回取り直す", async ({
+test("非表示タブではSSEを接続せず、再表示時に1回、接続遅延時は2回再取得する", async ({
   page,
 }) => {
   const streams = [
@@ -389,7 +389,7 @@ test("裏のタブはSSEを持たず、戻ったら1回、接続が遅れたら2
   await expect(page.getByLabel("回答", { exact: true })).toBeEnabled();
   expect(await openStreams(page)).toEqual([]);
 
-  // 接続が完了したら、待ち時間を入れずに取り直す。
+  // 接続が完了したら、待機せずに再取得する。
   refetches = 0;
   await setTabHidden(page, false);
   expect(await openStreams(page)).toEqual(streams);
@@ -398,7 +398,7 @@ test("裏のタブはSSEを持たず、戻ったら1回、接続が遅れたら2
   await page.waitForTimeout(2500);
   expect(refetches).toBe(1);
 
-  // すぐ戻れば接続を保ち、戻らなければ数秒で閉じる。
+  // すぐ再表示すれば接続を維持し、非表示のままなら数秒後に切断する。
   await setTabHidden(page, true);
   await page.waitForTimeout(500);
   await setTabHidden(page, false);
@@ -408,7 +408,7 @@ test("裏のタブはSSEを持たず、戻ったら1回、接続が遅れたら2
   await expect.poll(() => openStreams(page)).toEqual([]);
   expect(refetches).toBe(1);
 
-  // 接続が遅れたら待たずに取り直し、接続までの変更を拾うためもう1回取り直す。
+  // 接続が遅れたら完了を待たずに再取得し、接続完了までの変更を反映するため接続後にもう1回再取得する。
   await setTabHidden(page, false);
   await expect.poll(() => refetches).toBe(2);
   await emitSse(page, streams[0]!, "ready", {});
@@ -1080,7 +1080,7 @@ test.describe("タッチ操作での保存状態", () => {
   });
 });
 
-test("過去の回答を開いても、戻る・進むでも、書きかけの本文と添付が残る", async ({
+test("過去の回答の表示やブラウザの戻る・進むでも書きかけの本文と添付が残る", async ({
   page,
 }) => {
   const answers = [3, 2, 1].map((number) => ({
@@ -1123,7 +1123,7 @@ test("過去の回答を開いても、戻る・進むでも、書きかけの�
   await expectAnswer(3);
 });
 
-test("過去の回答を続けて開いても、前の回答の本文を新しい番号で出さない", async ({
+test("過去の回答を切り替えた際、取得完了前に前の回答本文を新しい番号で表示しない", async ({
   page,
 }) => {
   await installCompetitionApi(page, {
@@ -1149,7 +1149,7 @@ test("過去の回答を続けて開いても、前の回答の本文を新し�
   await expect(shown).toContainText("提出1の本文");
 });
 
-test("提出履歴から開くと、問題文の下にあるその回答まで移動する", async ({
+test("提出履歴から開くと、問題文の下にある該当の回答までスクロールする", async ({
   page,
 }) => {
   await installCompetitionApi(page, {
@@ -1194,7 +1194,7 @@ async function openDraftTab(context: BrowserContext) {
     others: conflict.locator("pre"),
   };
 }
-/** localStorage がいっぱいのときのように、このタブの保存だけを失敗させる。 */
+/** localStorage の容量超過を再現し、このタブでの保存だけを失敗させる。 */
 async function failSaves(page: Page, fail: boolean) {
   await page.evaluate((value) => {
     const storage = Storage.prototype as Storage & {
@@ -1209,17 +1209,17 @@ async function failSaves(page: Page, fail: boolean) {
   }, fail);
 }
 
-test("2つのタブで書いた下書きは、選ぶまで両方とも残る", async ({ context }) => {
+test("2つのタブで編集した下書きは、使う下書きを選ぶまで両方残る", async ({ context }) => {
   const open = () => openDraftTab(context);
   const first = await open();
   const second = await open();
 
-  // 触っていないタブは、ほかのタブに書いた文へ追従する。
+  // 未編集のタブは、ほかのタブで保存された下書きに追従する。
   await first.field.fill("一つ目の文");
   await expect(second.field).toHaveValue("一つ目の文");
   await expect(second.conflict).toHaveCount(0);
 
-  // 両方で書いたら、どちらのタブにも相手の文が出る。
+  // 両方のタブで編集すると、それぞれのタブに別タブの下書きが表示される。
   await second.field.fill("二つ目の文");
   await expect(first.conflict.locator("pre")).toHaveText("二つ目の文");
   await expect(second.conflict.locator("pre")).toHaveText("一つ目の文");
@@ -1228,7 +1228,7 @@ test("2つのタブで書いた下書きは、選ぶまで両方とも残る", a
   await expect(second.conflict.locator("pre")).toHaveText("一つ目の文の続き");
   await expect(second.field).toHaveValue("二つ目の文");
 
-  // 片方を閉じて、もう片方を読み込み直しても、両方の文がある。
+  // 片方を閉じて、もう片方を再読み込みしても両方の下書きが残る。
   await first.page.close();
   await second.page.reload();
   await expect(second.field).toHaveValue("一つ目の文の続き");
@@ -1248,7 +1248,7 @@ test("2つのタブで書いた下書きは、選ぶまで両方とも残る", a
   await expect(third.conflict).toHaveCount(0);
 });
 
-test("選ぶ前に閉じたタブの下書きも、別のタブの編集で消えない", async ({
+test("選択前に閉じたタブの下書きも別のタブの編集で消えない", async ({
   context,
 }) => {
   const first = await openDraftTab(context);
@@ -1274,7 +1274,7 @@ test("選ぶ前に閉じたタブの下書きも、別のタブの編集で消�
   await expect(third.field).toHaveValue("三つ目の文の続き");
 });
 
-test("保存できなかった文は、別のタブの編集や選択で消えない", async ({
+test("保存に失敗した下書きは、別のタブの編集や選択で消えない", async ({
   context,
 }) => {
   const first = await openDraftTab(context);
@@ -1286,24 +1286,24 @@ test("保存できなかった文は、別のタブの編集や選択で消え�
   await first.page.waitForTimeout(300);
   await expect(first.field).toHaveValue("保存できない文");
 
-  // 保存できるようになったら、両方が候補に残る。
+  // 保存できるようになると、両方の下書きが候補に残る。
   await failSaves(first.page, false);
   await first.field.fill("保存できた文");
   await expect(first.others).toHaveText(["別のタブの文"]);
   await expect(second.others).toHaveText(["保存できた文"]);
 
-  // 選んだ結果を保存できなければ、候補を消さず、保存済みとも書かない。
+  // 選んだ下書きの保存に失敗した場合は、候補を消さず保存済みとも表示しない。
   await failSaves(first.page, true);
   await first.conflict
     .getByRole("button", { name: "別のタブの下書きを使う" })
     .click();
   await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
-  await expect(first.conflict).not.toContainText("保存されています");
+  await expect(first.conflict).not.toContainText("保存済み");
   await expect(first.field).toHaveValue("保存できた文");
   await expect(first.others).toHaveText(["別のタブの文"]);
   await expect(second.others).toHaveText(["保存できた文"]);
 
-  // 別のタブで選ばれても、保存できていない文は画面に残る。
+  // 別のタブで下書きを選んでも、保存に失敗した入力内容は画面に残る。
   await first.field.fill("まだ保存できない文");
   await second.conflict
     .getByRole("button", { name: "このタブの下書きを使う" })
@@ -1313,7 +1313,7 @@ test("保存できなかった文は、別のタブの編集や選択で消え�
   await expect(first.field).toHaveValue("まだ保存できない文");
 });
 
-test("保存できるようになってから選ぶと、自分の古い版は候補に戻らない", async ({
+test("保存できるようになってから選ぶと、同じタブの古い下書きは候補に戻らない", async ({
   context,
 }) => {
   const first = await openDraftTab(context);
@@ -1338,7 +1338,7 @@ test("保存できるようになってから選ぶと、自分の古い版は�
   }
 });
 
-test("確認中に別のタブが書き換えても、確認した文を提出する", async ({
+test("確認ダイアログの表示中に別タブで下書きが変わっても、確認済みの内容を提出する", async ({
   context,
 }) => {
   const first = await openDraftTab(context);
@@ -1622,7 +1622,7 @@ for (const paths of [
     await expectOnGrid(page, paths);
   });
 
-test("選んだ回答と下書きの選択もグリッドを守る @layout", async ({ page }) => {
+test("選択中の回答と下書き競合の表示もグリッドを守る @layout", async ({ page }) => {
   test.setTimeout(90_000);
   await installCompetitionApi(page, {
     answers: {
@@ -1797,7 +1797,7 @@ const wideTable = [
   "本文",
 ].join("\n");
 
-test("回答欄は最初の画面に収まる高さで開き、プレビューも同じ高さになる", async ({
+test("回答欄は初期表示で画面に収まる高さで開き、プレビューも同じ高さになる", async ({
   page,
 }) => {
   await installCompetitionApi(page, {

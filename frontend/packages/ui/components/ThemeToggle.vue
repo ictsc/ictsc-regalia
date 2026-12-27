@@ -4,7 +4,11 @@ import { initializeTheme, useTheme } from "../theme";
 
 const { preference, theme, toggle } = useTheme();
 const label = computed(() =>
-  preference.value === "system" ? "自動" : theme.value === "dark" ? "暗" : "明",
+  preference.value === "system"
+    ? "自動"
+    : theme.value === "dark"
+      ? "ダーク"
+      : "ライト",
 );
 const description = computed(() =>
   preference.value === "system"

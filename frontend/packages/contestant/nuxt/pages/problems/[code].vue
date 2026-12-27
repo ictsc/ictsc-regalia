@@ -26,7 +26,7 @@ import ProblemRail, {
   type ProblemRailItem,
 } from "~/components/problem/ProblemRail.vue";
 import ResetDialog from "~/components/problem/ResetDialog.vue";
-// 過去の回答(?answer=)を開いても、書きかけの回答と添付を残すため作り直さない。
+// 過去の回答(?answer=)を開いても書きかけの回答と添付を保持するため、ページコンポーネントを再生成しない。
 definePageMeta({ key: (route) => String(route.params.code) });
 const route = useRoute();
 const code = String(route.params.code);
@@ -79,7 +79,7 @@ const {
       : { number, ...(await fetchAnswer(api, code, number)) };
   },
 );
-// 番号を変えると、取得が終わるまで前の回答が data に残る。
+// 選択した回答番号が変わると、取得完了まで前の回答が fetchedAnswer に残るため番号で照合する。
 const selectedAnswer = computed(() =>
   fetchedAnswer.value?.number === selectedAnswerNumber.value
     ? fetchedAnswer.value
@@ -246,7 +246,7 @@ onAnswerChange((problemCode) => {
   if (problemCode === undefined || problemCode === code)
     refreshAnswers().catch((e) => console.error("回答履歴の更新に失敗", e));
 });
-// 問題文と回答は後から描画されて位置が動くので、描画のたびに合わせる。
+// 問題文と回答は非同期で描画されて位置が変わるため、描画のたびにスクロール位置を合わせる。
 function scrollToSelectedAnswer() {
   document.getElementById("selected-answer")?.scrollIntoView();
 }
@@ -279,7 +279,7 @@ const deploymentBusy = computed(
       ["QUEUED", "DEPLOYING"].includes(d.status),
     ),
 );
-// 問題名の下に、展開中と、この画面を開いている間に終わった再展開を出す。
+// 問題名の下に、進行中の再展開とこの画面を開いている間に終わった再展開の状態を表示する。
 const watchedRevision = ref<number>();
 watch(
   () => data.value?.deployments[0],

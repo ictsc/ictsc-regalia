@@ -118,7 +118,7 @@ export async function emitSse(
   }
 }
 
-/** タブの切り替えを再現する。ヘッドレスのブラウザでは、どのページも表のままになる。 */
+/** タブの表示・非表示の切り替えを再現する。ヘッドレスブラウザでは全ページが表示状態になる。 */
 export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
   await page.evaluate((value) => {
     Object.defineProperty(document, "hidden", {
@@ -129,7 +129,7 @@ export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
   }, hidden);
 }
 
-/** いま開いている API の SSE の URL。 */
+/** 現在接続中の API の SSE URL 一覧を返す。 */
 export function openStreams(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     (

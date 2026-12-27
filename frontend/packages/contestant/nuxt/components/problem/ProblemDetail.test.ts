@@ -346,12 +346,12 @@ describe("AnswerForm", () => {
     });
     const conflict = wrapper.find(".draft-conflict");
     expect(conflict.find("pre").text()).toBe("別の回答");
-    expect(conflict.text()).toContain("どちらも保存されています");
+    expect(conflict.text()).toContain("このタブの下書きも保存済みです");
     for (const button of conflict.findAll("button"))
       await button.trigger("click");
     expect(wrapper.emitted("chooseDraft")).toEqual([["原因"], ["別の回答"]]);
     await wrapper.setProps({ saveError: "保存できません" });
-    expect(conflict.text()).not.toContain("保存されています");
+    expect(conflict.text()).not.toContain("保存済み");
     expect(mount(AnswerForm, { props }).find(".draft-conflict").exists()).toBe(
       false,
     );
@@ -404,7 +404,7 @@ describe("DeploymentHistory", () => {
       },
     });
     expect(listed.find("li").text()).toMatch(
-      /^#2 展開中 \/ 要求 9\/\d \d\d:00 \/ 減点 0$/,
+      /^#2 展開中 \/ 要求日時 9\/\d \d\d:00 \/ 減点 0$/,
     );
   });
 

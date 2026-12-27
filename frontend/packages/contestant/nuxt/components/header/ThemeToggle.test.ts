@@ -9,7 +9,7 @@ it("names the theme setting and says what a press does", async () => {
   }));
   const button = mount(ThemeToggle).find("button");
   await button.trigger("click");
-  expect(button.text()).toBe("テーマ: 暗");
+  expect(button.text()).toBe("テーマ: ダーク");
   await button.trigger("click");
   expect(button.text()).toBe("テーマ: 自動");
   expect(button.attributes("title")).toBe(

@@ -17,9 +17,9 @@ defineEmits<{ choose: [body: string] }>();
 <template>
   <section class="draft-conflict" aria-label="下書きの選択">
     <p role="alert">
-      <strong>別のタブに、内容の違う下書きがあります。</strong
-      ><template v-if="!saveFailed">どちらも保存されています。</template
-      >使う方を選ぶと、ほかの下書きは消えます。
+      <strong>別のタブに内容の異なる下書きがあります。</strong
+      ><template v-if="!saveFailed">このタブの下書きも保存済みです。</template
+      >使う下書きを選ぶと、ほかは削除されます。
     </p>
     <button
       type="button"

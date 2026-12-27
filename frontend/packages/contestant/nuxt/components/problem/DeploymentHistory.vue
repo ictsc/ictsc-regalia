@@ -50,7 +50,7 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
         <span class="numeric">#{{ d.revision }}</span
         ><span>{{ ` ${deploymentStatusLabels[d.status]}` }}</span
         ><span
-          ><span class="visually-hidden"> / 要求 </span
+          ><span class="visually-hidden"> / 要求日時 </span
           ><time class="numeric" :datetime="d.requestedAt">{{
             timeFormat.format(new Date(d.requestedAt))
           }}</time></span

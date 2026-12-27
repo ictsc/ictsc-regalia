@@ -12,8 +12,8 @@ import {
 type AnswerChangeListener = (problemCode: string | undefined) => void;
 
 /**
- * タブに戻ってから、接続の完了(ready)を待たずに再取得するまでの時間。
- * 接続が拒否されても、戻った画面を古いままにしない。
+ * タブが再表示されてから、接続完了(ready)を待たずに再取得するまでの待機時間。
+ * 接続が拒否されても、再表示した画面を古い状態のままにしない。
  */
 const RESUME_WAIT_MS = 2000;
 
@@ -25,8 +25,9 @@ const listeners = new Set<AnswerChangeListener>();
  * レイアウトで一度だけ呼ぶ。チームメイトが別の端末で提出しても、
  * 再読み込みなしで「提出済み」に変わる。
  * 接続・再接続時の再取得は 0〜5 秒ばらし、全員が同時に取り直さないようにする。
- * タブに戻ったときだけは、ばらさず 1 回で取り直す。接続が RESUME_WAIT_MS より
- * 遅れたときは、先に取り直し、接続までの変更を拾うため接続後にもう 1 回取り直す。
+ * タブが再表示されたときだけは時間をばらさず 1 回で再取得する。接続完了が
+ * RESUME_WAIT_MS より遅れたときは先に再取得し、接続完了までの変更を反映するため
+ * 接続後にもう 1 回再取得する。
  */
 export function useAnswerStream() {
   const { viewer } = useSession();
