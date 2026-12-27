@@ -13,6 +13,7 @@ const meta = {
     rule: { redeployable: true, penaltyThreshold: 2 },
     deploying: false,
     streamError: false,
+    listStale: false,
     resetDisabled: false,
   },
 } satisfies Meta<typeof DeploymentHistory>;
@@ -64,5 +65,6 @@ export const Reconnecting: Story = {
   args: {
     deployments: [makeDeployment(1, "QUEUED")],
     streamError: true,
+    listStale: true,
   },
 };

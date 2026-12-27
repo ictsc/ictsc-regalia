@@ -113,6 +113,7 @@ const meta = {
           :rule="{ redeployable: true, penaltyThreshold: 2 }"
           :deploying="false"
           :stream-error="false"
+          :list-stale="false"
           :reset-disabled="false"
         />
         <AnswerHistory

@@ -210,14 +210,17 @@ async function submit(answerBody: string) {
     sending.value = false;
   }
 }
-// 接続できない間は一覧が古いかもしれない。つなぎ直しても、一覧が届くまで戻さない。
 const streamError = ref(false);
-useVisibleStream(() =>
-  subscribeDeployments(
+// 購読していない間の再展開は届かない。つなぎ直しても、一覧が届くまで戻さない。
+const deploymentsStale = ref(false);
+useVisibleStream((resumed) => {
+  if (resumed) deploymentsStale.value = true;
+  return subscribeDeployments(
     code,
     (message) => {
       if (!data.value) return;
       streamError.value = false;
+      if (message.type === "snapshot") deploymentsStale.value = false;
       deploymentsVersion++;
       latestDeployments = data.value.deployments =
         message.type === "snapshot"
@@ -231,9 +234,10 @@ useVisibleStream(() =>
     },
     () => {
       streamError.value = true;
+      deploymentsStale.value = true;
     },
-  ),
-);
+  );
+});
 // チームメイトの提出や採点で、この問題の回答履歴だけを更新する。
 // 選択中の回答の本文と添付は提出後に変わらないので取り直さない。
 async function refreshAnswers() {
@@ -357,6 +361,7 @@ const score = computed(
                 :rule="data.problem.redeployRule"
                 :deploying="deploying"
                 :stream-error="streamError"
+                :list-stale="deploymentsStale"
                 :reset-disabled="
                   !data.problem.redeployRule.redeployable || !!deploymentBusy
                 "
@@ -381,7 +386,7 @@ const score = computed(
       :notice="
         redeployNotice(
           data.problem.redeployRule,
-          streamError ? null : data.deployments.length,
+          deploymentsStale ? null : data.deployments.length,
         )
       "
       @confirm="redeploy"

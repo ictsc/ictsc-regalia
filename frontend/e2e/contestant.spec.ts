@@ -432,16 +432,34 @@ test("再展開の一覧が届かない間は、減点の見込みを出さな�
   await page.goto("/problems/B02");
   const notice = page.locator(".deployment-notice");
   await expect(notice).toContainText("減点は付かない見込みです");
+  const reset = page.getByRole("button", { name: "環境をリセット" });
+  const dialog = page.locator(".reset-dialog");
+  const expectNoEstimate = async () => {
+    await expect(notice).toContainText("減点の見込みを表示できません");
+    await reset.click();
+    await expect(dialog).toContainText("減点の見込みを表示できません");
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+  };
 
+  // 正常に戻ったときも、一覧が届くまでは出さない。文が替わっても下は動かない。
+  const height = (await notice.boundingBox())!.height;
+  await setTabHidden(page, true);
+  await expect.poll(() => openStreams(page)).toEqual([]);
+  await setTabHidden(page, false);
+  await expect.poll(() => openStreams(page)).toContain(stream);
+  await expectNoEstimate();
+  expect((await notice.boundingBox())!.height).toBe(height);
+  await expect(page.getByText("更新の接続を確認しています")).toHaveCount(0);
+  await emitSse(page, stream, "snapshot", { deployments: [deployment(1)] });
+  await expect(notice).toContainText("減点は付かない見込みです");
+
+  // 接続を拒否されている間も出さない。
   await setTabHidden(page, true);
   await expect.poll(() => openStreams(page)).toEqual([]);
   await setTabHidden(page, false);
   await refuseStream(page, stream);
-  await expect(notice).toContainText("減点の見込みを表示できません");
-  await page.getByRole("button", { name: "環境をリセット" }).click();
-  const dialog = page.locator(".reset-dialog");
-  await expect(dialog).toContainText("減点の見込みを表示できません");
-  await dialog.getByRole("button", { name: "キャンセル" }).click();
+  await expect(page.getByText("更新の接続を確認しています")).toBeVisible();
+  await expectNoEstimate();
 
   // つなぎ直しているだけでは戻さず、一覧が届いてから出す。
   await setTabHidden(page, true);

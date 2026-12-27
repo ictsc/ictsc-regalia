@@ -8,8 +8,10 @@ const props = defineProps<{
   rule: RedeployRule;
   /** A redeploy request is being sent. */
   deploying: boolean;
-  /** The deployment event stream is reconnecting; the list may be old. */
+  /** The deployment event stream is reconnecting. */
   streamError: boolean;
+  /** Deployments may have been missed since the list arrived. */
+  listStale: boolean;
   resetDisabled: boolean;
 }>();
 defineEmits<{ reset: [] }>();
@@ -21,10 +23,13 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 const notice = computed(() =>
-  redeployNotice(
-    props.rule,
-    props.streamError ? null : props.deployments.length,
-  ),
+  redeployNotice(props.rule, props.listStale ? null : props.deployments.length),
+);
+const noticeHeld = computed(
+  () =>
+    props.listStale &&
+    props.rule.redeployable &&
+    props.rule.penaltyThreshold !== null,
 );
 </script>
 <template>
@@ -37,7 +42,9 @@ const notice = computed(() =>
         >回</b
       >
     </p>
-    <p class="deployment-notice">{{ notice }}</p>
+    <p class="deployment-notice" :class="{ 'is-held': noticeHeld }">
+      {{ notice }}
+    </p>
     <!-- Kept in the reading column, away from the answer submit button; the
          dialog still asks before anything is reset. -->
     <div class="deployment-reset">
@@ -95,6 +102,17 @@ const notice = computed(() =>
 .deployment-notice {
   margin: 16px 0;
 }
+/* The list usually arrives right after the tab is shown again. Keep the lines
+   of the estimate, and explain its absence only when the wait is noticeable. */
+.deployment-notice.is-held {
+  min-height: calc(2 * var(--leading-body));
+  animation: deployment-notice-held 0.5s step-end;
+}
+@keyframes deployment-notice-held {
+  from {
+    opacity: 0;
+  }
+}
 .deployment-reset {
   display: flex;
   flex-wrap: wrap;
@@ -124,6 +142,11 @@ const notice = computed(() =>
   .deployment-list li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 8px 0 calc(8px - 1px);
+  }
+}
+@media (max-width: 480px) {
+  .deployment-notice.is-held {
+    min-height: calc(3 * var(--leading-body));
   }
 }
 </style>

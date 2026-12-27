@@ -379,6 +379,7 @@ describe("DeploymentHistory", () => {
         rule: { redeployable: true, penaltyThreshold: 2 },
         deploying: true,
         streamError: true,
+        listStale: true,
         resetDisabled: false,
       },
     });
@@ -400,6 +401,7 @@ describe("DeploymentHistory", () => {
         rule: { redeployable: true, penaltyThreshold: 2 },
         deploying: false,
         streamError: false,
+        listStale: false,
         resetDisabled: false,
       },
     });
@@ -422,6 +424,7 @@ describe("DeploymentHistory", () => {
           rule: { redeployable, penaltyThreshold },
           deploying: false,
           streamError: false,
+          listStale: false,
           resetDisabled: !redeployable,
         },
       }).text();
@@ -483,6 +486,7 @@ describe("DeploymentHistory reset", () => {
     rule: { redeployable: true, penaltyThreshold: 2 },
     deploying: false,
     streamError: false,
+    listStale: false,
   };
   it("requests a reset", async () => {
     const wrapper = mount(DeploymentHistory, {
