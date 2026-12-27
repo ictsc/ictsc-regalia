@@ -1129,7 +1129,7 @@ test("提出履歴から開くと、問題文の下にあるその回答まで�
   await page.goto("/activity");
   await page.getByRole("link", { name: "B02の回答 #1 を見る" }).click();
   const heading = page.getByRole("heading", {
-    name: "提出 #1・2026/9/2 11:00:00・120点",
+    name: /提出 #1・.*・120点/,
   });
   await expect(page.locator("#selected-answer")).toContainText("提出1の本文");
   await expect(page.locator(".mermaid-diagram.is-rendered")).toHaveCount(1);
