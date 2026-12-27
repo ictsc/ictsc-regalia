@@ -29,7 +29,7 @@ const label = computed(() => {
       'is-last-call': clock.lastCall,
       'is-final': clock.finalMinute,
     }"
-    to="/schedule"
+    to="/guide"
     :aria-label="label"
     title="スケジュールを見る"
   >

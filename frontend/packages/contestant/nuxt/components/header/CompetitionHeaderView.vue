@@ -146,8 +146,12 @@ watch(
         <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
         <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
         <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
-        <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
-        <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
+        <NuxtLink
+          class="header-nav-secondary"
+          to="/guide"
+          active-class="is-current-section"
+          >大会案内</NuxtLink
+        >
       </nav>
     </div>
     <nav
@@ -158,8 +162,12 @@ watch(
       <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
       <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
       <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
-      <NuxtLink class="header-nav-secondary" to="/teams">チーム</NuxtLink>
-      <NuxtLink class="header-nav-secondary" to="/rule">ルール</NuxtLink>
+      <NuxtLink
+        class="header-nav-secondary"
+        to="/guide"
+        active-class="is-current-section"
+        >大会案内</NuxtLink
+      >
     </nav>
     <div class="header-tools">
       <HeaderNotices
@@ -188,8 +196,9 @@ watch(
         ><NuxtLink class="mobile-menu-primary" to="/problems">問題一覧</NuxtLink
         ><NuxtLink class="mobile-menu-primary" to="/activity">提出履歴</NuxtLink
         ><NuxtLink class="mobile-menu-primary" to="/ranking">順位表</NuxtLink
-        ><NuxtLink to="/teams">チーム</NuxtLink
-        ><NuxtLink to="/rule">ルール</NuxtLink>
+        ><NuxtLink to="/guide" active-class="is-current-section"
+          >大会案内</NuxtLink
+        >
       </nav>
     </details>
     <div

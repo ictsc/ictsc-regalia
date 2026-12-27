@@ -176,7 +176,7 @@ describe("CompetitionHeaderView", () => {
     const clock = mountHeader()
       .findAllComponents(RouterLinkStub)
       .find((link) => link.classes("competition-clock"));
-    expect(clock?.props("to")).toBe("/schedule");
+    expect(clock?.props("to")).toBe("/guide");
     expect(clock?.attributes("aria-label")).toBe(
       "本日の残り時間 2:13:48、〜17:00（スケジュールを見る）",
     );

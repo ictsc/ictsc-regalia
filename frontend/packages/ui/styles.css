@@ -423,7 +423,9 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   text-underline-offset: 3px;
 }
 .header-account a[aria-current="page"],
-.simple-header-nav a[aria-current="page"] {
+.header-account a.is-current-section,
+.simple-header-nav a[aria-current="page"],
+.simple-header-nav a.is-current-section {
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -595,7 +597,8 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 }
 /* Same states as the top bar: hover underlines, the current page is bold
    with a thicker underline. */
-.mobile-menu nav a[aria-current="page"] {
+.mobile-menu nav a[aria-current="page"],
+.mobile-menu nav a.is-current-section {
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;

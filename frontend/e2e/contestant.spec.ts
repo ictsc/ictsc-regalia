@@ -1750,8 +1750,8 @@ test("問題文の見出し・箇条書き・表・コード・引用・区切�
 // @layout の付いたテストは Safari と同じ系統の WebKit でも走る（playwright.config.ts）。
 for (const paths of [
   ["/problems", "/problems/B02", "/problems/A01"],
-  ["/ranking", "/schedule", "/activity"],
-  ["/announces", "/profile", "/rule", "/teams"],
+  ["/ranking", "/guide", "/activity"],
+  ["/announces", "/profile", "/guide/rule", "/guide/teams"],
 ])
   test(`箱・罫線・列・文字の下端・文字サイズがグリッドを守る @layout ${paths.join(" ")}`, async ({
     page,
@@ -1866,6 +1866,58 @@ test("ヘッダーのメニューは、どのページでも同じ位置にあ�
   }
 });
 
+test("大会案内は1つのメニューから開き、3つのページを切り替える", async ({
+  page,
+}) => {
+  await installCompetitionApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems");
+  const menu = page.locator(".header-account");
+  await expect(menu.getByRole("link", { name: "チーム" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "ルール" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "大会案内" }).click();
+  await expect(page).toHaveURL(/\/guide$/);
+
+  const switcher = page.getByRole("navigation", { name: "大会案内" });
+  for (const [name, path] of [
+    ["ルール", "/guide/rule"],
+    ["チーム", "/guide/teams"],
+    ["スケジュール", "/guide"],
+  ]) {
+    await switcher.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name!);
+    await expect(switcher.locator('[aria-current="page"]')).toHaveText(name!);
+    // The header's entry stays marked on all three.
+    await expect(menu.getByRole("link", { name: "大会案内" })).toHaveCSS(
+      "font-weight",
+      "700",
+    );
+  }
+  await page.locator(".competition-clock").click();
+  await expect(page).toHaveURL(/\/guide$/);
+
+  // The old addresses lead to the new ones, with their query and anchor.
+  for (const [from, to] of [
+    ["/schedule", "/guide"],
+    ["/rule", "/guide/rule"],
+    ["/teams", "/guide/teams"],
+  ]) {
+    await page.goto(`${from}?q=1#part`);
+    await expect(page).toHaveURL(new RegExp(`${to}\\?q=1#part$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/problems");
+  await page.locator(".mobile-menu summary").click();
+  await page
+    .locator(".mobile-menu")
+    .getByRole("link", { name: "大会案内" })
+    .click();
+  await expect(page).toHaveURL(/\/guide$/);
+});
+
 test("提出履歴とスケジュールの表は、どの幅でも本文の幅に収まる", async ({
   page,
 }) => {
@@ -1876,7 +1928,7 @@ test("提出履歴とスケジュールの表は、どの幅でも本文の幅�
       ],
     },
   });
-  for (const path of ["/activity", "/schedule"])
+  for (const path of ["/activity", "/guide"])
     for (const width of [1440, 1000, 761, 375]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
@@ -1917,7 +1969,7 @@ test("表の罫線は、暗い表示でもどのページでも同じ太さと�
     ["/problems", ".problem-row"],
     ["/problems/B02", ".markdown :is(th, td), .problem-rail-group > a"],
     ["/ranking", ".ranking-row:not(.ranking-heading)"],
-    ["/schedule", ".data-table :is(th, td)"],
+    ["/guide", ".data-table :is(th, td)"],
     ["/announces", ".notice-entry"],
   ] as const) {
     await page.goto(path);
