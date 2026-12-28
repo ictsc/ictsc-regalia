@@ -27,6 +27,10 @@ onMounted(initializeTheme);
     :aria-label="`テーマ: ${label}（${description}）`"
     @click="toggle"
   >
-    <span aria-hidden="true">テーマ: {{ label }}</span>
+    <span class="theme-toggle-text" aria-hidden="true"
+      ><span class="theme-toggle-label"
+        >テーマ<span class="theme-toggle-colon">: </span></span
+      ><span>{{ label }}</span></span
+    >
   </button>
 </template>

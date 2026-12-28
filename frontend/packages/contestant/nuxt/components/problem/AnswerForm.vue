@@ -158,7 +158,10 @@ function confirm() {
         @choose="emit('chooseDraft', $event)"
       />
       <label class="visually-hidden" for="answer">回答</label>
-      <div class="answer-edit-area">
+      <div
+        class="answer-edit-area"
+        :class="{ 'is-below-drafts': otherDrafts?.length }"
+      >
         <div v-show="!preview" class="answer-editor">
           <textarea
             id="answer"
@@ -319,7 +322,16 @@ function confirm() {
    and 184px below for the length, the log attachments, the cooldown and the
    submit button. In whole 8px modules, and no higher than dragging allows. */
 .answer-edit-area {
-  --answer-height: max(240px, round(down, min(100vh - 440px, 70vh), 8px));
+  --answer-above: 0px;
+  --answer-height: max(
+    240px,
+    round(down, min(100vh - 440px - var(--answer-above), 70vh), 8px)
+  );
+}
+/* The choice between two drafts, 192px and 16px below it, or 24px more where
+   its text takes three lines. */
+.answer-edit-area.is-below-drafts {
+  --answer-above: 232px;
 }
 @media (max-width: 1000px) {
   .answer-edit-area {

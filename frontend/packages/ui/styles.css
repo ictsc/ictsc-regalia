@@ -388,7 +388,7 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 16px;
   font-size: var(--type-body);
   font-weight: 600;
   white-space: nowrap;
@@ -409,6 +409,20 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   font-size: var(--type-caption);
   font-weight: 600;
   white-space: nowrap;
+}
+/* In the menu the theme takes the header's two lines, a 16px label over a
+   24px value, and with them the least width. */
+.header-account .theme-toggle-text {
+  display: grid;
+  line-height: var(--leading-body);
+  text-align: left;
+}
+.header-account .theme-toggle-label {
+  font-weight: 500;
+  line-height: var(--leading-caption);
+}
+.header-account .theme-toggle-colon {
+  display: none;
 }
 .theme-toggle:hover,
 .theme-toggle:focus-visible {
@@ -1988,6 +2002,13 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
 }
 
 @media (max-width: 1360px) {
+  .brand-edition {
+    display: none;
+  }
+}
+
+/* Below 1400px the whole menu would run up against the ranking. */
+@media (max-width: 1399px) {
   .competition-header {
     min-width: 0;
   }
@@ -2000,9 +2021,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
   .brand-logo {
     width: 125px;
-  }
-  .brand-edition {
-    display: none;
   }
   .header-ranking {
     flex-basis: 320px;

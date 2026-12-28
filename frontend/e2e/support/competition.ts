@@ -24,6 +24,8 @@ export async function installCompetitionApi(
       string,
       { number: number; submittedAt: string; score: number | null }[]
     >;
+    /** Logs attached to every answer. */
+    answerAttachments?: { name: string; size: number; content: string }[];
   } = {},
 ) {
   await page.clock.setFixedTime(new Date("2026-09-02T12:00:00+09:00"));
@@ -238,11 +240,17 @@ export async function installCompetitionApi(
     const answer = path.match(
       /^\/api\/v1\/contestant\/problems\/[^/]+\/answers\/(\d+)$/,
     );
+    if (path.endsWith("/attachments"))
+      return fulfillJson(route, {
+        attachments: options.answerAttachments ?? [],
+      });
     if (answer)
       return fulfillJson(route, {
         answer: {
           body: { type: "DESCRIPTIVE", body: `提出${answer[1]}の本文` },
-          attachments: [],
+          attachments: (options.answerAttachments ?? []).map(
+            ({ name, size }) => ({ name, size }),
+          ),
         },
       });
     const match = path.match(

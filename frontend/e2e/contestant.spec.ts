@@ -1209,7 +1209,9 @@ async function failSaves(page: Page, fail: boolean) {
   }, fail);
 }
 
-test("2つのタブで編集した下書きは、使う下書きを選ぶまで両方残る", async ({ context }) => {
+test("2つのタブで編集した下書きは、使う下書きを選ぶまで両方残る", async ({
+  context,
+}) => {
   const open = () => openDraftTab(context);
   const first = await open();
   const second = await open();
@@ -1622,7 +1624,24 @@ for (const paths of [
     await expectOnGrid(page, paths);
   });
 
-test("選択中の回答と下書き競合の表示もグリッドを守る @layout", async ({ page }) => {
+/** 別のタブが保存した下書きを、ページを開く前に置く。 */
+async function saveOtherDrafts(page: Page, bodies: string[]) {
+  await page.addInitScript((bodies) => {
+    for (const [index, body] of bodies.entries())
+      localStorage.setItem(
+        `regalia/draft/v1/alice/12/B02/tab-${index}`,
+        JSON.stringify({
+          body,
+          savedAt: "2026-09-02T02:50:00.000Z",
+          tab: `tab-${index}`,
+        }),
+      );
+  }, bodies);
+}
+
+test("選択中の回答と下書き競合の表示もグリッドを守る @layout", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await installCompetitionApi(page, {
     answers: {
@@ -1630,18 +1649,14 @@ test("選択中の回答と下書き競合の表示もグリッドを守る @lay
         { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
       ],
     },
+    answerAttachments: [
+      { name: "syslog.txt", size: 12, content: "kernel: oops" },
+    ],
   });
-  await page.addInitScript(() => {
-    const key = "regalia/draft/v1/alice/12/B02";
-    const savedAt = "2026-09-02T02:50:00.000Z";
-    localStorage.setItem(
-      `${key}/b`,
-      JSON.stringify({ body: "別のタブの文", savedAt, tab: "b" }),
-    );
-  });
+  await saveOtherDrafts(page, ["別のタブの文", "三つ目のタブの文"]);
   await page.goto("/problems/B02?answer=1#selected-answer");
-  await expect(page.locator("#selected-answer")).toContainText("提出1の本文");
-  await expect(page.locator(".draft-conflict")).toBeVisible();
+  await expect(page.locator("#selected-answer")).toContainText("syslog.txt");
+  await expect(page.locator(".draft-conflict summary")).toHaveCount(2);
   await expectShownOnGrid(page, "/problems/B02?answer=1");
 });
 
@@ -1696,6 +1711,36 @@ test("ヘッダーのメニューは、どのページでも同じ位置にあ�
       left.push((await link.boundingBox())!.x);
     }
     expect(left[1]).toBeCloseTo(left[0]!, 0);
+  }
+});
+
+test("テーマを固定しても、ヘッダーの順位とメニューは重ならない", async ({
+  page,
+}) => {
+  await installCompetitionApi(page);
+  await page.addInitScript(() => localStorage.setItem("ictsc/theme", "light"));
+  await page.goto("/problems");
+  const toggle = page.locator(".header-account .theme-toggle");
+  await expect(toggle).toContainText("ライト");
+  await page.evaluate(() => document.fonts.ready);
+  const right = async (selector: string) => {
+    const box = await page.locator(selector).last().boundingBox();
+    return box!.x + box!.width;
+  };
+  for (const [width, whole] of [
+    [1440, true],
+    [1400, true],
+    [1399, false],
+    [1361, false],
+    [1121, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(toggle).toBeVisible({ visible: whole });
+    const menu = page.locator("header a.header-nav-primary").first();
+    expect(
+      (await menu.boundingBox())!.x - (await right(".header-neighbors b")),
+      `${width}px`,
+    ).toBeGreaterThanOrEqual(16);
   }
 });
 
@@ -1862,6 +1907,26 @@ test("回答欄は初期表示で画面に収まる高さで開き、プレビ�
     await page.setViewportSize({ width, height });
     await expect(field).toHaveCSS("height", expected);
   }
+});
+
+test("下書きの選択が出ても、提出ボタンは初期表示で画面に収まる", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    nextSubmittableAt: { B02: "2026-09-02T12:10:00+09:00" },
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+      ],
+    },
+  });
+  await saveOtherDrafts(page, ["別のタブの文"]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  await expect(page.locator(".draft-conflict")).toBeVisible();
+  await expect(page.locator(".answer-cooldown")).toBeVisible();
+  await expect(page.locator(".button-submit")).toBeInViewport({ ratio: 1 });
 });
 
 test("回答欄を狭めると、その分だけ問題文が広がる", async ({ page }) => {

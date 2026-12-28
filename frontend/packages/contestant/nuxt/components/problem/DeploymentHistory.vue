@@ -47,7 +47,8 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
          but not shown. -->
     <ul v-else class="deployment-list">
       <li v-for="d in deployments" :key="d.revision">
-        <span class="numeric">#{{ d.revision }}</span
+        <span
+          ><span class="numeric">#{{ d.revision }}</span></span
         ><span>{{ ` ${deploymentStatusLabels[d.status]}` }}</span
         ><span
           ><span class="visually-hidden"> / 要求日時 </span

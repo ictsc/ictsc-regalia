@@ -47,13 +47,23 @@ defineProps<{ attachments: AttachmentFile[] }>();
   padding: calc(8px - 1px) 12px;
   border: 1px solid var(--line-light);
 }
+/* As tall as the download button. The room is padding, not line height: the
+   triangle's face makes the line a little taller in WebKit, and the minimum
+   height takes that up. */
 .attachment-list summary {
+  min-height: 32px;
+  padding-top: 4px;
+  line-height: var(--leading-body);
   cursor: pointer;
 }
 .attachment-name {
   margin-right: 8px;
   font-family: var(--mono);
   overflow-wrap: anywhere;
+}
+/* The name's face and the small size must not make the line taller. */
+.attachment-list summary :is(.attachment-name, small) {
+  line-height: 0;
 }
 .attachment-content {
   max-height: 360px;

@@ -76,9 +76,11 @@ defineEmits<{ choose: [body: string] }>();
   font-size: var(--type-caption);
   font-weight: 600;
 }
+/* The room is padding, not line height: the triangle's face makes the line a
+   little taller in WebKit, and the minimum height takes that up. */
 .draft-conflict summary {
   min-height: 32px;
-  line-height: 32px;
+  padding-top: 4px;
   cursor: pointer;
 }
 .draft-conflict summary:hover,

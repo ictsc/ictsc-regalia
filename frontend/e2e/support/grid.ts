@@ -27,6 +27,10 @@ export const layout = defineLayout({
     { selector: ".problem-row > .problem-score", from: 761 },
     { selector: ".ranking-row:not(.is-team) > :first-child", from: 761 },
     { selector: ".schedule-table :is(th, td)", from: 761 },
+    { selector: ".deployment-list li > span", from: 761 },
+    // The frame reaches into the gutters; what it holds does not.
+    { selector: ".selected-answer h3", from: 0 },
+    { selector: ".draft-conflict, .answer-no-attachments", from: 0 },
     { selector: ".markdown > :is(p, h2, h3)", from: 0 },
     { selector: ".markdown table.is-on-grid :is(th, td)", from: 0 },
   ],
