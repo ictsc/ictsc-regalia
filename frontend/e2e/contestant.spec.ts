@@ -1886,6 +1886,20 @@ test("回答欄を狭めると、その分だけ問題文が広がる", async ({
   );
 });
 
+test("回答欄の角をつかんで動かすと、角は同じだけ動く", async ({ page }) => {
+  await installCompetitionApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  const grip = page.locator(".answer-resizer");
+  await expect(page.locator(".reading-copy .markdown")).toBeVisible();
+  const before = (await grip.boundingBox())!;
+  await page.mouse.move(before.x + 8, before.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(before.x - 192, before.y + 8, { steps: 8 });
+  await page.mouse.up();
+  expect((await grip.boundingBox())!.x - before.x).toBeCloseTo(-200, 0);
+});
+
 test("回答欄を広げて本文が狭くなると、表も本文の幅に収まり直す", async ({
   page,
 }) => {

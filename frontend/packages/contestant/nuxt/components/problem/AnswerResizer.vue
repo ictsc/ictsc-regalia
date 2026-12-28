@@ -33,11 +33,16 @@ const props = withDefaults(
 const step = 24;
 const dragging = ref(false);
 function currentWidth() {
+  if (width.value != null) return width.value;
+  const panel = props.container?.querySelector<HTMLElement>(".answer-section");
+  if (!panel) return 0;
+  // The panel reaches out of its column by its margins; the width is the
+  // column's, or the panel would jump when the drag starts.
+  const { marginLeft, marginRight } = getComputedStyle(panel);
   return (
-    width.value ??
-    props.container?.querySelector<HTMLElement>(".answer-section")
-      ?.offsetWidth ??
-    0
+    panel.offsetWidth +
+    (Number.parseFloat(marginLeft) || 0) +
+    (Number.parseFloat(marginRight) || 0)
   );
 }
 function setWidth(next: number) {
