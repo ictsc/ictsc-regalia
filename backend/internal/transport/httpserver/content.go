@@ -128,8 +128,9 @@ func (h *Handler) ListContestantProblems(ctx context.Context, _ api.ListContesta
 		return nil, err
 	}
 	nextSubmittableAt := make(map[string]time.Time)
+	interval := h.service.AnswerInterval()
 	for _, answer := range answers {
-		next := answer.SubmittedAt.Add(core.AnswerInterval)
+		next := answer.SubmittedAt.Add(interval)
 		if current, ok := nextSubmittableAt[answer.ProblemCode]; !ok || next.After(current) {
 			nextSubmittableAt[answer.ProblemCode] = next
 		}

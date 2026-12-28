@@ -5,6 +5,13 @@ import (
 	"time"
 )
 
+type AdminAnswerDetails struct {
+	Team     Team
+	Author   Contestant
+	Snapshot ContentSnapshot
+	Workflow AnswerWorkflow
+}
+
 type Store interface {
 	Ping(ctx context.Context) error
 	ListTeams(ctx context.Context) ([]Team, error)
@@ -29,10 +36,13 @@ type Store interface {
 	ActivateContent(ctx context.Context, snapshot ContentSnapshot, expectedCurrentCommit string) (ContentSnapshot, error)
 	// GetContentAsset reads one image stored with the snapshot at commit.
 	GetContentAsset(ctx context.Context, commit, name string) (ContentAsset, error)
-	// ReplaceActiveSections rewrites the active snapshot's section intervals.
+	// ReplaceActiveSections rewrites the active snapshot's section intervals
+	// and the schedule.yaml sections kept beside them (empty clears them).
 	// It exists for development tooling only.
-	ReplaceActiveSections(ctx context.Context, sections []Section) (ContentSnapshot, error)
+	ReplaceActiveSections(ctx context.Context, sections, scheduleSections []Section) (ContentSnapshot, error)
 	ListAnswers(ctx context.Context, filter AnswerFilter) ([]Answer, error)
+	// LoadAdminAnswerDetails returns one entry per answer, in input order.
+	LoadAdminAnswerDetails(ctx context.Context, answers []Answer) ([]AdminAnswerDetails, error)
 	GetAnswer(ctx context.Context, teamCode int64, problemCode string, number int32) (Answer, error)
 	SubmitAnswer(ctx context.Context, answer Answer, interval time.Duration) (Answer, time.Duration, error)
 	// ListAnswerAttachmentInfo returns one answer's attachment names and

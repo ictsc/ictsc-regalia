@@ -44,7 +44,7 @@ defineProps<{ attachments: AttachmentFile[] }>();
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
-  padding: 8px 10px;
+  padding: calc(8px - 1px) 12px;
   border: 1px solid var(--line-light);
 }
 .attachment-list summary {
@@ -58,16 +58,18 @@ defineProps<{ attachments: AttachmentFile[] }>();
 .attachment-content {
   max-height: 360px;
   margin: 8px 0 0;
-  padding: 10px;
+  padding: calc(12px - 1px) 12px;
   overflow: auto;
-  background: var(--surface-hover);
-  font-size: 12px;
+  border: 1px solid var(--line-light);
+  font-family: var(--mono);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .attachment-download {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: inline-grid;
   place-items: center;
   padding: 0;

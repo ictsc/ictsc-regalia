@@ -156,11 +156,13 @@ watch(
     >
       <template v-if="data" #lead
         >{{ data.answer.team.name }} · {{ data.answer.author.display_name }} ·
-        <time :datetime="data.answer.submitted_at">{{
+        <time class="numeric" :datetime="data.answer.submitted_at">{{
           new Date(data.answer.submitted_at).toLocaleString("ja-JP")
         }}</time>
         <span class="grading-detail-age"
-          >提出から {{ elapsedMinutes(data.answer.submitted_at) }} 分</span
+          >提出から
+          <b class="numeric">{{ elapsedMinutes(data.answer.submitted_at) }}</b>
+          分</span
         ></template
       >
     </AdminPage>
@@ -190,12 +192,17 @@ watch(
 .grading-detail-age {
   display: inline-block;
   margin-left: 8px;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border: 1px solid var(--line-light);
-  border-radius: 999px;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-caption);
+  vertical-align: top;
+}
+.grading-detail-age b {
+  font-weight: inherit;
+  line-height: 0;
 }
 </style>

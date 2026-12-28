@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ictsc/ictsc-regalia/backend/internal/core"
+	"golang.org/x/text/width"
 	"gopkg.in/yaml.v3"
 )
 
@@ -38,6 +39,13 @@ const (
 	// exampleProblemCode marks the sample problem kept in the master
 	// repository; it is never published.
 	exampleProblemCode = "0000"
+	// maxCategoryWidth is how much of a category fits its column of the
+	// problem list on the narrowest desktop layout, counted in half-width
+	// characters. A longer one would run into the problem title.
+	maxCategoryWidth = 16
+	// maxTitleWidth keeps a title on one line in the problem list and on the
+	// problem page from 1280px up, counted the same way.
+	maxTitleWidth = 40
 )
 
 var imageNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,255}$`)
@@ -148,6 +156,9 @@ func (c *Client) Fetch(ctx context.Context, repository, ref, commit string) (cor
 	}
 	assets, err := c.fetchImages(ctx, owner, name, images)
 	if err != nil {
+		return core.ContentSnapshot{}, err
+	}
+	if err := validateFigures(manifest, assets); err != nil {
 		return core.ContentSnapshot{}, err
 	}
 	return core.ContentSnapshot{
@@ -355,8 +366,14 @@ func buildProblem(filePath string, data []byte, explanations map[string][]byte) 
 	if !validIdentifier(code, 8) {
 		return parsedProblem{}, false, invalidManifest("%s: code %q is invalid", filePath, matter.Code)
 	}
-	if strings.TrimSpace(matter.Title) == "" || !validTextLength(matter.Title, 1, 255) || !validTextLength(matter.Category, 0, 255) {
-		return parsedProblem{}, false, invalidManifest("%s: title or category length is invalid", filePath)
+	if strings.TrimSpace(matter.Title) == "" {
+		return parsedProblem{}, false, invalidManifest("%s: title is empty", filePath)
+	}
+	if err := fitsWidth(matter.Title, maxTitleWidth); err != nil {
+		return parsedProblem{}, false, invalidManifest("%s: title %v", filePath, err)
+	}
+	if err := fitsWidth(matter.Category, maxCategoryWidth); err != nil {
+		return parsedProblem{}, false, invalidManifest("%s: category %v", filePath, err)
 	}
 	if matter.MaxScore <= 0 {
 		return parsedProblem{}, false, invalidManifest("%s: max_score must be positive", filePath)
@@ -390,6 +407,28 @@ func buildProblem(filePath string, data []byte, explanations map[string][]byte) 
 		problem.ExplanationPath = explanationPath
 	}
 	return parsedProblem{value: problem, schedules: matter.SubmissionableSchedules}, true, nil
+}
+
+func fitsWidth(value string, maximum int) error {
+	if used := displayWidth(value); used > maximum {
+		return fmt.Errorf("%q is too long: it takes %d columns, at most %d are allowed (a full-width character takes 2, a half-width one 1)", value, used, maximum)
+	}
+	return nil
+}
+
+// displayWidth counts a full-width character as 2 and a half-width one as 1.
+// Ambiguous characters such as "→" count as 2, as Japanese fonts draw them.
+func displayWidth(value string) int {
+	total := 0
+	for _, character := range value {
+		switch width.LookupRune(character).Kind() {
+		case width.EastAsianWide, width.EastAsianFullwidth, width.EastAsianAmbiguous:
+			total += 2
+		default:
+			total++
+		}
+	}
+	return total
 }
 
 func problemSchedule(problem parsedProblem, sections []core.Section, secondaryQualifier bool) (string, error) {

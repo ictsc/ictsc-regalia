@@ -51,8 +51,8 @@ func TestOpenAPIContractIsValidAndDeclaresTransportErrors(t *testing.T) {
 			}
 		}
 	}
-	if operationCount != 72 {
-		t.Errorf("operation count = %d, want 72", operationCount)
+	if operationCount != 73 {
+		t.Errorf("operation count = %d, want 73", operationCount)
 	}
 }
 

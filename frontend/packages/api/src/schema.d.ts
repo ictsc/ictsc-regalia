@@ -1254,11 +1254,15 @@ export interface paths {
         get: operations["getAdminDevContestPhase"];
         /**
          * 開発用に競技状態を切り替える
-         * @description 開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。無効な環境では404。
+         * @description 開発モードかつ二次予選モードでのみ使える。セクションの数・長さ・間隔は保ったまま全体を現在時刻基準で平行移動し、有効なコンテンツの manifest を書き換える。BEFOREは最初のセクションが10分後に始まり、DURINGは最初のセクションが10分前に始まり、AFTERは最後のセクションが10分前に終わる。ずらした量はschedule.yamlの日時との差として保存し、新しいcommitのコンテンツ更新後も同じだけずらす。無効な環境では404。
          */
         put: operations["replaceAdminDevContestPhase"];
         post?: never;
-        delete?: never;
+        /**
+         * 開発用の競技状態の切り替えを戻す
+         * @description 開発モードかつ二次予選モードでのみ使える。PUTでずらしたセクションをschedule.yamlの日時に戻す。ずらしていなければ何もしない。無効な環境では404。
+         */
+        delete: operations["resetAdminDevContestPhase"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1304,7 +1308,7 @@ export interface components {
          * @description クライアントが分岐に利用できる後方互換なRFC 9457 code。各responseのx-error-codesがそのstatusで返り得る値を示す。
          * @enum {string}
          */
-        ErrorCode: "authentication_required" | "invalid_session" | "oauth_state_invalid" | "invalid_machine_token" | "permission_denied" | "origin_forbidden" | "admin_role_required" | "guild_membership_required" | "team_role_required" | "ambiguous_team_roles" | "team_role_mismatch" | "resource_not_found" | "content_not_found" | "validation_error" | "conflict" | "team_code_conflict" | "invitation_expired" | "invitation_already_used" | "team_full" | "contestant_already_registered" | "answer_rate_limited" | "submission_closed" | "deployment_not_allowed" | "grading_not_started" | "answer_not_latest" | "deployment_in_progress" | "invalid_deployment_transition" | "duplicate_event_mismatch" | "content_rollback_rejected" | "content_refresh_in_progress" | "upstream_unavailable" | "content_not_available" | "content_invalid" | "internal_error";
+        ErrorCode: "authentication_required" | "invalid_session" | "oauth_state_invalid" | "invalid_machine_token" | "permission_denied" | "origin_forbidden" | "admin_role_required" | "guild_membership_required" | "team_role_required" | "ambiguous_team_roles" | "team_role_mismatch" | "resource_not_found" | "content_not_found" | "validation_error" | "conflict" | "team_code_conflict" | "invitation_expired" | "invitation_already_used" | "team_full" | "contestant_already_registered" | "answer_rate_limited" | "stream_limit_exceeded" | "stream_capacity_exceeded" | "submission_closed" | "deployment_not_allowed" | "grading_not_started" | "answer_not_latest" | "deployment_in_progress" | "invalid_deployment_transition" | "duplicate_event_mismatch" | "content_rollback_rejected" | "content_refresh_in_progress" | "upstream_unavailable" | "content_not_available" | "content_invalid" | "internal_error";
         ErrorDetail: {
             location: string;
             message: string;
@@ -1884,6 +1888,8 @@ export interface components {
         DevContestPhase: {
             enabled: boolean;
             phase: components["schemas"]["ContestPhase"];
+            /** @description 開発用の切り替えでsectionsをschedule.yamlの日時からずらしているときtrue。ずらした量は新しいcommitのコンテンツ更新後も保たれ、DELETEでschedule.yamlの日時に戻る。 */
+            shifted: boolean;
             /** @description beginning昇順、同時刻の場合slug辞書順。 */
             sections: components["schemas"]["ContestantScheduleSection"][];
         };
@@ -2163,6 +2169,26 @@ export interface components {
         };
         /** @description 回答提出間隔の制限中 */
         TooManyRequests: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
+        /** @description このアカウントがこのAPIインスタンスで同時に開けるSSEストリーム数（展開と回答の合計。既定: 参加者6・運営10）の上限に達している。開いているストリームは切断しない。ほかのタブを閉じ、Retry-After秒後に再接続する。 */
+        StreamLimitExceeded: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
+        /** @description このAPIインスタンスが同時に保持できるSSEストリーム数（既定600）の上限に達している。Retry-After秒後に再接続する。 */
+        StreamCapacityExceeded: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
                 [name: string]: unknown;
@@ -2875,7 +2901,9 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     streamContestantAnswers: {
@@ -2915,7 +2943,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     listContestantAnnouncements: {
@@ -3563,7 +3593,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     listAdminAnswers: {
@@ -3952,7 +3984,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["StreamLimitExceeded"];
             500: components["responses"]["InternalServerError"];
+            503: components["responses"]["StreamCapacityExceeded"];
         };
     };
     syncAdminDeployment: {
@@ -4243,6 +4277,30 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    resetAdminDevContestPhase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 戻した後の競技状態 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevContestPhaseResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalServerError"];
         };
     };

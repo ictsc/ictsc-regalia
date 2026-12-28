@@ -4,6 +4,8 @@ export type AdminFact = {
   value: string | number;
   /** Commit SHAs, IDs and other values read character by character. */
   mono?: boolean;
+  /** Scores, dates and codes made of digits. */
+  numeric?: boolean;
 };
 </script>
 <script setup lang="ts">
@@ -14,7 +16,9 @@ defineProps<{ items: AdminFact[] }>();
   <dl class="admin-facts">
     <div v-for="item in items" :key="item.label">
       <dt>{{ item.label }}</dt>
-      <dd :class="{ 'admin-code': item.mono }">{{ item.value }}</dd>
+      <dd :class="{ 'admin-code': item.mono, numeric: item.numeric }">
+        {{ item.value }}
+      </dd>
     </div>
   </dl>
 </template>

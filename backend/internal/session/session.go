@@ -31,7 +31,10 @@ type Data struct {
 	ContestantName string               `json:"contestant_name,omitempty"`
 	AdminName      string               `json:"admin_name,omitempty"`
 	ImpersonatedBy string               `json:"impersonated_by,omitempty"`
-	CreatedAt      time.Time            `json:"created_at"`
+	// ImpersonatorDiscordID identifies the admin behind an impersonation
+	// session, so its live update streams count against that admin.
+	ImpersonatorDiscordID string    `json:"impersonator_discord_id,omitempty"`
+	CreatedAt             time.Time `json:"created_at"`
 }
 
 var ErrNotFound = errors.New("session not found")

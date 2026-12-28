@@ -15,11 +15,11 @@ defineProps<{ visible: boolean }>();
   right: 8px;
   bottom: 8px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 8px 12px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
   pointer-events: none;
 }
 .tab-hint-enter-active,

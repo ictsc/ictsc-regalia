@@ -463,6 +463,34 @@ func TestPostgresStoreIntegration(t *testing.T) {
 			t.Fatalf("freeze audit entries = %d, err = %v", audits, err)
 		}
 	})
+
+	t.Run("keeps and clears the schedule.yaml sections beside shifted sections", func(t *testing.T) {
+		ctx := t.Context()
+		begin := time.Date(2026, 12, 12, 4, 0, 0, 0, time.UTC)
+		schedule := []core.Section{{Slug: "pr2", Beginning: begin, Ending: begin.Add(5 * time.Hour)}}
+		snapshot := core.ContentSnapshot{
+			CommitSHA: "f000000000000000000000000000000000000002", Repository: "ictsc/content", Ref: "refs/heads/main",
+			Manifest: core.Manifest{Version: 1, Sections: schedule}, FetchedAt: time.Now().UTC(),
+		}
+		active, err := fixture.store.ActiveContent(ctx)
+		expected := core.NoActiveContentCommit
+		if err == nil {
+			expected = active.CommitSHA
+		}
+		if _, err := fixture.store.ActivateContent(ctx, snapshot, expected); err != nil {
+			t.Fatalf("activate content: %v", err)
+		}
+		shifted := core.ShiftSections(schedule, -7*24*time.Hour)
+		stored, err := fixture.store.ReplaceActiveSections(ctx, shifted, schedule)
+		if err != nil || !stored.Manifest.Sections[0].Beginning.Equal(shifted[0].Beginning) ||
+			len(stored.Manifest.ScheduleSections) != 1 || !stored.Manifest.ScheduleSections[0].Beginning.Equal(begin) {
+			t.Fatalf("shifted manifest = %#v, err = %v", stored.Manifest, err)
+		}
+		stored, err = fixture.store.ReplaceActiveSections(ctx, schedule, nil)
+		if err != nil || !stored.Manifest.Sections[0].Beginning.Equal(begin) || stored.Manifest.ScheduleSections != nil {
+			t.Fatalf("reset manifest = %#v, err = %v", stored.Manifest, err)
+		}
+	})
 }
 
 func newPostgresFixture(t *testing.T) *postgresFixture {

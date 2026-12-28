@@ -89,7 +89,7 @@ watch(groups, showCurrentRailItem, { flush: "post" });
           <small>/ {{ p.maxScore }}</small></span
         ><span class="rail-title">{{ p.title }}</span
         ><span v-if="cooldownMinutes" class="rail-cooldown" aria-hidden="true"
-          >あと<b>{{ cooldownMinutes }}</b
+          >再提出まで<b>{{ cooldownMinutes }}</b
           >分</span
         ><em v-else-if="pending" class="rail-pending" aria-hidden="true"
           >採点中</em
@@ -116,7 +116,7 @@ watch(groups, showCurrentRailItem, { flush: "post" });
             >{{ p.score ? `${p.score.score}点` : "—" }} /
             {{ p.maxScore }}点満点</span
           ><span v-if="cooldownMinutes" class="preview-cooldown"
-            >再提出可能まで <b>{{ cooldownMinutes }}</b
+            >再提出まで<b>{{ cooldownMinutes }}</b
             >分</span
           ><span
             v-else-if="!p.submissionStatus?.isSubmittable"

@@ -57,7 +57,9 @@ const expires = ref("");
             form.name || "チーム名"
           }}</span></template
         >
-        <AdminFacts :items="[{ label: 'チームコード', value: code }]" />
+        <AdminFacts
+          :items="[{ label: 'チームコード', value: code, numeric: true }]"
+        />
         <form class="form-grid" @submit.prevent="$emit('save', { ...form })">
           <label
             >チーム名<input
@@ -127,7 +129,9 @@ const expires = ref("");
             <tbody>
               <tr v-for="i in invitations" :key="i.code">
                 <td class="admin-code">{{ i.code }}</td>
-                <td>{{ new Date(i.expires_at).toLocaleString("ja-JP") }}</td>
+                <td class="numeric">
+                  {{ new Date(i.expires_at).toLocaleString("ja-JP") }}
+                </td>
               </tr>
             </tbody>
           </table>

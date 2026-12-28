@@ -43,7 +43,7 @@ const commit = ref(props.initialCommit);
             :items="[
               { label: 'カテゴリ', value: problem.category },
               { label: 'セクション', value: problem.section_slug },
-              { label: '満点', value: problem.max_score },
+              { label: '満点', value: problem.max_score, numeric: true },
               { label: 'commit', value: problem.content_commit, mono: true },
               {
                 label: 'デフォルト採点担当者',

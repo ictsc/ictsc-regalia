@@ -6,6 +6,17 @@ export async function installCompetitionApi(
     nextSubmittableAt?: Record<string, string>;
     /** Secondary qualifier mode before the final reveal. */
     resultsHidden?: boolean;
+    /** Replaces the problem text of the given problems. */
+    problemBodies?: Record<string, string>;
+    /** 問題コードごとに題名とカテゴリを差し替える。 */
+    labels?: Record<string, { title: string; category: string }>;
+    /** Problems whose answers accept log attachments. */
+    allowAttachments?: string[];
+    /** Answers per problem, newest first; a null score is still being graded. */
+    answers?: Record<
+      string,
+      { number: number; submittedAt: string; score: number | null }[]
+    >;
   } = {},
 ) {
   await page.clock.setFixedTime(new Date("2026-09-02T12:00:00+09:00"));
@@ -50,17 +61,18 @@ export async function installCompetitionApi(
   const problems = definitions.map(
     ([code, title, category, max_score, section_slug, score]) => ({
       code,
-      title,
-      category,
+      title: options.labels?.[code!]?.title ?? title,
+      category: options.labels?.[code!]?.category ?? category,
       max_score,
       section_slug,
       answer_max_length: 3000,
-      allow_attachments: false,
+      allow_attachments: options.allowAttachments?.includes(code) ?? false,
       type: "NORMAL",
       body:
-        code === "B02"
+        options.problemBodies?.[code] ??
+        (code === "B02"
           ? "## 状況\n\n監視対象のコンテナ`api-gateway`が起動して数秒後に終了し、再起動を繰り返しています。利用者からは管理画面へ断続的に接続できないという報告があり、障害発生後からリクエストの一部がタイムアウトしています。\n\n## 調査内容\n\nホストにはSSH接続できます。Docker Composeで構成されたサービスで、アプリケーションの設定ファイルと直近のログを確認できます。原因を特定し、サービスが安定して稼働するように必要な設定を修正してください。既存のデータを削除したり、構成全体を作り直したりする必要はありません。\n\n## 確認事項\n\n修正後はコンテナの状態とログを確認し、再起動が発生しないことを確認してください。管理画面へのHTTPアクセスが正常に応答することも確認したうえで、原因、実施した変更、復旧確認の結果を回答欄に記載してください。"
-          : "## 状況\n\n指定されたサービスに接続できません。原因を特定し、必要な設定を修正してください。\n\n## 環境\n\n| ホスト | アドレス |\n| --- | --- |\n| router-a | 10.20.1.1 |\n\n```bash\nip route show\n```",
+          : "## 状況\n\n指定されたサービスに接続できません。原因を特定し、必要な設定を修正してください。\n\n## 環境\n\n| ホスト | アドレス |\n| --- | --- |\n| router-a | 10.20.1.1 |\n\n```bash\nip route show\n```"),
       score:
         score === null || options.resultsHidden
           ? null
@@ -108,6 +120,52 @@ export async function installCompetitionApi(
         competition_mode: options.resultsHidden
           ? "SECONDARY_QUALIFIER"
           : "STANDARD",
+      });
+    if (path === "/api/v1/contestant/teams")
+      return fulfillJson(route, {
+        teams: [
+          {
+            team: {
+              code: 12,
+              name: "KERNEL PANIC",
+              organization: "ICTSC",
+              member_limit: 5,
+              color: "#0083C3",
+            },
+            members: ["alice", "bob", "carol", "dave", "erin"].map((name) => ({
+              name,
+              display_name: `${name} 花子`,
+              self_introduction: name === "bob" ? "" : "ネットワーク担当です。",
+            })),
+          },
+          {
+            team: {
+              code: 13,
+              name: "ROUTE",
+              organization: "ICTSC",
+              member_limit: 5,
+              color: "#0083C3",
+            },
+            members: [
+              { name: "frank", display_name: "Frank", self_introduction: "" },
+            ],
+          },
+        ],
+      });
+    if (path === "/api/v1/contestant/rule")
+      return fulfillJson(route, {
+        rule: {
+          markdown:
+            "## 競技の進め方\n\n回答は何度でも提出できます。\n\n- 他のチームの環境へ接続しない\n\n| 種類 | 配点 |\n| --- | --- |\n| 記述式 | 100 |",
+        },
+      });
+    if (path === "/api/v1/contestant/profile")
+      return fulfillJson(route, {
+        profile: {
+          name: state.name,
+          display_name: "Alice",
+          self_introduction: "ネットワーク担当です。",
+        },
       });
     if (path === "/api/v1/contestant/ranking" && options.resultsHidden)
       return fulfillJson(route, {
@@ -179,9 +237,24 @@ export async function installCompetitionApi(
           state.submissions.push(route.request().postDataJSON().body);
           return fulfillJson(route, { answer: { number: 1 } }, 201);
         }
+        const answers = options.answers?.[match[1]!] ?? [];
         return fulfillJson(route, {
-          answers: [],
-          last_submitted_at: null,
+          answers: answers.map((answer) => ({
+            number: answer.number,
+            type: "DESCRIPTIVE",
+            submitted_at: answer.submittedAt,
+            content_commit: "a".repeat(40),
+            score:
+              answer.score === null
+                ? null
+                : {
+                    marked_score: answer.score,
+                    penalty: 0,
+                    score: answer.score,
+                    max_score: problem?.max_score ?? 0,
+                  },
+          })),
+          last_submitted_at: answers[0]?.submittedAt ?? null,
           submit_interval_seconds: 1200,
         });
       }

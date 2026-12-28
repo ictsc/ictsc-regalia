@@ -9,7 +9,7 @@ defineProps<{
   contestPhase: components["schemas"]["DevContestPhase"];
   busy: boolean;
 }>();
-defineEmits<{ setPhase: [phase: ContestPhase] }>();
+defineEmits<{ setPhase: [phase: ContestPhase]; reset: [] }>();
 
 const phases: { phase: ContestPhase; label: string; description: string }[] = [
   {
@@ -36,10 +36,19 @@ const format = (value: string) => new Date(value).toLocaleString("ja-JP");
   <AdminPanel title="開発用: 競技状態の切り替え">
     <p>
       開発モードかつ二次予選モードでのみ表示されます。セクションの数・長さ・間隔は保ったまま、現在時刻を基準に全体を前後へずらします。
+      ずらした量はコンテンツ更新（新しい commit
+      の取得）のあとも保たれます。終わったら「schedule.yaml
+      の日時に戻す」を押してください。
     </p>
     <AdminFacts
       :items="[
         { label: '現在の状態', value: labelOf(contestPhase.phase) },
+        {
+          label: '日時',
+          value: contestPhase.shifted
+            ? 'schedule.yaml からずらしています'
+            : 'schedule.yaml のとおり',
+        },
         ...contestPhase.sections.map((section) => ({
           label: section.slug,
           value: `${format(section.beginning)} 〜 ${format(section.ending)}`,
@@ -61,6 +70,14 @@ const format = (value: string) => new Date(value).toLocaleString("ja-JP");
         @click="$emit('setPhase', option.phase)"
       >
         {{ option.label }}にする
+      </button>
+      <button
+        type="button"
+        class="button-secondary"
+        :disabled="busy || !contestPhase.shifted"
+        @click="$emit('reset')"
+      >
+        schedule.yaml の日時に戻す
       </button>
     </div>
   </AdminPanel>

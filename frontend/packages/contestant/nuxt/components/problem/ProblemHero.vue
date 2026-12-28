@@ -27,10 +27,13 @@ defineProps<{
         </span>
         <span
           class="problem-cooldown"
-          :class="{ 'is-answer-closed': !open && !cooldownMinutes }"
+          :class="{
+            'is-answer-closed': !open && !cooldownMinutes,
+            'is-waiting': !!cooldownMinutes,
+          }"
         >
           <template v-if="cooldownMinutes"
-            ><span>再回答可能まで</span><strong>{{ cooldownMinutes }}</strong
+            ><span>再提出まで</span><strong>{{ cooldownMinutes }}</strong
             ><small>分</small></template
           ><span v-else>{{ open ? "回答受付中" : "回答終了" }}</span>
         </span>

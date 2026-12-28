@@ -104,6 +104,10 @@ type Manifest struct {
 	// RankingFreezeAt comes from schedule.yaml and is applied to the
 	// competition state when the snapshot is activated.
 	RankingFreezeAt *time.Time `json:"ranking_freeze_at,omitempty" yaml:"-"`
+	// ScheduleSections keeps the sections as written in schedule.yaml while
+	// the development contest phase switch has shifted Sections. It is empty
+	// when Sections follow schedule.yaml.
+	ScheduleSections []Section `json:"schedule_sections,omitempty" yaml:"-"`
 }
 
 type ContentSnapshot struct {

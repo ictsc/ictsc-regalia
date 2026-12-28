@@ -71,15 +71,22 @@ function onDrop(event: DragEvent, status: GradingStatus) {
             }}</span
           >
           <span class="grading-card-submitted">
-            <time :datetime="answer.submitted_at">{{
+            <time class="numeric" :datetime="answer.submitted_at">{{
               new Date(answer.submitted_at).toLocaleString("ja-JP")
             }}</time>
             <span class="grading-card-age"
-              >提出から {{ minutesSince(answer.submitted_at, now) }} 分</span
+              >提出から
+              <b class="numeric">{{
+                minutesSince(answer.submitted_at, now)
+              }}</b>
+              分</span
             >
           </span>
           <span v-if="answer.score"
-            >{{ answer.score.total }} / {{ answer.score.max }} 点</span
+            ><b class="numeric"
+              >{{ answer.score.total }} / {{ answer.score.max }}</b
+            >
+            点</span
           >
           <span
             v-if="answer.marking_blocked_reason"
@@ -95,7 +102,10 @@ function onDrop(event: DragEvent, status: GradingStatus) {
             >自分の担当</span
           >
           <span v-else
-            >担当: {{ answer.workflow.assignee_discord_id ?? "未設定" }}</span
+            >担当:
+            <span :class="{ numeric: answer.workflow.assignee_discord_id }">{{
+              answer.workflow.assignee_discord_id ?? "未設定"
+            }}</span></span
           >
           <span v-if="answer.workflow.assignment_source === 'CLAIMED'"
             >個別担当</span
@@ -150,21 +160,22 @@ function onDrop(event: DragEvent, status: GradingStatus) {
 </template>
 
 <style scoped>
+/* Three lanes separated by the gutter. Each lane opens with a rule, like
+   the panels above it, instead of a filled box. */
 .grading-board {
   display: grid;
   width: 100%;
   min-width: 0;
   grid-template-columns: repeat(3, minmax(300px, 1fr));
-  gap: 16px;
+  gap: var(--grid-gutter);
   align-items: start;
   overflow-x: auto;
 }
 .grading-column {
   min-width: 0;
-  min-height: 340px;
-  padding: 16px;
-  border: 1px solid var(--line-light);
-  background: var(--surface-hover);
+  min-height: 336px;
+  padding: calc(16px - 1px) 0 0;
+  border-top: 1px solid var(--line);
 }
 .grading-column-header {
   display: flex;
@@ -177,14 +188,14 @@ function onDrop(event: DragEvent, status: GradingStatus) {
   margin: 0;
 }
 .grading-card {
-  margin-bottom: 12px;
-  padding: 14px;
+  margin-bottom: 16px;
+  padding: calc(16px - 1px);
   border: 1px solid var(--line-light);
   background: var(--paper);
 }
 .grading-card-link {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   color: inherit;
   text-decoration: none;
 }
@@ -196,31 +207,34 @@ function onDrop(event: DragEvent, status: GradingStatus) {
 }
 .grading-card-link span,
 .grading-card-meta {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--muted);
 }
 .grading-card-submitted {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 0 12px;
 }
 .grading-card-link .grading-card-age {
   color: var(--accent);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.grading-card-link b {
+  font-weight: inherit;
+}
 .grading-card-link .grading-card-blocked {
   justify-self: start;
-  padding: 1px 8px;
+  padding: 3px 8px;
   border: 1px solid var(--line-light);
-  border-radius: 999px;
+  line-height: var(--leading-caption);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 .grading-card-meta {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   margin: 12px 0;
 }
 .grading-card-actions {
@@ -231,16 +245,17 @@ function onDrop(event: DragEvent, status: GradingStatus) {
 }
 .grading-card-actions label {
   display: grid;
-  gap: 4px;
-  font-size: 12px;
+  gap: 0;
+  font-size: var(--type-caption);
 }
 .grading-card-actions select {
   max-width: 135px;
-  padding: 6px;
+  padding: 3px 8px;
+  height: 32px;
 }
 .grading-card-actions button {
-  padding: 6px 8px;
+  padding: 3px 8px;
   min-height: 0;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 </style>

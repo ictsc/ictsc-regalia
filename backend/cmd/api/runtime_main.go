@@ -63,24 +63,30 @@ func run() error {
 		roles[role] = struct{}{}
 	}
 	svc := service.New(store, sessions, service.Config{
-		ContestantRedirectURI:  cfg.ContestantRedirectURI,
-		AdminRedirectURI:       cfg.AdminRedirectURI,
-		ContentRepository:      cfg.GitHubRepository,
-		ContentRef:             cfg.GitHubRef,
-		CallbackBaseURL:        cfg.CallbackBaseURL,
-		AdminGuildID:           cfg.DiscordAdminGuildID,
-		ContestantGuildID:      cfg.DiscordContestantGuildID,
-		DiscordRoleTeams:       cfg.DiscordRoleTeams,
-		AdminRoleIDs:           roles,
-		SecondaryQualifierMode: cfg.SecondaryQualifierMode,
-		DevTools:               cfg.DevFakeMode,
+		ContestantRedirectURI:            cfg.ContestantRedirectURI,
+		AdminRedirectURI:                 cfg.AdminRedirectURI,
+		ContentRepository:                cfg.GitHubRepository,
+		ContentRef:                       cfg.GitHubRef,
+		CallbackBaseURL:                  cfg.CallbackBaseURL,
+		AdminGuildID:                     cfg.DiscordAdminGuildID,
+		ContestantGuildID:                cfg.DiscordContestantGuildID,
+		DiscordRoleTeams:                 cfg.DiscordRoleTeams,
+		AdminRoleIDs:                     roles,
+		SecondaryQualifierMode:           cfg.SecondaryQualifierMode,
+		SecondaryQualifierAnswerInterval: cfg.SecondaryQualifierAnswerInterval,
+		DevTools:                         cfg.DevFakeMode,
 	})
 	svc.Discord, svc.Content, svc.Deployments = discordClient, contentClient, deploymentClient
 	svc.Events, svc.AnswerEvents = events.deployments, events.answers
 	if cfg.WebPushVAPIDPublicKey != "" {
+		pushPolicy, err := webpushadapter.NewEndpointPolicy(cfg.WebPushExtraAllowedHosts)
+		if err != nil {
+			return err
+		}
 		svc.WebPush = webpushadapter.New(webpushadapter.Config{
 			Subject: cfg.WebPushVAPIDSubject, PublicKey: cfg.WebPushVAPIDPublicKey, PrivateKey: cfg.WebPushVAPIDPrivateKey,
-		})
+		}, pushPolicy)
+		svc.WebPushEndpoints = pushPolicy
 		svc.VAPIDPublicKey = cfg.WebPushVAPIDPublicKey
 		go runAnnouncementPushDispatcher(ctx, svc)
 	}
@@ -92,6 +98,10 @@ func run() error {
 		SecureCookies: cfg.SecureCookies, AllowedOrigins: cfg.AllowedOrigins,
 		SStateCallbackToken: cfg.SStateCallbackToken, ReadTimeout: cfg.ReadHeaderTimeout,
 		StreamsDone: streamsDone,
+		StreamLimits: httpserver.StreamLimits{
+			PerContestant: cfg.SSEMaxStreamsPerContestant, PerAdmin: cfg.SSEMaxStreamsPerAdmin,
+			PerInstance: cfg.SSEMaxStreamsPerInstance,
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("build HTTP router: %w", err)

@@ -1,0 +1,19 @@
+{
+  "name": "@ictsc/layout-check",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit && prettier --check ."
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.62.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "prettier": "^3.3.3",
+    "typescript": "^6.0.0"
+  }
+}

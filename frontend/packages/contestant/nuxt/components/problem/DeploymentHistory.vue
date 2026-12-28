@@ -13,9 +13,15 @@ defineProps<{
 defineEmits<{ reset: [] }>();
 </script>
 <template>
-  <section class="content-section">
+  <section class="content-section deployment-section">
     <h2>再展開</h2>
-    <p>減点なしの上限: {{ penaltyThreshold }}回</p>
+    <p class="deployment-limit">
+      <span>減点なしの上限: </span
+      ><b
+        ><span class="numeric">{{ penaltyThreshold }}</span
+        >回</b
+      >
+    </p>
     <!-- Kept in the reading column, away from the answer submit button; the
          dialog still asks before anything is reset. -->
     <button
@@ -29,11 +35,69 @@ defineEmits<{ reset: [] }>();
     <p v-if="deploying" role="status">QUEUED — 再展開を要求中</p>
     <p v-if="streamError" role="alert">更新の接続を確認しています</p>
     <p v-if="!deployments.length">再展開履歴はありません。</p>
-    <ul>
+    <!-- Each field starts on a column line; the slashes are read aloud
+         but not shown. -->
+    <ul v-else class="deployment-list">
       <li v-for="d in deployments" :key="d.revision">
-        #{{ d.revision }} {{ d.status }} / 減点 {{ d.penalty }} / 残り
-        {{ d.allowedDeploymentCount }}回
+        <span class="numeric">#{{ d.revision }}</span
+        ><span>{{ ` ${d.status}` }}</span
+        ><span
+          ><span class="deployment-separator"> /</span> 減点
+          <span class="numeric">{{ d.penalty }}</span></span
+        ><span
+          ><span class="deployment-separator"> /</span> 残り
+          <span class="numeric">{{ d.allowedDeploymentCount }}</span
+          >回</span
+        >
       </li>
     </ul>
   </section>
 </template>
+
+<style scoped>
+.deployment-limit {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0;
+  line-height: var(--leading-body);
+}
+/* The digits' face must not make the line taller. */
+.deployment-limit .numeric {
+  line-height: 0;
+}
+.deployment-limit > span {
+  line-height: var(--leading-caption);
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.deployment-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Revision, status, penalty and remaining count each start on a column
+   line of the reading column. */
+.deployment-list li {
+  display: grid;
+  grid-template-columns: var(--col) var(--span-2) var(--col) minmax(0, 1fr);
+  column-gap: var(--grid-gutter);
+  min-height: 40px;
+  align-items: center;
+  border-bottom: var(--table-rule);
+}
+@media (max-width: 760px) {
+  .deployment-list li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px 0;
+  }
+}
+.deployment-separator {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+</style>

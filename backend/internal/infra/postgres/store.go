@@ -260,14 +260,21 @@ func (s *Store) GetContent(ctx context.Context, commit string) (core.ContentSnap
 }
 
 func (s *Store) readContent(ctx context.Context, notFoundStatus int, notFoundCode, notFoundMessage, predicate string, args ...any) (core.ContentSnapshot, error) {
-	var snapshot core.ContentSnapshot
-	var manifest []byte
-	err := s.pool.QueryRow(ctx, `
-		SELECT commit_sha,repository,git_ref,manifest,fetched_at,activated_at
-		FROM content_snapshots `+predicate, args...).Scan(
-		&snapshot.CommitSHA, &snapshot.Repository, &snapshot.Ref, &manifest, &snapshot.FetchedAt, &snapshot.ActivatedAt)
+	snapshot, err := scanContent(s.pool.QueryRow(ctx, contentSelect+predicate, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return core.ContentSnapshot{}, core.NewError(notFoundStatus, notFoundCode, notFoundMessage)
+	}
+	return snapshot, err
+}
+
+const contentSelect = `SELECT commit_sha,repository,git_ref,manifest,fetched_at,activated_at FROM content_snapshots `
+
+func scanContent(row scanner) (core.ContentSnapshot, error) {
+	var snapshot core.ContentSnapshot
+	var manifest []byte
+	err := row.Scan(&snapshot.CommitSHA, &snapshot.Repository, &snapshot.Ref, &manifest, &snapshot.FetchedAt, &snapshot.ActivatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return core.ContentSnapshot{}, err
 	}
 	if err != nil {
 		return core.ContentSnapshot{}, dbError(err)

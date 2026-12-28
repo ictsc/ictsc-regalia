@@ -3,6 +3,10 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { addCopyButtons, copyCode } from "../code-copy";
 import { renderMarkdown, type ImageUrl } from "../markdown";
 import { renderDiagrams } from "../mermaid";
+import { fitTablesToGrid } from "../table-grid";
+import { fitDiagramsToFields } from "../figure-field";
+import { snapToBaseline } from "../baseline";
+import { justifyParagraphs } from "../justify";
 import ImageViewer from "./ImageViewer.vue";
 const props = defineProps<{
   source: string;
@@ -55,8 +59,14 @@ watch(
 );
 function drawDiagrams() {
   // A diagram that cannot be drawn keeps showing its source.
-  if (props.diagrams && root.value)
-    renderDiagrams(root.value).catch(() => undefined);
+  const target = root.value;
+  if (props.diagrams && target)
+    renderDiagrams(target)
+      .then(() => {
+        fitDiagramsToFields(target);
+        snapToBaseline(target);
+      })
+      .catch(() => undefined);
 }
 // v-html replaces the code blocks on every render, so add the buttons and
 // draw the diagrams again.
@@ -67,9 +77,23 @@ watch(
       if (!root.value) return;
       addCopyButtons(root.value);
       drawDiagrams();
+      fitTables();
     }),
   { flush: "post" },
 );
+// Table columns take whole grid columns and every block keeps to the text
+// lines, and text ends on the column's edge; all change with the page width, once the web fonts load and when
+// an image arrives.
+function fitTables() {
+  if (!root.value) return;
+  fitTablesToGrid(root.value);
+  snapToBaseline(root.value);
+  justifyParagraphs(root.value);
+}
+function onLoad(event: Event) {
+  if (event.target instanceof HTMLImageElement) fitTables();
+}
+let resizeObserver: ResizeObserver | undefined;
 // Diagrams are drawn in the theme's colors, so redraw them when it changes.
 let themeObserver: MutationObserver | undefined;
 onMounted(() => {
@@ -78,6 +102,31 @@ onMounted(() => {
     attributes: true,
     attributeFilter: ["data-theme"],
   });
+  // The page's columns follow <main>; the text itself also changes width on
+  // its own, when the answer field beside it is dragged wider. Only a change
+  // of width counts: the height changes that snapping itself causes must not
+  // start it again.
+  const widths = new Map<Element, number>();
+  // Without layout, as in unit tests, there is nothing to watch.
+  if ("ResizeObserver" in window) {
+    resizeObserver = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        if (widths.get(target) === contentRect.width) continue;
+        widths.set(target, contentRect.width);
+        changed = true;
+      }
+      if (changed) fitTables();
+    });
+    for (const element of [root.value, root.value?.closest("main")])
+      if (element) resizeObserver.observe(element);
+  }
+  // Images do not bubble their load event; listen while it is captured.
+  root.value?.addEventListener("load", onLoad, true);
+  document.fonts?.ready.then(fitTables).catch(() => undefined);
+  // A web font's files load only once text needs them, so some arrive after
+  // fonts.ready has settled.
+  document.fonts?.addEventListener?.("loadingdone", fitTables);
 });
 
 /** Copy buttons and images live in v-html, so clicks are handled here. */
@@ -101,6 +150,9 @@ async function onClick(event: MouseEvent) {
 
 onBeforeUnmount(() => {
   themeObserver?.disconnect();
+  resizeObserver?.disconnect();
+  root.value?.removeEventListener("load", onLoad, true);
+  document.fonts?.removeEventListener?.("loadingdone", fitTables);
   for (const timer of copyTimers) clearTimeout(timer);
 });
 </script>

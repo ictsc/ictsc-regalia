@@ -47,12 +47,12 @@ const form = reactive({
             </thead>
             <tbody>
               <tr v-for="t in teams" :key="t.code">
-                <td>{{ t.code }}</td>
+                <td class="numeric">{{ t.code }}</td>
                 <td>
                   <NuxtLink :to="`/teams/${t.code}`">{{ t.name }}</NuxtLink>
                 </td>
                 <td>{{ t.organization }}</td>
-                <td>{{ t.member_limit }}</td>
+                <td class="numeric">{{ t.member_limit }}</td>
               </tr>
             </tbody>
           </table>

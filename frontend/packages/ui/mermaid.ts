@@ -89,6 +89,160 @@ export function removeExternalReferences(root: Element) {
         element.removeAttribute(attribute.name);
 }
 
+function siteFont(style: CSSStyleDeclaration): string {
+  return style.getPropertyValue("--sans-id").trim() || style.fontFamily;
+}
+
+/**
+ * Mermaid measures labels with the fonts loaded when it draws, so load the
+ * label face first: IBM Plex Sans JP for Latin text and Zen Kaku Gothic New
+ * (bold) for Japanese, as fonts.ts loads them.
+ */
+async function loadLabelFonts(element: Element) {
+  const size =
+    getComputedStyle(element).getPropertyValue("--type-body").trim() || "16px";
+  const family = siteFont(getComputedStyle(element));
+  await Promise.all([
+    document.fonts.load(`400 ${size} ${family}`, "Aa0"),
+    document.fonts.load(`700 ${size} ${family}`, "あ漢"),
+  ]).catch(() => undefined);
+}
+
+/**
+ * The weight of the site's own drawings: 2px outlines and lines, bold
+ * labels, and one emphasis that authors give a node with ":::accent" (or
+ * "class id accent"): accent fill with paper text, or in the dark theme,
+ * where light text on the accent is hard to read, accent text on a light
+ * fill.
+ */
+function emphasisCSS(
+  paper: string,
+  ink: string,
+  accent: string,
+  dark: boolean,
+): string {
+  const fill = dark ? ink : accent;
+  const text = dark ? accent : paper;
+  return `
+    .node rect, .node polygon, .node circle, .node ellipse, .node path,
+    .cluster rect, .actor, .note, .task, rect.labelBox {
+      stroke-width: 2px;
+    }
+    .flowchart-link, .edgePath .path, .messageLine0, .messageLine1,
+    .relation, .transition {
+      stroke-width: 2px;
+    }
+    .nodeLabel, .edgeLabel, .label, .actor, .messageText, .noteText,
+    .taskText, .sectionTitle, .titleText, text {
+      font-weight: 700;
+    }
+    .edgeLabel, .edgeLabel p, .labelBkg {
+      background-color: ${paper};
+    }
+    .node.accent rect, .node.accent polygon, .node.accent circle,
+    .node.accent ellipse, .node.accent path {
+      fill: ${fill} !important;
+      stroke: ${fill} !important;
+    }
+    .node.accent .nodeLabel, .node.accent .nodeLabel *, .node.accent text {
+      color: ${text} !important;
+      fill: ${text} !important;
+    }
+    marker path { stroke: ${ink}; }
+  `;
+}
+
+/**
+ * Mermaid settings in the site's colors (styles.css): ink lines and text on
+ * the page's paper, nodes outlined rather than filled, and the accent only
+ * where Mermaid marks something (active and critical items). Both themes
+ * read the custom properties, so dark mode follows the site.
+ */
+export function siteTheme(element: Element) {
+  const style = getComputedStyle(element);
+  const color = (name: string, fallback: string) =>
+    style.getPropertyValue(name).trim() || fallback;
+  const paper = color("--paper", "#ffffff");
+  const ink = color("--ink", "#1d1d1d");
+  const accent = color("--accent", "#e40046");
+  const muted = color("--disabled", "#6f6f6f");
+  return {
+    theme: "base" as const,
+    darkMode: document.documentElement.dataset.theme === "dark",
+    // The site's label face and text size, so a diagram drawn at its own size
+    // reads like the page around it.
+    fontFamily: siteFont(style),
+    // Straight segments sit better on the grid than Mermaid's curves.
+    flowchart: { curve: "linear" as const },
+    themeCSS: emphasisCSS(
+      paper,
+      ink,
+      accent,
+      document.documentElement.dataset.theme === "dark",
+    ),
+    themeVariables: {
+      background: paper,
+      fontSize: style.getPropertyValue("--type-body").trim() || "16px",
+      primaryColor: paper,
+      primaryTextColor: ink,
+      primaryBorderColor: ink,
+      secondaryColor: paper,
+      secondaryTextColor: ink,
+      secondaryBorderColor: ink,
+      tertiaryColor: paper,
+      tertiaryTextColor: ink,
+      tertiaryBorderColor: ink,
+      lineColor: ink,
+      textColor: ink,
+      mainBkg: paper,
+      nodeBorder: ink,
+      nodeTextColor: ink,
+      clusterBkg: paper,
+      clusterBorder: muted,
+      titleColor: ink,
+      edgeLabelBackground: paper,
+      noteBkgColor: paper,
+      noteTextColor: ink,
+      noteBorderColor: muted,
+      actorBkg: paper,
+      actorBorder: ink,
+      actorTextColor: ink,
+      actorLineColor: ink,
+      signalColor: ink,
+      signalTextColor: ink,
+      labelBoxBkgColor: paper,
+      labelBoxBorderColor: ink,
+      labelTextColor: ink,
+      loopTextColor: ink,
+      activationBkgColor: paper,
+      activationBorderColor: ink,
+      sequenceNumberColor: paper,
+      sectionBkgColor: paper,
+      altSectionBkgColor: paper,
+      taskBkgColor: paper,
+      taskBorderColor: ink,
+      taskTextColor: ink,
+      taskTextOutsideColor: ink,
+      activeTaskBkgColor: accent,
+      activeTaskBorderColor: accent,
+      critBkgColor: accent,
+      critBorderColor: accent,
+      doneTaskBkgColor: muted,
+      doneTaskBorderColor: muted,
+      gridColor: muted,
+      todayLineColor: accent,
+      pie1: ink,
+      pie2: accent,
+      pie3: muted,
+      pieStrokeColor: paper,
+      pieOuterStrokeColor: ink,
+      pieTitleTextColor: ink,
+      pieSectionTextColor: paper,
+      pieLegendTextColor: ink,
+    },
+  };
+}
+
 /**
  * Draws every .mermaid-diagram under root in the current theme. A diagram
  * that cannot be parsed keeps showing its source with a note.
@@ -97,15 +251,16 @@ export function renderDiagrams(root: ParentNode): Promise<void> {
   const diagrams = [...root.querySelectorAll<HTMLElement>(".mermaid-diagram")];
   if (!diagrams.length) return Promise.resolve();
   const run = queue.then(async () => {
-    const mermaid = await loadMermaid();
-    const dark = document.documentElement.dataset.theme === "dark";
+    const [mermaid] = await Promise.all([
+      loadMermaid(),
+      loadLabelFonts(diagrams[0]!),
+    ]);
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
       secure,
       dompurifyConfig,
-      theme: dark ? "dark" : "default",
-      fontFamily: getComputedStyle(diagrams[0]!).fontFamily,
+      ...siteTheme(diagrams[0]!),
     });
     for (const diagram of diagrams) {
       const source = diagram.querySelector(".mermaid-source")?.textContent;

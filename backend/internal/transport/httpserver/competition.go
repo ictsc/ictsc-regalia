@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/ictsc/ictsc-regalia/backend/internal/core"
+	"github.com/ictsc/ictsc-regalia/backend/internal/service"
 	api "github.com/ictsc/ictsc-regalia/backend/internal/transport/api"
 )
 
@@ -87,27 +88,35 @@ func (h *Handler) toAPIDashboardSchedule(state core.CompetitionState) api.Dashbo
 }
 
 func (h *Handler) GetAdminDevContestPhase(ctx context.Context, _ api.GetAdminDevContestPhaseRequestObject) (api.GetAdminDevContestPhaseResponseObject, error) {
-	phase, sections, err := h.service.ContestPhase(ctx)
+	phase, err := h.service.ContestPhase(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetAdminDevContestPhase200JSONResponse{ContestPhase: h.toAPIDevContestPhase(phase, sections)}, nil
+	return api.GetAdminDevContestPhase200JSONResponse{ContestPhase: h.toAPIDevContestPhase(phase)}, nil
 }
 
 func (h *Handler) ReplaceAdminDevContestPhase(ctx context.Context, request api.ReplaceAdminDevContestPhaseRequestObject) (api.ReplaceAdminDevContestPhaseResponseObject, error) {
 	if request.Body == nil || !request.Body.Phase.Valid() {
 		return nil, core.NewError(http.StatusUnprocessableEntity, "validation_error", "phase must be BEFORE, DURING or AFTER")
 	}
-	phase, sections, err := h.service.SetDevContestPhase(ctx, core.ContestPhase(request.Body.Phase))
+	phase, err := h.service.SetDevContestPhase(ctx, core.ContestPhase(request.Body.Phase))
 	if err != nil {
 		return nil, err
 	}
-	return api.ReplaceAdminDevContestPhase200JSONResponse{ContestPhase: h.toAPIDevContestPhase(phase, sections)}, nil
+	return api.ReplaceAdminDevContestPhase200JSONResponse{ContestPhase: h.toAPIDevContestPhase(phase)}, nil
 }
 
-func (h *Handler) toAPIDevContestPhase(phase core.ContestPhase, sections []core.Section) api.DevContestPhase {
-	mapped := make([]api.ContestantScheduleSection, 0, len(sections))
-	for _, section := range sections {
+func (h *Handler) ResetAdminDevContestPhase(ctx context.Context, _ api.ResetAdminDevContestPhaseRequestObject) (api.ResetAdminDevContestPhaseResponseObject, error) {
+	phase, err := h.service.ResetDevContestPhase(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.ResetAdminDevContestPhase200JSONResponse{ContestPhase: h.toAPIDevContestPhase(phase)}, nil
+}
+
+func (h *Handler) toAPIDevContestPhase(phase service.DevContestPhase) api.DevContestPhase {
+	mapped := make([]api.ContestantScheduleSection, 0, len(phase.Sections))
+	for _, section := range phase.Sections {
 		mapped = append(mapped, api.ContestantScheduleSection{Slug: section.Slug, Beginning: section.Beginning, Ending: section.Ending})
 	}
 	sort.SliceStable(mapped, func(i, j int) bool {
@@ -116,5 +125,5 @@ func (h *Handler) toAPIDevContestPhase(phase core.ContestPhase, sections []core.
 		}
 		return mapped[i].Beginning.Before(mapped[j].Beginning)
 	})
-	return api.DevContestPhase{Enabled: h.service.DevContestPhaseEnabled(), Phase: api.ContestPhase(phase), Sections: mapped}
+	return api.DevContestPhase{Enabled: h.service.DevContestPhaseEnabled(), Phase: api.ContestPhase(phase.Phase), Sections: mapped, Shifted: phase.Shifted}
 }

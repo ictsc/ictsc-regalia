@@ -23,6 +23,9 @@ type Runtime struct {
 	// every score from contestants until the final reveal, and redeploys
 	// problems through rstate instead of SState.
 	SecondaryQualifierMode bool
+	// SecondaryQualifierAnswerInterval replaces the 20-minute answer interval
+	// in secondary qualifier mode, where only the latest answer is graded.
+	SecondaryQualifierAnswerInterval time.Duration
 
 	DiscordClientID          string
 	DiscordClientSecret      string
@@ -63,6 +66,15 @@ type Runtime struct {
 	WebPushVAPIDPublicKey  string
 	WebPushVAPIDPrivateKey string
 	WebPushVAPIDSubject    string
+	// WebPushExtraAllowedHosts adds push service hosts to the built-in
+	// allowlist. Each is an ASCII host name matched exactly.
+	WebPushExtraAllowedHosts []string
+
+	// SSE stream limits per API instance; 0 disables one. Per-account
+	// limits count every stream of one account (deployments and answers).
+	SSEMaxStreamsPerContestant int
+	SSEMaxStreamsPerAdmin      int
+	SSEMaxStreamsPerInstance   int
 }
 
 func LoadRuntime() (Runtime, error) {
@@ -129,6 +141,21 @@ func LoadRuntime() (Runtime, error) {
 		WebPushVAPIDPublicKey:    strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PUBLIC_KEY")),
 		WebPushVAPIDPrivateKey:   strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_PRIVATE_KEY")),
 		WebPushVAPIDSubject:      strings.TrimSpace(os.Getenv("ICTSC_WEB_PUSH_VAPID_SUBJECT")),
+		WebPushExtraAllowedHosts: csvEnv("ICTSC_WEB_PUSH_EXTRA_ALLOWED_HOSTS"),
+	}
+	for _, limit := range []struct {
+		name     string
+		target   *int
+		fallback int
+	}{
+		{"ICTSC_SSE_MAX_STREAMS_PER_CONTESTANT", &cfg.SSEMaxStreamsPerContestant, 6},
+		{"ICTSC_SSE_MAX_STREAMS_PER_ADMIN", &cfg.SSEMaxStreamsPerAdmin, 10},
+		{"ICTSC_SSE_MAX_STREAMS_PER_INSTANCE", &cfg.SSEMaxStreamsPerInstance, 600},
+	} {
+		*limit.target, err = nonNegativeIntEnv(limit.name, limit.fallback)
+		if err != nil {
+			return Runtime{}, err
+		}
 	}
 	if raw := os.Getenv("ICTSC_API_READ_HEADER_TIMEOUT"); raw != "" {
 		cfg.ReadHeaderTimeout, err = positiveDuration("ICTSC_API_READ_HEADER_TIMEOUT", raw)
@@ -138,6 +165,13 @@ func LoadRuntime() (Runtime, error) {
 	}
 	if raw := os.Getenv("ICTSC_API_SHUTDOWN_TIMEOUT"); raw != "" {
 		cfg.ShutdownTimeout, err = positiveDuration("ICTSC_API_SHUTDOWN_TIMEOUT", raw)
+		if err != nil {
+			return Runtime{}, err
+		}
+	}
+	cfg.SecondaryQualifierAnswerInterval = defaultSecondaryQualifierAnswerInterval
+	if raw := strings.TrimSpace(os.Getenv("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS")); raw != "" {
+		cfg.SecondaryQualifierAnswerInterval, err = nonNegativeSeconds("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS", raw)
 		if err != nil {
 			return Runtime{}, err
 		}
@@ -172,6 +206,9 @@ func LoadRuntime() (Runtime, error) {
 func (c Runtime) Validate() error {
 	if strings.TrimSpace(c.Address) == "" {
 		return fmt.Errorf("ICTSC_API_ADDRESS is required")
+	}
+	if c.SecondaryQualifierAnswerInterval < 0 {
+		return fmt.Errorf("ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS must not be negative")
 	}
 	if len(c.AllowedOrigins) == 0 {
 		return fmt.Errorf("ICTSC_ALLOWED_ORIGINS must contain at least one origin")
@@ -268,6 +305,35 @@ func positiveDuration(name, value string) (time.Duration, error) {
 		return 0, fmt.Errorf("%s must be a positive duration", name)
 	}
 	return duration, nil
+}
+
+func nonNegativeIntEnv(name string, fallback int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer", name)
+	}
+	return value, nil
+}
+
+// defaultSecondaryQualifierAnswerInterval only guards against accidental
+// double submits: secondary qualifier mode grades just the latest answer and
+// hides scores until the final reveal, so resubmitting gains nothing.
+const defaultSecondaryQualifierAnswerInterval = time.Minute
+
+// maxAnswerIntervalSeconds bounds the configurable answer interval to one
+// day, which is far longer than any contest needs and avoids overflow.
+const maxAnswerIntervalSeconds = 24 * 60 * 60
+
+func nonNegativeSeconds(name, value string) (time.Duration, error) {
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds < 0 || seconds > maxAnswerIntervalSeconds {
+		return 0, fmt.Errorf("%s must be an integer number of seconds between 0 and %d", name, maxAnswerIntervalSeconds)
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 func boolEnv(name string, fallback bool) (bool, error) {

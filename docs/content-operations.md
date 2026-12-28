@@ -100,6 +100,7 @@ OIDC token と API token は別物です。前者は「どの workflow からの
 | `ICTSC_GITHUB_API_TOKEN` | 1-2 で作った読み取り専用 token（Secret で管理） |
 | `ICTSC_GITHUB_SCHEDULE_PATH` | 既定 `schedule.yaml` のままでよい |
 | `ICTSC_SECONDARY_QUALIFIER_MODE` | 二次予選なら `true`（再展開は rstate を使う。設定は [rstate-integration.md](rstate-integration.md)） |
+| `ICTSC_SECONDARY_QUALIFIER_ANSWER_INTERVAL_SECONDS` | 二次予選モードでの回答の提出間隔（秒）。既定 `60`、`0` で間隔なし。二次予選モード以外は常に20分 |
 
 設定は起動時に検証されます。値を変えたら API を再起動してください。
 
@@ -164,3 +165,15 @@ force push はしないでください。
 開発 fake mode（`ICTSC_DEV_FAKE_MODE=true`）では、`ICTSC_GITHUB_REPOSITORY` を設定したときだけ
 GitHub から取り込みます。OIDC の項目も起動時に必須なので、手動反映だけを試す場合も仮の値を入れてください。
 `ICTSC_ALLOW_INSECURE_UPSTREAMS=true` にすると、`ICTSC_GITHUB_API_BASE_URL` に http の URL を使えます。
+
+### 競技状態の切り替え（開発 fake mode かつ二次予選モード）
+
+運営画面「競技設定」の「競技中にする」などは、有効なコンテンツのセクション時刻を現在時刻基準でずらします。
+ずらす前の `schedule.yaml` の日時も一緒に保存するので、
+
+- 競技中にコンテンツ更新（新しい commit の取得）をしても、同じだけずらしたまま反映し、競技状態は変わりません。
+  `schedule.yaml` の日時を書き換えた commit なら、新しい日時を同じだけずらします。
+- 終わったら「schedule.yaml の日時に戻す」（`DELETE /api/v1/admin/dev/contest-phase`）で元の日時に戻します。
+  コンテンツ更新では戻りません。
+
+本番（開発 fake mode でない）では切り替えは使えず、セクション時刻は常に `schedule.yaml` のとおりです。

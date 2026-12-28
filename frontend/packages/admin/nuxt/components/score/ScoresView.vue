@@ -50,6 +50,7 @@ defineEmits<{ recalculate: []; reveal: []; retry: [] }>();
             {
               label: '凍結時刻',
               value: new Date(ranking.frozen_at).toLocaleString('ja-JP'),
+              numeric: true,
             },
           ]"
         />
@@ -64,9 +65,9 @@ defineEmits<{ recalculate: []; reveal: []; retry: [] }>();
             </thead>
             <tbody>
               <tr v-for="r in ranking?.ranking" :key="r.team_code">
-                <td>{{ r.rank }}</td>
+                <td class="numeric">{{ r.rank }}</td>
                 <td>{{ r.team_name }}</td>
-                <td>{{ r.score }}</td>
+                <td class="numeric">{{ r.score }}</td>
               </tr>
             </tbody>
           </table>
@@ -92,9 +93,9 @@ defineEmits<{ recalculate: []; reveal: []; retry: [] }>();
               <tr v-for="s in scores" :key="`${s.team.code}:${s.problem.code}`">
                 <td>{{ s.team.name }}</td>
                 <td>{{ s.problem.code }} {{ s.problem.title }}</td>
-                <td>{{ s.score }}</td>
-                <td>{{ s.marked_score }}</td>
-                <td>{{ s.penalty }}</td>
+                <td class="numeric">{{ s.score }}</td>
+                <td class="numeric">{{ s.marked_score }}</td>
+                <td class="numeric">{{ s.penalty }}</td>
               </tr>
             </tbody>
           </table>

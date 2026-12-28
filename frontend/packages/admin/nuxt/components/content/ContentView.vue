@@ -102,10 +102,12 @@ const stateLabels: Record<string, string> = {
                 <tbody>
                   <tr v-for="s in sections.data?.sections" :key="s.slug">
                     <td>{{ s.slug }}</td>
-                    <td>
+                    <td class="numeric">
                       {{ new Date(s.beginning).toLocaleString("ja-JP") }}
                     </td>
-                    <td>{{ new Date(s.ending).toLocaleString("ja-JP") }}</td>
+                    <td class="numeric">
+                      {{ new Date(s.ending).toLocaleString("ja-JP") }}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -139,7 +141,7 @@ const stateLabels: Record<string, string> = {
                       }}</NuxtLink>
                     </td>
                     <td>{{ p.category }}</td>
-                    <td>{{ p.max_score }}</td>
+                    <td class="numeric">{{ p.max_score }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -172,7 +174,7 @@ const stateLabels: Record<string, string> = {
                         a.title
                       }}</NuxtLink>
                     </td>
-                    <td>
+                    <td class="numeric">
                       {{ new Date(a.effective_from).toLocaleString("ja-JP") }}
                     </td>
                   </tr>

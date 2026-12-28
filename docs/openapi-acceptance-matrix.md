@@ -69,6 +69,7 @@
 | `getAdminImage` | `GET /api/v1/admin/images/{image_name}` | strict handler ✓ | service + store/adapter ✓ | Admin Markdown images | contract |
 | `getAdminDevContestPhase` | `GET /api/v1/admin/dev/contest-phase` | strict handler ✓ | service + store/adapter ✓ | Admin /settings（開発用） | contract |
 | `replaceAdminDevContestPhase` | `PUT /api/v1/admin/dev/contest-phase` | strict handler ✓ | service + store/adapter ✓ | Admin /settings（開発用） | contract |
+| `resetAdminDevContestPhase` | `DELETE /api/v1/admin/dev/contest-phase` | strict handler ✓ | service + store/adapter ✓ | Admin /settings（開発用） | contract |
 
 ## Cross-cutting acceptance gates
 
