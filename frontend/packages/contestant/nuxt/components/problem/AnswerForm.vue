@@ -256,7 +256,7 @@ function confirm() {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
-/* The same state label as the problem list and rail (styles.css). */
+/* The same state label as the problem list (styles.css). */
 .answer-cooldown {
   margin: 8px 0 0;
   color: var(--accent);
@@ -318,14 +318,14 @@ function confirm() {
   width: 16px;
   height: 16px;
 }
-/* Beside the problem text the field fills the first screen: 256px above it,
+/* Beside the problem text the field fills the first screen: 264px above it,
    and 184px below for the length, the log attachments, the cooldown and the
    submit button. In whole 8px modules, and no higher than dragging allows. */
 .answer-edit-area {
   --answer-above: 0px;
   --answer-height: max(
     240px,
-    round(down, min(100vh - 440px - var(--answer-above), 70vh), 8px)
+    round(down, min(100vh - 448px - var(--answer-above), 70vh), 8px)
   );
 }
 /* The choice between two drafts, 192px and 16px below it, or 24px more where

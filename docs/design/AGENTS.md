@@ -65,7 +65,7 @@ ICTSC スコアサーバの画面を、`DESIGN.md` のとおりに素の HTML �
    node check.mjs contestant-problems=problems.html admin-overview=http://localhost:3001/admin/
    ```
 
-   全部が `ok` になるまで直す。下がまとめて同じだけずれていたら、その上にある最初のずれを直す。横だけなら書体と列、縦だけなら `p` の余白と骨組みの抜けを疑う。`filter-open` と `menu-open` の表は、その `<details>` に `open` を付けたページだけを通す。`submission-diff` は、4行目を選んでコメントの欄を開いた形で作る。`rail-hover` は静止した HTML では作れないので、3件目の問題のリンクにフォーカスを当てて 2 の手順で測るか、検査から外して報告に書く。検査は明るい表示（`data-theme="light"`）で行う。
+   全部が `ok` になるまで直す。下がまとめて同じだけずれていたら、その上にある最初のずれを直す。横だけなら書体と列、縦だけなら `p` の余白と骨組みの抜けを疑う。`filter-open`、`switcher-open`、`menu-open` の表は、その `<details>` に `open` を付けたページだけを通す。`submission-diff` は、4行目を選んでコメントの欄を開いた形で作る。検査は明るい表示（`data-theme="light"`）で行う。
 2. Playwright が使えないときは、ブラウザの表示領域を 1440×900、900×900、375×900（運営は 1440 と 375）にし、`check.mjs` の `inspect` をコンソールに貼って `inspect()` を実行する。`texts` と `boxes` の `[x, y, 幅, 高さ]` を付録B と比べる（±2px）。`faults` は空になる。
 3. ブラウザも使えないときは、1章の式と各部品の「位置」で座標を計算し、付録B と比べる。測っていないことを報告に書く。
 4. `ok` が言うのは、付録B の文字と箱が ±2px にあり、色が 3章にあり、角丸と影がなく、数字だけの文字が `--mono` であることだけ。次は目で見る。
@@ -102,7 +102,7 @@ const inspect = () => {
     return getComputedStyle(probe).color;
   })]);
   probe.remove();
-  const ownColors = `.shiki, .mermaid-diagram, .team-badge, .rail-stage-label, .code-copy, .attachment-download, .answer-attachment-remove,
+  const ownColors = `.shiki, .mermaid-diagram, .team-badge, .code-copy, .attachment-download, .answer-attachment-remove,
     .grading-diff-hunk, .grading-diff-omitted, .is-removed, .is-selected, [type=checkbox], [type=file]`;
   const offGrid = `.markdown, .notification-dot, .mobile-menu summary, .team-badge, .column-filter-menu, .grading-panes`;
   for (const e of document.body.querySelectorAll("*")) {

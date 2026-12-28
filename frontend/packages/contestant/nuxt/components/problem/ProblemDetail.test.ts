@@ -4,7 +4,7 @@ import AnswerForm from "./AnswerForm.vue";
 import AnswerHistory from "./AnswerHistory.vue";
 import DeploymentHistory from "./DeploymentHistory.vue";
 import ProblemHero from "./ProblemHero.vue";
-import ProblemRail from "./ProblemRail.vue";
+import ProblemSwitcher from "./ProblemSwitcher.vue";
 import ResetDialog from "./ResetDialog.vue";
 import type { Problem } from "~/features/models";
 
@@ -43,34 +43,58 @@ const problem = (code: string, score?: number): Problem => ({
       : { markedScore: score, penalty: 0, score, maxScore: 100 },
 });
 
-describe("ProblemRail", () => {
-  it("marks the current problem and shows cooldown or grading state", () => {
-    const wrapper = mount(ProblemRail, {
-      props: {
-        currentCode: "A02",
-        items: [
-          { problem: problem("A01", 40), cooldownMinutes: 0, pending: false },
-          { problem: problem("A02"), cooldownMinutes: 5, pending: false },
-          { problem: problem("A03"), cooldownMinutes: 0, pending: true },
-        ],
-      },
+describe("ProblemSwitcher", () => {
+  const mountSwitcher = () =>
+    mount(ProblemSwitcher, {
+      props: { currentCode: "A02", problems: [problem("A01"), problem("A02")] },
       global,
+      attachTo: document.body,
     });
-    const links = wrapper.findAllComponents(RouterLinkStub).slice(1);
+  const open = (wrapper: ReturnType<typeof mountSwitcher>) => {
+    const menu = wrapper.find("details").element;
+    menu.open = true;
+    return menu;
+  };
+
+  it("lists the problems by section and marks the current one", () => {
+    const wrapper = mountSwitcher();
+    const links = wrapper.findAllComponents(RouterLinkStub);
     expect(links.map((link) => link.props("to"))).toEqual([
+      "/problems",
       "/problems/A01",
       "/problems/A02",
-      "/problems/A03",
     ]);
-    expect(links[1]!.attributes("aria-current")).toBe("page");
-    expect(links[1]!.classes()).toEqual(
-      expect.arrayContaining(["is-active", "has-status"]),
+    expect(links[2]!.attributes("aria-current")).toBe("page");
+    expect(links[1]!.attributes("aria-current")).toBeUndefined();
+    expect(wrapper.find("nav h2").text()).toBe("2日目");
+    expect(wrapper.find("nav").attributes("aria-label")).toBe(
+      "問題を切り替える",
     );
-    expect(links[1]!.find(".rail-cooldown").text()).toBe("再提出まで5分");
-    expect(links[1]!.attributes("aria-label")).toContain("再提出可能まで5分");
-    expect(links[2]!.find(".rail-pending").text()).toBe("採点中");
-    expect(links[0]!.attributes("aria-label")).toContain("40点 / 100点満点");
-    expect(wrapper.find(".rail-stage-label").text()).toBe("2日目");
+    wrapper.unmount();
+  });
+
+  it("closes on Escape, on a press outside and on choosing a problem", async () => {
+    const wrapper = mountSwitcher();
+    const summary = wrapper.find("summary").element;
+
+    let menu = open(wrapper);
+    await wrapper.find("details").trigger("keydown", { key: "Escape" });
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+
+    menu = open(wrapper);
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(menu.open).toBe(false);
+
+    menu = open(wrapper);
+    await wrapper.findAll("nav a")[0]!.trigger("click");
+    expect(menu.open).toBe(false);
+    wrapper.unmount();
+
+    // The page is remounted on the chosen problem.
+    const next = mountSwitcher();
+    expect(document.activeElement).toBe(next.find("summary").element);
+    next.unmount();
   });
 });
 

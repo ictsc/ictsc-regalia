@@ -12,5 +12,5 @@ export function withContestantFrame(color: string = teamColor): Decorator {
 
 // Mirrors the problem detail page: sections live inside the content grid.
 export const withDetailContent: Decorator = () => ({
-  template: `<div class="detail-layout is-rail-hidden"><article class="problem-content"><div class="content-grid"><story /></div></article></div>`,
+  template: `<div class="detail-layout"><article class="problem-content"><div class="content-grid"><story /></div></article></div>`,
 });
