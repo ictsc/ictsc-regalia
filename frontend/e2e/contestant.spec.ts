@@ -682,8 +682,7 @@ test("Nuxtの問題一覧、下書き復元、利用者分離とモバイル表�
   await page
     .locator(".problem-heading")
     .first()
-    .locator("summary")
-    .nth(2)
+    .locator("summary", { hasText: "カテゴリ" })
     .click();
   await page.getByRole("checkbox", { name: "ネットワーク" }).first().check();
   await expect(page.locator(".problem-row:not(.problem-heading)")).toHaveCount(
@@ -911,7 +910,7 @@ test("問題一覧の文字の下端は、状態の有無によらずどの行�
   await installCompetitionApi(page, {
     nextSubmittableAt: { A02: "2026-09-02T12:32:00+09:00" },
   });
-  for (const width of [1440, 1200, 900]) {
+  for (const width of [1440, 1200, 1101, 900]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/problems");
     await expect(page.locator(".problem-cooldown-badge")).toHaveCount(1);
@@ -935,12 +934,18 @@ test("問題一覧の文字の下端は、状態の有無によらずどの行�
             ".problem-id b",
             ".problem-score-value b",
             ".problem-category",
-            ".problem-title-text",
+            // Narrower, the title has a line of its own.
+            ...(window.innerWidth > 1100 ? [".problem-title-text"] : []),
           ].map(baseline),
           spill: badge
             ? badge.getBoundingClientRect().right -
               badge.parentElement!.getBoundingClientRect().right
             : 0,
+          // Every score ends on the same edge as its row.
+          short:
+            row.getBoundingClientRect().right -
+            row.querySelector(".problem-score-value")!.getBoundingClientRect()
+              .right,
         };
       }),
     );
@@ -948,6 +953,7 @@ test("問題一覧の文字の下端は、状態の有無によらずどの行�
     for (const row of rows) {
       expect(row.height).toBe(rows[0]!.height);
       expect(row.spill).toBeLessThanOrEqual(0);
+      expect(Math.abs(row.short)).toBeLessThan(0.6);
       for (const y of row.baselines)
         expect(Math.abs(y - expected)).toBeLessThan(0.6);
     }
@@ -976,9 +982,7 @@ test("以前のデモで止めた時計が残っていても、待ち時間は�
   await expect(page.locator(".competition-clock span")).toHaveText(
     "デモモード",
   );
-  await expect(page.locator(".problem-cooldown-badge")).toHaveText(
-    "再提出まで10分",
-  );
+  await expect(page.locator(".problem-cooldown-badge")).toHaveText("10分後");
 });
 
 test("本文は右端まで揃い、字間が広がりすぎる段落だけ左揃えにする @layout", async ({
@@ -1017,7 +1021,9 @@ test("本文は右端まで揃い、字間が広がりすぎる段落だけ左�
   }
 });
 
-test("再提出待ちの間は採点中ではなく待ち時間を表示する", async ({ page }) => {
+test("再提出待ちの時間は得点と別の列に出し、採点中の表示と並ぶ", async ({
+  page,
+}) => {
   await installCompetitionApi(page, {
     nextSubmittableAt: { A02: "2026-09-02T12:10:00+09:00" },
   });
@@ -1038,10 +1044,11 @@ test("再提出待ちの間は採点中ではなく待ち時間を表示する",
   );
   await page.goto("/problems");
   const row = page.locator('a.problem-row[href="/problems/A02"]');
-  await expect(row.locator(".problem-cooldown-badge")).toHaveText(
-    "再提出まで10分",
+  await expect(row.locator(".problem-cooldown-badge")).toHaveText("10分後");
+  await expect(row.locator(".problem-score .problem-pending")).toHaveText(
+    "採点中",
   );
-  await expect(row.locator(".problem-pending")).toHaveCount(0);
+  await expect(row.locator(".problem-score")).not.toContainText("分後");
   await expect(
     page.locator('a.problem-row[href="/problems/A04"] .problem-cooldown-badge'),
   ).toHaveCount(0);
@@ -1840,7 +1847,7 @@ test("取り込める上限の長さの題名とカテゴリでも、一覧の�
         const text = row.querySelector(".problem-title-text")!;
         return {
           height: row.getBoundingClientRect().height,
-          apart: category.right <= title.left || category.top >= title.bottom,
+          apart: title.right <= category.left || category.top >= title.bottom,
           whole: text.scrollWidth <= text.clientWidth,
         };
       }),

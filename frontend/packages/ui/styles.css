@@ -754,8 +754,9 @@ main.workspace {
   outline-offset: 4px;
 }
 /* Each problem is a row of fields on the page's columns: the ID takes one
-   column, the score one, the category two and the title the rest. Text
-   starts on the column line, and the gutter keeps the fields apart. */
+   column, the title six, the category two, the wait one and the score two.
+   Text starts on the column line, except the score, which ends on it so the
+   figures line up. */
 .problem-row {
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
@@ -763,40 +764,13 @@ main.workspace {
   min-height: var(--table-row-height);
   align-items: stretch;
 }
-@media (min-width: 761px) {
-  .problem-row > :nth-child(1) {
-    grid-column: span 1;
-  }
-  .problem-row > :nth-child(2),
-  .problem-row > :nth-child(3) {
-    grid-column: span 2;
-  }
-  .problem-row > :nth-child(4) {
-    grid-column: span 7;
-  }
-}
-@media (max-width: 1000px) and (min-width: 761px) {
-  .problem-row > :nth-child(4) {
-    grid-column: span 3;
-  }
-}
-/* From here a column holds the score's longest state ("再提出まで32分"),
-   so the score takes one; in narrower columns it keeps two. */
-@media (min-width: 1440px) {
+@media (min-width: 1101px) {
   .problem-row > :nth-child(2) {
-    grid-column: span 1;
+    grid-column: span 6;
   }
-  .problem-row > :nth-child(4) {
-    grid-column: span 8;
-  }
-}
-/* "問題ID / 状態" is wider than one narrow column. */
-@media (max-width: 1360px) and (min-width: 761px) {
-  .problem-heading .filter-label-desktop {
-    display: none;
-  }
-  .problem-heading .filter-label-mobile {
-    display: inline;
+  .problem-row > :nth-child(3),
+  .problem-row > :nth-child(5) {
+    grid-column: span 2;
   }
 }
 a.problem-row {
@@ -853,6 +827,20 @@ a.problem-row.is-answer-closed .problem-score small {
   display: block;
   padding: 0;
 }
+.problem-heading > span.heading-score {
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.heading-score > span {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.heading-score .column-filter-menu {
+  right: 0;
+  left: auto;
+}
 .column-filter {
   position: relative;
   width: 100%;
@@ -871,9 +859,6 @@ a.problem-row.is-answer-closed .problem-score small {
   white-space: nowrap;
 }
 .column-filter summary::-webkit-details-marker {
-  display: none;
-}
-.filter-label-mobile {
   display: none;
 }
 .column-filter summary::after {
@@ -1010,12 +995,11 @@ a.problem-row.is-answer-closed .problem-score small {
 }
 .problem-row > span.problem-score {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
   font-family: var(--mono);
-  text-align: left;
+  white-space: nowrap;
 }
 .problem-score-value {
   display: flex;
@@ -1031,10 +1015,13 @@ a.problem-row.is-answer-closed .problem-score small {
   font-size: var(--type-caption);
   white-space: nowrap;
 }
-/* The ID, score, category and title share one baseline, centered in the row
-   at the same height in every row; the score's state hangs under it, in the
-   space below, and does not move it. */
-@media (min-width: 761px) {
+/* An empty cell still has a line, or its bottom edge would stand in for its
+   baseline and stretch the row. */
+.problem-wait:empty::before {
+  content: "\200b";
+}
+/* Every field is one line, and they share one baseline. */
+@media (min-width: 1101px) {
   a.problem-row {
     /* Fixed, as every row has one line of each: a state label or a fallback
        font a pixel taller must not push the rows below off the grid. */
@@ -1043,22 +1030,80 @@ a.problem-row.is-answer-closed .problem-score small {
     padding: 16px 0 0;
     line-height: var(--leading-body);
   }
-  a.problem-row > span:not(.problem-id, .problem-score),
+  a.problem-row > span:not(.problem-id),
   a.problem-row > .problem-id {
     align-items: baseline;
-  }
-  a.problem-row > span.problem-score {
-    justify-content: flex-start;
-    gap: 0;
-  }
-  /* Closer to the score than to the rule below. */
-  a.problem-row .problem-score > :not(.problem-score-value) {
-    margin-top: -2px;
   }
   /* Smaller type on a shared baseline must not make the line taller. */
   a.problem-row .problem-score-value small,
   a.problem-row .problem-title .answer-closed-label {
     line-height: var(--leading-caption);
+  }
+}
+/* Too narrow for one line: the title takes the first, and the ID, category,
+   wait and score the second. Below this width six columns no longer hold the
+   longest title after its label. */
+@media (max-width: 1100px) {
+  /* span: outranks `.problem-row > span:not(.problem-id)`. */
+  .problem-heading > span:nth-child(1),
+  .problem-heading > span:nth-child(2),
+  .problem-heading > span:nth-child(4) {
+    display: none;
+  }
+  .problem-heading {
+    display: flex;
+  }
+  .problem-heading > span.heading-score {
+    margin-left: auto;
+  }
+  a.problem-row {
+    /* The category keeps four characters; the score wraps before it does. */
+    grid-template-columns: var(--col) minmax(4em, 1fr) auto auto;
+    grid-template-areas:
+      "title title title title"
+      "id category wait score";
+    grid-template-rows: 32px minmax(32px, auto);
+    align-items: baseline;
+    min-width: 0;
+    padding: 12px 0 calc(12px - 1px);
+    /* Shorter than the 32px track, so that aligning mixed typefaces on one
+       baseline does not stretch it. */
+    line-height: var(--leading-body);
+  }
+  a.problem-row > .problem-id {
+    grid-area: id;
+    align-items: baseline;
+  }
+  a.problem-row > span.problem-title {
+    grid-area: title;
+    align-items: baseline;
+    min-width: 0;
+    line-height: var(--leading-lead);
+  }
+  a.problem-row > span.problem-category {
+    grid-area: category;
+    display: block;
+    min-width: 0;
+    font-size: var(--type-caption);
+    line-height: var(--leading-caption);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  a.problem-row > span.problem-wait {
+    grid-area: wait;
+    align-items: baseline;
+  }
+  a.problem-row > span.problem-score {
+    grid-area: score;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 0;
+  }
+  a.problem-row .problem-score-value small {
+    line-height: var(--leading-caption);
+  }
+  a.problem-row .problem-title .answer-closed-label {
+    line-height: 0;
   }
 }
 /* State labels, the same in the list, the rail, the problem's header and
@@ -1067,7 +1112,7 @@ a.problem-row.is-answer-closed .problem-score small {
    team; grading and submitted are information, in ink. The minutes are in
    the mono face so the label does not shift as it counts down. */
 .problem-score .problem-pending,
-.problem-score .problem-cooldown-badge,
+.problem-cooldown-badge,
 .rail-cooldown,
 .rail-pending {
   color: var(--ink);
@@ -1078,11 +1123,10 @@ a.problem-row.is-answer-closed .problem-score small {
   line-height: var(--leading-caption);
   white-space: nowrap;
 }
-.problem-score .problem-cooldown-badge,
+.problem-cooldown-badge,
 .rail-cooldown {
   color: var(--accent);
 }
-.problem-score .problem-cooldown-badge b,
 .problem-rail .rail-cooldown b,
 .problem-rail .preview-cooldown b,
 .problem-cooldown strong {
@@ -1092,8 +1136,13 @@ a.problem-row.is-answer-closed .problem-score small {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.problem-cooldown-badge b {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 a.problem-row.is-answer-closed .problem-score .problem-pending,
-a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
+a.problem-row.is-answer-closed .problem-cooldown-badge {
   background: none;
   color: inherit;
 }
@@ -2150,92 +2199,11 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .problem-table {
     min-width: 0;
   }
-  .problem-heading {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  /* span: outranks the desktop `.problem-row > span:not(.problem-id)`. */
-  .problem-heading > span:last-child {
-    display: none;
-  }
-  /* The score heading without a filter, flush left like the summaries. */
-  .problem-heading > span.score-filter:not(.problem-heading-filter) {
-    justify-content: flex-start;
-    padding: 0;
-    font-size: var(--type-caption);
-  }
-  .filter-label-desktop {
-    display: none;
-  }
-  .filter-label-mobile {
-    display: inline;
-  }
   .column-filter summary {
-    justify-content: flex-start;
     gap: 4px;
-    padding: 0;
-    font-size: var(--type-caption);
-  }
-  .problem-heading-filter:nth-child(2) .column-filter-menu {
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  .problem-heading-filter:nth-child(3) .column-filter-menu {
-    right: 0;
-    left: auto;
   }
   .column-filter-menu {
     width: min(220px, calc(100vw - 28px));
-  }
-  a.problem-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "id score"
-      "title title"
-      "category category";
-    grid-template-rows: 32px 32px;
-    gap: 4px 8px;
-    min-width: 0;
-    padding: 12px 0 calc(12px - 1px);
-  }
-  a.problem-row .problem-id {
-    grid-area: id;
-    min-width: 0;
-    min-height: 32px;
-    align-items: baseline;
-    align-self: baseline;
-    padding-left: 0;
-    line-height: 32px;
-  }
-  a.problem-row > .problem-score {
-    /* The state goes before the score, on the ID's line. */
-    grid-area: score;
-    flex-direction: row-reverse;
-    align-items: baseline;
-    align-self: baseline;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 0;
-    line-height: 32px;
-  }
-  a.problem-row > .problem-title {
-    grid-area: title;
-    display: flex;
-    align-items: baseline;
-    min-width: 0;
-    padding: 0;
-    font-size: var(--type-lead);
-    line-height: var(--leading-lead);
-  }
-  a.problem-row > .problem-title .answer-closed-label {
-    line-height: 0;
-  }
-  a.problem-row > .problem-category {
-    grid-area: category;
-    padding: 0;
-    font-size: var(--type-caption);
-    line-height: var(--leading-caption);
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .linked-page-heading {
     gap: 16px;

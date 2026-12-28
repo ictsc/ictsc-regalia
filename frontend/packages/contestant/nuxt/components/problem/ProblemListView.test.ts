@@ -91,9 +91,26 @@ describe("ProblemListView", () => {
       ),
     });
     expect(row(wrapper, "A02").find(".problem-cooldown-badge").text()).toBe(
-      "再提出まで5分",
+      "5分後",
+    );
+    expect(row(wrapper, "A02").find(".problem-wait").text()).toContain(
+      "再提出可能まで5分",
     );
     expect(row(wrapper, "A03").find(".problem-pending").text()).toBe("採点中");
+  });
+
+  it("reads the number, title, category, wait and score in that order", () => {
+    const [first] = mountList({
+      items: [{ ...items[1]!, cooldownMinutes: 9 }],
+    }).findAll("a.problem-row");
+    expect(first!.findAll(":scope > span").map((c) => c.classes()[0])).toEqual([
+      "problem-id",
+      "problem-title",
+      "problem-category",
+      "problem-wait",
+      "problem-score",
+    ]);
+    expect(first!.find(".problem-score").text()).toBe("40/ 100");
   });
 
   it("shows the empty and error states", async () => {
@@ -124,7 +141,8 @@ describe("ProblemListView", () => {
     expect(wrapper.find(".score-filter details").exists()).toBe(false);
     expect(
       wrapper
-        .findAll(".column-filter-menu fieldset")[0]!
+        .findAll(".column-filter-menu fieldset")
+        .find((f) => f.find("legend").text() === "状態で絞り込む")!
         .findAll("label")
         .map((l) => l.text()),
     ).toEqual(["未回答", "提出済み"]);
