@@ -3,7 +3,12 @@ import type { Rank, ScheduleEntry } from "./models";
 // The waves of the ranking: when each team earned its points. Time runs along
 // the contest only; the breaks and nights between its sections are left out.
 
-export type WaveTick = { label: string; position: number };
+export type WaveTick = {
+  label: string;
+  position: number;
+  /** Left out where the wave is narrow. */
+  minor?: boolean;
+};
 /** SVG paths in a waveWidth x waveHeight box, and where the line ends. */
 export type RankingWave = { line: string; area: string; endY: number };
 export type RankingWaves = {
@@ -45,8 +50,7 @@ function contestIntervals(entries: ScheduleEntry[]): Interval[] {
 /** How much of the contest had passed at time; breaks do not count. */
 function contestTime(intervals: Interval[], time: number): number {
   return intervals.reduce(
-    (total, { start, end }) =>
-      total + Math.max(0, Math.min(time, end) - start),
+    (total, { start, end }) => total + Math.max(0, Math.min(time, end) - start),
     0,
   );
 }
@@ -59,7 +63,7 @@ function axisTicks(intervals: Interval[], length: number): WaveTick[] {
   const starts: { time: number; day: number }[] = [];
   const hours: number[] = [];
   for (const { start, end } of intervals) {
-    for (let time = start; time < end; ) {
+    for (let time = start; time < end;) {
       const day = jstDay(time);
       if (starts.at(-1)?.day !== day) starts.push({ time, day });
       time = (day + 1) * 24 * hour - 9 * hour;
@@ -80,9 +84,10 @@ function axisTicks(intervals: Interval[], length: number): WaveTick[] {
   const step = Math.ceil(visible.length / 5);
   return visible
     .filter((_, index) => index % step === 0)
-    .map((time) => ({
+    .map((time, index) => ({
       label: `${jst(time).getUTCHours()}時`,
       position: position(time),
+      minor: index % 2 === 1,
     }));
 }
 
@@ -118,7 +123,8 @@ export function rankingWaves(
         bumps.reduce(
           (sum, { center, points }) =>
             sum +
-            points * Math.exp(-(((index / samples - center) / spread) ** 2) / 2),
+            points *
+              Math.exp(-(((index / samples - center) / spread) ** 2) / 2),
           0,
         ),
       ),

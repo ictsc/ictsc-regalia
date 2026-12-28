@@ -32,7 +32,9 @@ const time = (at: string) =>
     <h1 class="page-title">順位表</h1>
     <p v-if="snapshot && !snapshot.hidden" class="ranking-note">
       <span v-if="snapshot.frozenAt"
-        >{{ time(snapshot.frozenAt) }}で凍結中。以降の得点は結果発表で入ります</span
+        >{{
+          time(snapshot.frozenAt)
+        }}で凍結中。以降の得点は結果発表で入ります</span
       ><span v-else-if="snapshot.fetchedAt"
         >{{ time(snapshot.fetchedAt) }} 時点</span
       ><span v-if="chart.waves.size">波は、点が取れた時間</span>
@@ -52,6 +54,7 @@ const time = (at: string) =>
               v-for="tick in chart.ticks"
               :key="tick.label"
               class="ranking-wave-tick"
+              :class="{ 'is-minor': tick.minor }"
               :style="{ left: `${tick.position * 100}%` }"
               aria-hidden="true"
               >{{ tick.label }}</span

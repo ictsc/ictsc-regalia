@@ -104,7 +104,7 @@ const inspect = () => {
   probe.remove();
   const ownColors = `.shiki, .mermaid-diagram, .team-badge, .rail-stage-label, .code-copy, .attachment-download, .answer-attachment-remove,
     .grading-diff-hunk, .grading-diff-omitted, .is-removed, .is-selected, [type=checkbox], [type=file]`;
-  const offGrid = `.markdown, .notification-dot, .mobile-menu summary, .team-badge, .column-filter-menu, .grading-panes`;
+  const offGrid = `.markdown, .notification-dot, .mobile-menu summary, .team-badge, .column-filter-menu, .grading-panes, .ranking-wave`;
   for (const e of document.body.querySelectorAll("*")) {
     const s = getComputedStyle(e), box = place(e.getBoundingClientRect()), closed = e.closest("details:not([open])");
     if (!box[2] || !box[3] || s.visibility === "hidden" || e.closest(".visually-hidden, .katex, svg *")) continue;
@@ -126,7 +126,7 @@ const inspect = () => {
       const used = [words.length && s.color, filled && s.backgroundColor, ...sides.map((side) => s[`border${side}Color`])];
       for (const color of used) if (color && !colors.has(color)) faults.add(`3章にない色 ${color}: ${name}`);
     }
-    const round = parseFloat(s.borderTopLeftRadius) && !e.matches(".notification-dot, [type=checkbox]");
+    const round = parseFloat(s.borderTopLeftRadius) && !e.matches(".notification-dot, .ranking-wave i, [type=checkbox]");
     if (round || /\) [\d.-]+px [\d.-]+px [1-9]/.test(s.boxShadow)) faults.add(`角丸か、ぼけた影: ${name}`);
     const lined = filled || sides.includes("Top") || sides.includes("Bottom");
     const off = [box[1], box[1] + box[3]].some((y) => Math.abs(y / 8 - Math.round(y / 8)) > 0.07);
