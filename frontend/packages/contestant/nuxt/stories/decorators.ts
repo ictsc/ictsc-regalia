@@ -6,7 +6,7 @@ import { teamColor } from "./fixtures";
 export function withContestantFrame(color: string = teamColor): Decorator {
   return () => ({
     setup: () => ({ style: teamStyle(color) }),
-    template: `<div :style="style"><story /><footer class="site-footer"><span>ICTSC 2026 / REGALIA</span><span>競技システム</span></footer></div>`,
+    template: `<div :style="style"><story /><footer class="site-footer"><span>競技システム REGALIA</span><span>ICTSC 2026</span></footer></div>`,
   });
 }
 
