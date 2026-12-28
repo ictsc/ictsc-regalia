@@ -8,7 +8,7 @@ import {
   subscribeDeployments,
   mapDeployment,
 } from "~/features/deployment";
-import { draftKey, loadDraft, saveDraft } from "~/features/draft";
+import { draftKey } from "~/features/draft";
 import { fetchActivity } from "~/features/activity";
 import { remainingCooldownSeconds } from "~/features/problem/cooldown";
 import type { AttachmentFile } from "@ictsc/ui/attachments";
@@ -26,18 +26,14 @@ import ProblemRail, {
   type ProblemRailItem,
 } from "~/components/problem/ProblemRail.vue";
 import ResetDialog from "~/components/problem/ResetDialog.vue";
-definePageMeta({ key: (route) => route.fullPath });
+// 過去の回答(?answer=)を開いても書きかけの回答と添付を保持するため、ページコンポーネントを再生成しない。
+definePageMeta({ key: (route) => String(route.params.code) });
 const route = useRoute();
 const code = String(route.params.code);
-const requestedAnswer = Array.isArray(route.query.answer)
-  ? route.query.answer[0]
-  : route.query.answer;
-const selectedAnswerNumber =
-  typeof requestedAnswer === "string" &&
-  Number.isSafeInteger(Number(requestedAnswer)) &&
-  Number(requestedAnswer) > 0
-    ? Number(requestedAnswer)
-    : null;
+const selectedAnswerNumber = computed(() => {
+  const number = Number(route.query.answer);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+});
 const { viewer } = useSession();
 const { data: competition } = await useCompetition();
 const { data: activity } = await useAsyncData("activity", () =>
@@ -51,17 +47,14 @@ let latestAnswers: Awaited<ReturnType<typeof fetchAnswers>> | undefined;
 let deploymentsVersion = 0;
 let latestDeployments: Awaited<ReturnType<typeof fetchDeployments>> = [];
 const { data, error, pending, refresh } = await useAsyncData(
-  `problem:${code}:answer:${selectedAnswerNumber ?? "none"}`,
+  `problem:${code}`,
   async () => {
     const request = ++answersRequest;
     const version = deploymentsVersion;
-    const [problem, answers, deployments, selectedAnswer] = await Promise.all([
+    const [problem, answers, deployments] = await Promise.all([
       fetchProblem(api, code),
       fetchAnswers(api, code),
       fetchDeployments(api, code),
-      selectedAnswerNumber == null
-        ? Promise.resolve(null)
-        : fetchAnswer(api, code, selectedAnswerNumber),
     ]);
     return {
       problem,
@@ -69,10 +62,28 @@ const { data, error, pending, refresh } = await useAsyncData(
         request !== answersRequest && latestAnswers ? latestAnswers : answers,
       deployments:
         version !== deploymentsVersion ? latestDeployments : deployments,
-      selectedAnswer,
     };
   },
   { deep: true },
+);
+const {
+  data: fetchedAnswer,
+  error: selectedAnswerError,
+  refresh: refreshSelectedAnswer,
+} = useAsyncData(
+  () => `problem:${code}:answer:${selectedAnswerNumber.value ?? "none"}`,
+  async () => {
+    const number = selectedAnswerNumber.value;
+    return number == null
+      ? null
+      : { number, ...(await fetchAnswer(api, code, number)) };
+  },
+);
+// 選択した回答番号が変わると、取得完了まで前の回答が fetchedAnswer に残るため番号で照合する。
+const selectedAnswer = computed(() =>
+  fetchedAnswer.value?.number === selectedAnswerNumber.value
+    ? fetchedAnswer.value
+    : null,
 );
 useHead({
   title: computed(() =>
@@ -105,10 +116,18 @@ watch(answerHeight, (height) => {
     /* The height just is not remembered. */
   }
 });
-const body = ref(""),
-  attachments = ref<AttachmentFile[]>([]),
-  savedAt = ref(""),
-  saveError = ref(""),
+const {
+  body,
+  savedAt,
+  error: saveError,
+  others: otherDrafts,
+  choose: chooseDraft,
+} = useDraft(
+  viewer.value?.state === "CONTESTANT"
+    ? draftKey(viewer.value.profile.name, viewer.value.team.code, code)
+    : null,
+);
+const attachments = ref<AttachmentFile[]>([]),
   actionError = ref<unknown>(),
   sending = ref(false),
   deploying = ref(false),
@@ -118,34 +137,6 @@ const now = useClock(false),
   retryAt = ref(0);
 const displayNow = useClock();
 const problemCooldown = useProblemCooldown();
-const key = computed(() =>
-  viewer.value?.state === "CONTESTANT"
-    ? draftKey(viewer.value.profile.name, viewer.value.team.code, code)
-    : null,
-);
-onMounted(() => {
-  if (key.value) {
-    try {
-      const draft = loadDraft(localStorage, key.value);
-      body.value = draft?.body ?? "";
-      savedAt.value = draft?.savedAt ?? "";
-    } catch {
-      saveError.value =
-        "下書きを読み込めません。このブラウザの保存設定を確認してください。";
-    }
-  }
-});
-watch(body, (value) => {
-  if (key.value) {
-    try {
-      savedAt.value = saveDraft(localStorage, key.value, value).savedAt;
-      saveError.value = "";
-    } catch {
-      saveError.value =
-        "下書きを保存できません。入力内容をコピーして保管してください。";
-    }
-  }
-});
 const nextSubmittableAt = computed(() => {
   const metadata = data.value?.answers.metadata;
   const intervalEnd = metadata?.lastSubmittedAt
@@ -195,12 +186,12 @@ const open = computed(() => {
     (!s.submittableUntil || now.value < Date.parse(s.submittableUntil))
   );
 });
-async function submit() {
+async function submit(answerBody: string) {
   sending.value = true;
   actionError.value = undefined;
   submitted.value = false;
   try {
-    await submitAnswer(api, code, body.value, attachments.value);
+    await submitAnswer(api, code, answerBody, attachments.value);
     attachments.value = [];
     submitted.value = true;
     // 提出で変わるのは回答履歴だけ。全体を取り直すと、その間に SSE で
@@ -218,12 +209,10 @@ async function submit() {
     sending.value = false;
   }
 }
-let unsubscribe: (() => void) | undefined;
 const streamError = ref(false);
-function connect() {
-  unsubscribe?.();
+useVisibleStream(() => {
   streamError.value = false;
-  unsubscribe = subscribeDeployments(
+  return subscribeDeployments(
     code,
     (message) => {
       if (!data.value) return;
@@ -243,9 +232,7 @@ function connect() {
       streamError.value = true;
     },
   );
-}
-onMounted(connect);
-onUnmounted(() => unsubscribe?.());
+});
 // チームメイトの提出や採点で、この問題の回答履歴だけを更新する。
 // 選択中の回答の本文と添付は提出後に変わらないので取り直さない。
 async function refreshAnswers() {
@@ -259,6 +246,10 @@ onAnswerChange((problemCode) => {
   if (problemCode === undefined || problemCode === code)
     refreshAnswers().catch((e) => console.error("回答履歴の更新に失敗", e));
 });
+// 問題文と回答は非同期で描画されて位置が変わるため、描画のたびにスクロール位置を合わせる。
+function scrollToSelectedAnswer() {
+  document.getElementById("selected-answer")?.scrollIntoView();
+}
 async function redeploy() {
   resetOpen.value = false;
   deploying.value = true;
@@ -288,6 +279,22 @@ const deploymentBusy = computed(
       ["QUEUED", "DEPLOYING"].includes(d.status),
     ),
 );
+// 問題名の下に、進行中の再展開とこの画面を開いている間に終わった再展開の状態を表示する。
+const watchedRevision = ref<number>();
+watch(
+  () => data.value?.deployments[0],
+  (latest) => {
+    if (latest && ["QUEUED", "DEPLOYING"].includes(latest.status))
+      watchedRevision.value = latest.revision;
+  },
+  { immediate: true },
+);
+const deploymentStatus = computed(() => {
+  const latest = data.value?.deployments[0];
+  return latest?.revision === watchedRevision.value
+    ? latest?.status
+    : undefined;
+});
 const score = computed(
   () => competition.value?.problems.find((p) => p.code === code)?.score,
 );
@@ -307,6 +314,7 @@ const score = computed(
               :max-score="data.problem.maxScore"
               :cooldown-minutes="cooldownMinutes"
               :open="open"
+              :deployment-status="deploymentStatus"
             />
             <div
               ref="contentGrid"
@@ -317,7 +325,11 @@ const score = computed(
             >
               <section class="reading-section">
                 <div class="reading-copy">
-                  <MarkdownContent :source="data.problem.body" diagrams />
+                  <MarkdownContent
+                    :source="data.problem.body"
+                    diagrams
+                    @rendered="scrollToSelectedAnswer"
+                  />
                 </div>
               </section>
               <AnswerForm
@@ -332,14 +344,16 @@ const score = computed(
                 :cooldown-seconds="cooldown"
                 :saved-at="savedAt"
                 :save-error="saveError"
+                :other-drafts="otherDrafts"
                 :action-error="actionError"
                 :max-length="data.problem.answerMaxLength"
                 :allow-attachments="data.problem.allowAttachments"
                 @submit="submit"
+                @choose-draft="chooseDraft"
               />
               <DeploymentHistory
                 :deployments="data.deployments"
-                :penalty-threshold="data.problem.penaltyThreashold"
+                :penalty-threshold="data.problem.penaltyThreshold"
                 :deploying="deploying"
                 :stream-error="streamError"
                 :reset-disabled="!data.problem.redeployable || !!deploymentBusy"
@@ -350,15 +364,17 @@ const score = computed(
                 :answers="data.answers.answers"
                 :results-hidden="resultsHidden"
                 :selected-answer-number="selectedAnswerNumber"
-                :selected-answer-body="data.selectedAnswer?.answerBody"
-                :selected-answer-attachments="data.selectedAnswer?.attachments"
+                :selected-answer="selectedAnswer"
+                :selected-answer-error="selectedAnswerError"
+                @retry="refreshSelectedAnswer"
+                @rendered="scrollToSelectedAnswer"
               />
             </div>
           </article></div></template
     ></RequestState>
     <ResetDialog
       v-model:open="resetOpen"
-      :penalty-threshold="data?.problem.penaltyThreashold"
+      :penalty-threshold="data?.problem.penaltyThreshold"
       @confirm="redeploy"
     />
   </main>

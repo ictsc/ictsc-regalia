@@ -42,6 +42,18 @@ describe("createRefetchScheduler", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
+  it("replaces a later full refetch with an earlier one", () => {
+    const refetch = vi.fn();
+    const scheduler = createRefetchScheduler<string>(refetch);
+    scheduler.refetchAll(2000);
+    vi.advanceTimersByTime(500);
+    scheduler.refetchAll(0);
+    vi.advanceTimersByTime(0);
+    expect(refetch).toHaveBeenCalledExactlyOnceWith(null);
+    vi.advanceTimersByTime(10_000);
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it("drops a scheduled refetch on cancel", () => {
     const refetch = vi.fn();
     const scheduler = createRefetchScheduler<string>(refetch);

@@ -155,8 +155,6 @@ export function makeDeployment(
     revision,
     status,
     requestedAt: new Date(fixedNow - (10 - revision) * 600_000).toISOString(),
-    allowedDeploymentCount: Math.max(0, 3 - revision),
-    thresholdExceeded: revision > 3,
     penalty: revision > 3 ? 10 * (revision - 3) : 0,
     ...overrides,
   };

@@ -1,12 +1,20 @@
-import { expect, test, type Request } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import {
   deferred,
   emitSse,
   fulfillJson,
   installEventSourceMock,
+  openStreams,
+  setTabHidden,
 } from "./support/http";
 import { installCompetitionApi } from "./support/competition";
-import { expectEdges, expectOnGrid } from "./support/grid";
+import { expectEdges, expectOnGrid, expectShownOnGrid } from "./support/grid";
 
 const commit = "a".repeat(40);
 const requestedAt = "2026-09-01T12:00:00+09:00";
@@ -323,12 +331,14 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   await resetDialog.getByRole("button", { name: "環境をリセットする" }).click();
 
   await postStarted.promise;
-  await expect(page.getByText("QUEUED — 再展開を要求中")).toBeVisible();
+  await expect(page.getByText("再展開を要求しています")).toBeVisible();
   await expect(redeployButton).toBeDisabled();
   expect(deploymentRequests).toEqual([null]);
 
   allowPostResponse.resolve();
   await expect(redeployButton).toBeDisabled();
+  const meta = page.locator(".problem-meta");
+  await expect(meta).toContainText("再展開待機中");
 
   await emitSse(
     page,
@@ -336,7 +346,8 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
     "deployment",
     { deployment: completedDeployment },
   );
-  await expect(page.getByText(/#1 COMPLETED/)).toBeVisible();
+  await expect(page.getByText(/#1 完了/)).toBeVisible();
+  await expect(meta).toContainText("再展開完了");
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
 
@@ -351,9 +362,59 @@ test("viewerから問題を開き、再展開のQUEUED表示をSSEで完了へ�
   await expect.poll(() => answerGets).toBeGreaterThan(answerGetsBefore);
   await page.waitForTimeout(600);
   expect(answerGets).toBe(answerGetsBefore + 1);
-  await expect(page.getByText(/#1 COMPLETED/)).toBeVisible();
+  await expect(page.getByText(/#1 完了/)).toBeVisible();
   await expect(redeployButton).toBeEnabled();
   expect(deploymentListRequests).toBe(1);
+});
+
+test("非表示タブではSSEを接続せず、再表示時に1回、接続遅延時は2回再取得する", async ({
+  page,
+}) => {
+  const streams = [
+    "/api/v1/contestant/answers/stream",
+    "/api/v1/contestant/problems/B02/deployments/stream",
+  ];
+  await installCompetitionApi(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => true,
+    }),
+  );
+  let refetches = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/contestant/schedule")) refetches += 1;
+  });
+  await page.goto("/problems/B02");
+  await expect(page.getByLabel("回答", { exact: true })).toBeEnabled();
+  expect(await openStreams(page)).toEqual([]);
+
+  // 接続が完了したら、待機せずに再取得する。
+  refetches = 0;
+  await setTabHidden(page, false);
+  expect(await openStreams(page)).toEqual(streams);
+  await emitSse(page, streams[0]!, "ready", {});
+  await expect.poll(() => refetches, { timeout: 1000 }).toBe(1);
+  await page.waitForTimeout(2500);
+  expect(refetches).toBe(1);
+
+  // すぐ再表示すれば接続を維持し、非表示のままなら数秒後に切断する。
+  await setTabHidden(page, true);
+  await page.waitForTimeout(500);
+  await setTabHidden(page, false);
+  await page.waitForTimeout(2500);
+  expect(await openStreams(page)).toEqual(streams);
+  await setTabHidden(page, true);
+  await expect.poll(() => openStreams(page)).toEqual([]);
+  expect(refetches).toBe(1);
+
+  // 接続が遅れたら完了を待たずに再取得し、接続完了までの変更を反映するため接続後にもう1回再取得する。
+  await setTabHidden(page, false);
+  await expect.poll(() => refetches).toBe(2);
+  await emitSse(page, streams[0]!, "ready", {});
+  await expect.poll(() => refetches, { timeout: 1000 }).toBe(3);
+  await page.waitForTimeout(2500);
+  expect(refetches).toBe(3);
 });
 
 test("ANONYMOUSとDISCORD_AUTHENTICATEDをsignin/signupへ誘導する", async ({
@@ -1064,6 +1125,288 @@ test.describe("タッチ操作での保存状態", () => {
   });
 });
 
+test("過去の回答の表示やブラウザの戻る・進むでも書きかけの本文と添付が残る", async ({
+  page,
+}) => {
+  const answers = [3, 2, 1].map((number) => ({
+    number,
+    submittedAt: `2026-09-02T1${number - 1}:00:00+09:00`,
+    score: number * 10,
+  }));
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    answers: { B02: answers },
+  });
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await field.fill("書きかけの回答");
+  await page.getByRole("button", { name: /ログの添付/ }).click();
+  await page.locator(".log-composer textarea").fill("kernel: oops");
+  await page.getByRole("button", { name: "添付", exact: true }).click();
+
+  const shown = page.locator("#selected-answer");
+  const expectAnswer = async (number: number | null) => {
+    if (number === null) await expect(shown).toHaveCount(0);
+    else await expect(shown).toContainText(`提出${number}の本文`);
+    await expect(
+      page.locator('#answer-history a[aria-current="true"]'),
+    ).toHaveText(number === null ? [] : [`#${number} を見る`]);
+    await expect(field).toHaveValue("書きかけの回答");
+    await expect(page.locator(".answer-attachment-list")).toContainText(
+      "log-1.txt",
+    );
+  };
+  await page.getByRole("link", { name: "回答 #3 の内容" }).click();
+  await expectAnswer(3);
+  await page.getByRole("link", { name: "回答 #1 の内容" }).click();
+  await expectAnswer(1);
+  await page.goBack();
+  await expectAnswer(3);
+  await page.goBack();
+  await expectAnswer(null);
+  await page.goForward();
+  await expectAnswer(3);
+});
+
+test("過去の回答を切り替えた際、取得完了前に前の回答本文を新しい番号で表示しない", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    answers: {
+      B02: [
+        { number: 2, submittedAt: "2026-09-02T11:20:00+09:00", score: null },
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+  });
+  const answered = deferred();
+  await page.route("**/answers/1", async (route) => {
+    await answered.promise;
+    await route.fallback();
+  });
+  await page.goto("/problems/B02?answer=2");
+  const shown = page.locator("#selected-answer");
+  await expect(shown).toContainText("提出2の本文");
+  await page.getByRole("link", { name: "回答 #1 の内容" }).click();
+  await expect(shown.locator("h3")).toContainText("提出 #1");
+  await expect(shown).not.toContainText("提出2の本文");
+  answered.resolve();
+  await expect(shown).toContainText("提出1の本文");
+});
+
+test("提出履歴から開くと、問題文の下にある該当の回答までスクロールする", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    problemBodies: {
+      B02: `${"長い問題文です。\n\n".repeat(80)}\n\n\`\`\`mermaid\nflowchart TD\n  a --> b --> c\n\`\`\``,
+    },
+    answers: {
+      B02: [
+        { number: 2, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/activity");
+  await page.getByRole("link", { name: "B02の回答 #1 を見る" }).click();
+  const heading = page.getByRole("heading", {
+    name: /提出 #1・.*・120点/,
+  });
+  await expect(page.locator("#selected-answer")).toContainText("提出1の本文");
+  await expect(page.locator(".mermaid-diagram.is-rendered")).toHaveCount(1);
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.goto("/problems/B02?answer=2#selected-answer");
+  await expect(page.locator("#selected-answer")).toContainText("提出2の本文");
+  await expect(
+    page.getByRole("heading", { name: /提出 #2・.*・採点中/ }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+async function openDraftTab(context: BrowserContext) {
+  const page = await context.newPage();
+  const { submissions } = await installCompetitionApi(page);
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await expect(field).toBeEnabled();
+  const conflict = page.locator(".draft-conflict");
+  return {
+    page,
+    submissions,
+    field,
+    conflict,
+    others: conflict.locator("pre"),
+  };
+}
+/** localStorage の容量超過を再現し、このタブでの保存だけを失敗させる。 */
+async function failSaves(page: Page, fail: boolean) {
+  await page.evaluate((value) => {
+    const storage = Storage.prototype as Storage & {
+      workingSetItem?: Storage["setItem"];
+    };
+    storage.workingSetItem ??= storage.setItem;
+    storage.setItem = value
+      ? () => {
+          throw new DOMException("quota", "QuotaExceededError");
+        }
+      : storage.workingSetItem;
+  }, fail);
+}
+
+test("2つのタブで編集した下書きは、使う下書きを選ぶまで両方残る", async ({
+  context,
+}) => {
+  const open = () => openDraftTab(context);
+  const first = await open();
+  const second = await open();
+
+  // 未編集のタブは、ほかのタブで保存された下書きに追従する。
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await expect(second.conflict).toHaveCount(0);
+
+  // 両方のタブで編集すると、それぞれのタブに別タブの下書きが表示される。
+  await second.field.fill("二つ目の文");
+  await expect(first.conflict.locator("pre")).toHaveText("二つ目の文");
+  await expect(second.conflict.locator("pre")).toHaveText("一つ目の文");
+  await expect(first.field).toHaveValue("一つ目の文");
+  await first.field.fill("一つ目の文の続き");
+  await expect(second.conflict.locator("pre")).toHaveText("一つ目の文の続き");
+  await expect(second.field).toHaveValue("二つ目の文");
+
+  // 片方を閉じて、もう片方を再読み込みしても両方の下書きが残る。
+  await first.page.close();
+  await second.page.reload();
+  await expect(second.field).toHaveValue("一つ目の文の続き");
+  await expect(second.conflict.locator("pre")).toHaveText("二つ目の文");
+
+  const third = await open();
+  await expect(third.conflict).toBeVisible();
+  await second.conflict
+    .getByRole("button", { name: "別のタブの下書きを使う" })
+    .click();
+  for (const tab of [second, third]) {
+    await expect(tab.conflict).toHaveCount(0);
+    await expect(tab.field).toHaveValue("二つ目の文");
+  }
+  await third.page.reload();
+  await expect(third.field).toHaveValue("二つ目の文");
+  await expect(third.conflict).toHaveCount(0);
+});
+
+test("選択前に閉じたタブの下書きも別のタブの編集で消えない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await second.field.fill("二つ目の文");
+  await expect(second.others).toHaveText(["一つ目の文"]);
+  await second.page.close();
+
+  const third = await openDraftTab(context);
+  await expect(third.field).toHaveValue("二つ目の文");
+  await third.field.fill("三つ目の文");
+  await third.field.fill("三つ目の文の続き");
+  const expectOthers = async () => {
+    await expect(third.others).toHaveCount(2);
+    for (const text of ["一つ目の文", "二つ目の文"])
+      await expect(third.others.filter({ hasText: text })).toHaveCount(1);
+  };
+  await expectOthers();
+  await third.page.reload();
+  await expectOthers();
+  await expect(third.field).toHaveValue("三つ目の文の続き");
+});
+
+test("保存に失敗した下書きは、別のタブの編集や選択で消えない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await failSaves(first.page, true);
+  await first.field.fill("保存できない文");
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+  await second.field.fill("別のタブの文");
+  await first.page.waitForTimeout(300);
+  await expect(first.field).toHaveValue("保存できない文");
+
+  // 保存できるようになると、両方の下書きが候補に残る。
+  await failSaves(first.page, false);
+  await first.field.fill("保存できた文");
+  await expect(first.others).toHaveText(["別のタブの文"]);
+  await expect(second.others).toHaveText(["保存できた文"]);
+
+  // 選んだ下書きの保存に失敗した場合は、候補を消さず保存済みとも表示しない。
+  await failSaves(first.page, true);
+  await first.conflict
+    .getByRole("button", { name: "別のタブの下書きを使う" })
+    .click();
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+  await expect(first.conflict).not.toContainText("保存済み");
+  await expect(first.field).toHaveValue("保存できた文");
+  await expect(first.others).toHaveText(["別のタブの文"]);
+  await expect(second.others).toHaveText(["保存できた文"]);
+
+  // 別のタブで下書きを選んでも、保存に失敗した入力内容は画面に残る。
+  await first.field.fill("まだ保存できない文");
+  await second.conflict
+    .getByRole("button", { name: "このタブの下書きを使う" })
+    .click();
+  await expect(second.conflict).toHaveCount(0);
+  await first.page.waitForTimeout(300);
+  await expect(first.field).toHaveValue("まだ保存できない文");
+});
+
+test("保存できるようになってから選ぶと、同じタブの古い下書きは候補に戻らない", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("一つ目の文");
+  await expect(second.field).toHaveValue("一つ目の文");
+  await second.field.fill("二つ目の文");
+  await expect(first.others).toHaveText(["二つ目の文"]);
+  await failSaves(first.page, true);
+  await first.field.fill("直した文");
+  await expect(first.page.getByText(/下書きを保存できません/)).toBeVisible();
+
+  await failSaves(first.page, false);
+  await first.conflict
+    .getByRole("button", { name: "このタブの下書きを使う" })
+    .click();
+  await expect(second.field).toHaveValue("直した文");
+  await first.page.reload();
+  for (const tab of [first, second]) {
+    await expect(tab.field).toHaveValue("直した文");
+    await expect(tab.conflict).toHaveCount(0);
+  }
+});
+
+test("確認ダイアログの表示中に別タブで下書きが変わっても、確認済みの内容を提出する", async ({
+  context,
+}) => {
+  const first = await openDraftTab(context);
+  const second = await openDraftTab(context);
+  await first.field.fill("確認した文");
+  await expect(second.field).toHaveValue("確認した文");
+  await second.page.getByRole("button", { name: "回答を提出" }).click();
+  const dialog = second.page.locator(".answer-confirm-dialog");
+  await expect(dialog).toContainText("確認した文");
+
+  await first.field.fill("あとから書き換えた文");
+  await expect(second.field).toHaveValue("あとから書き換えた文");
+  await expect(dialog.locator(".markdown")).toHaveText("確認した文");
+  await expect(dialog.locator(".confirmation-dialog-note")).toContainText(
+    /^\s*5 \//,
+  );
+  await dialog.getByRole("button", { name: "提出する" }).click();
+  await expect(second.page.getByText("回答を提出しました")).toBeVisible();
+  expect(second.submissions).toEqual(["確認した文"]);
+});
+
 test("下書き保存に失敗した場合は保存済みと表示しない", async ({ page }) => {
   const { installCompetitionApi } = await import("./support/competition");
   await installCompetitionApi(page);
@@ -1316,11 +1659,51 @@ for (const paths of [
           { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
         ],
       },
+      deployments: { B02: [completedDeployment] },
+      redeployRules: {
+        A01: { redeployable: false, penalty_threshold: null },
+      },
       // 得点の横や下に状態が付いても、行はずれない。
       nextSubmittableAt: { A02: "2026-09-02T12:32:00+09:00" },
     });
     await expectOnGrid(page, paths);
   });
+
+/** 別のタブが保存した下書きを、ページを開く前に置く。 */
+async function saveOtherDrafts(page: Page, bodies: string[]) {
+  await page.addInitScript((bodies) => {
+    for (const [index, body] of bodies.entries())
+      localStorage.setItem(
+        `regalia/draft/v1/alice/12/B02/tab-${index}`,
+        JSON.stringify({
+          body,
+          savedAt: "2026-09-02T02:50:00.000Z",
+          tab: `tab-${index}`,
+        }),
+      );
+  }, bodies);
+}
+
+test("選択中の回答と下書き競合の表示もグリッドを守る @layout", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await installCompetitionApi(page, {
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:00:00+09:00", score: 120 },
+      ],
+    },
+    answerAttachments: [
+      { name: "syslog.txt", size: 12, content: "kernel: oops" },
+    ],
+  });
+  await saveOtherDrafts(page, ["別のタブの文", "三つ目のタブの文"]);
+  await page.goto("/problems/B02?answer=1#selected-answer");
+  await expect(page.locator("#selected-answer")).toContainText("syslog.txt");
+  await expect(page.locator(".draft-conflict summary")).toHaveCount(2);
+  await expectShownOnGrid(page, "/problems/B02?answer=1");
+});
 
 test("ログイン前の画面もグリッドを守る @layout", async ({ page }) => {
   await installCompetitionApi(page);
@@ -1329,6 +1712,35 @@ test("ログイン前の画面もグリッドを守る @layout", async ({ page }
   );
   await expectOnGrid(page, ["/signin/"]);
   expect((await page.locator("header").first().boundingBox())!.height).toBe(48);
+});
+
+test("フッターは、短いページでは画面の下端に、長いページでは中身の後に来る", async ({
+  page,
+}) => {
+  await installCompetitionApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const footer = page.locator(".site-footer");
+  const bottom = async () => {
+    const box = (await footer.boundingBox())!;
+    return box.y + box.height;
+  };
+
+  await page.goto("/ranking");
+  await expect(page.locator(".ranking-row.is-team")).toBeVisible();
+  await expect(footer.locator("span")).toHaveText([
+    "競技システム REGALIA",
+    "ICTSC 2026",
+  ]);
+  expect(await bottom()).toBeCloseTo(900, 0);
+  // The page keeps its width inside the frame that lowers the footer.
+  expect((await page.locator("main").boundingBox())!.width).toBeGreaterThan(
+    1400,
+  );
+
+  await page.goto("/problems/B02");
+  await expect(page.locator(".reading-copy .markdown")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 400 });
+  expect(await bottom()).toBeGreaterThan(400);
 });
 
 test("ヘッダーのメニューは、どのページでも同じ位置にある", async ({ page }) => {
@@ -1344,6 +1756,36 @@ test("ヘッダーのメニューは、どのページでも同じ位置にあ�
       left.push((await link.boundingBox())!.x);
     }
     expect(left[1]).toBeCloseTo(left[0]!, 0);
+  }
+});
+
+test("テーマを固定しても、ヘッダーの順位とメニューは重ならない", async ({
+  page,
+}) => {
+  await installCompetitionApi(page);
+  await page.addInitScript(() => localStorage.setItem("ictsc/theme", "light"));
+  await page.goto("/problems");
+  const toggle = page.locator(".header-account .theme-toggle");
+  await expect(toggle).toContainText("ライト");
+  await page.evaluate(() => document.fonts.ready);
+  const right = async (selector: string) => {
+    const box = await page.locator(selector).last().boundingBox();
+    return box!.x + box!.width;
+  };
+  for (const [width, whole] of [
+    [1440, true],
+    [1400, true],
+    [1399, false],
+    [1361, false],
+    [1121, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(toggle).toBeVisible({ visible: whole });
+    const menu = page.locator("header a.header-nav-primary").first();
+    expect(
+      (await menu.boundingBox())!.x - (await right(".header-neighbors b")),
+      `${width}px`,
+    ).toBeGreaterThanOrEqual(16);
   }
 });
 
@@ -1474,6 +1916,64 @@ const wideTable = [
   "本文",
 ].join("\n");
 
+test("回答欄は初期表示で画面に収まる高さで開き、プレビューも同じ高さになる", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    nextSubmittableAt: { B02: "2026-09-02T12:10:00+09:00" },
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+      ],
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  const field = page.getByLabel("回答", { exact: true });
+  await expect(page.locator(".answer-cooldown")).toBeVisible();
+  await expect(field).toHaveCSS("height", "456px");
+  await expect(page.locator(".button-submit")).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole("switch", { name: "プレビュー" }).click();
+  const preview = page.locator(".answer-preview");
+  await expect(preview).toHaveCSS("height", "456px");
+  await page.locator(".answer-resizer").press("ArrowUp");
+  await expect(preview).toHaveCSS("height", "480px");
+  await page.locator(".answer-resizer").press("Escape");
+
+  await page.getByRole("switch", { name: "プレビュー" }).click();
+  for (const [width, height, expected] of [
+    [1440, 600, "240px"],
+    [1440, 1600, "1120px"],
+    [900, 900, "240px"],
+    [375, 900, "280px"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(field).toHaveCSS("height", expected);
+  }
+});
+
+test("下書きの選択が出ても、提出ボタンは初期表示で画面に収まる", async ({
+  page,
+}) => {
+  await installCompetitionApi(page, {
+    allowAttachments: ["B02"],
+    nextSubmittableAt: { B02: "2026-09-02T12:10:00+09:00" },
+    answers: {
+      B02: [
+        { number: 1, submittedAt: "2026-09-02T11:50:00+09:00", score: null },
+      ],
+    },
+  });
+  await saveOtherDrafts(page, ["別のタブの文"]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  await expect(page.locator(".draft-conflict")).toBeVisible();
+  await expect(page.locator(".answer-cooldown")).toBeVisible();
+  await expect(page.locator(".button-submit")).toBeInViewport({ ratio: 1 });
+});
+
 test("回答欄を狭めると、その分だけ問題文が広がる", async ({ page }) => {
   await installCompetitionApi(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1494,6 +1994,20 @@ test("回答欄を狭めると、その分だけ問題文が広がる", async ({
     narrowed,
     0,
   );
+});
+
+test("回答欄の角をつかんで動かすと、角は同じだけ動く", async ({ page }) => {
+  await installCompetitionApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/problems/B02");
+  const grip = page.locator(".answer-resizer");
+  await expect(page.locator(".reading-copy .markdown")).toBeVisible();
+  const before = (await grip.boundingBox())!;
+  await page.mouse.move(before.x + 8, before.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(before.x - 192, before.y + 8, { steps: 8 });
+  await page.mouse.up();
+  expect((await grip.boundingBox())!.x - before.x).toBeCloseTo(-200, 0);
 });
 
 test("回答欄を広げて本文が狭くなると、表も本文の幅に収まり直す", async ({
