@@ -46,6 +46,13 @@ export const OverThreshold: Story = {
   },
 };
 
+export const WithoutThreshold: Story = {
+  args: {
+    deployments: [makeDeployment(1, "COMPLETED")],
+    penaltyThreshold: null,
+  },
+};
+
 export const Reconnecting: Story = {
   args: {
     deployments: [makeDeployment(1, "QUEUED")],

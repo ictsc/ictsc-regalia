@@ -165,6 +165,7 @@ describe("AnswerForm", () => {
     const wrapper = mount(AnswerForm, {
       props,
       global: { stubs: { MarkdownContent: true } },
+      attachTo: document.body,
     });
     expect(wrapper.find(".answer-preview").exists()).toBe(false);
     const toggle = wrapper.find(".answer-preview-switch");
@@ -173,6 +174,7 @@ describe("AnswerForm", () => {
     expect(toggle.attributes("aria-checked")).toBe("true");
     expect(wrapper.find(".answer-preview").exists()).toBe(true);
     expect(wrapper.find("textarea").isVisible()).toBe(false);
+    wrapper.unmount();
   });
 
   it("creates a log attachment from pasted text", async () => {
@@ -292,14 +294,15 @@ describe("AnswerForm", () => {
   });
 
   it("offers log attachments only when the problem allows them", () => {
-    expect(
-      mount(AnswerForm, { props }).find(".answer-attachments").exists(),
-    ).toBe(false);
-    expect(
-      mount(AnswerForm, { props: { ...props, allowAttachments: true } })
-        .find(".answer-attachments")
-        .exists(),
-    ).toBe(true);
+    const notice = "この問題ではログを添付できません";
+    const refused = mount(AnswerForm, { props });
+    expect(refused.find(".answer-attachments").exists()).toBe(false);
+    expect(refused.text()).toContain(notice);
+    const allowed = mount(AnswerForm, {
+      props: { ...props, allowAttachments: true },
+    });
+    expect(allowed.find(".answer-attachments").exists()).toBe(true);
+    expect(allowed.text()).not.toContain(notice);
   });
 
   it("disables submission while closed, cooling down, sending or empty", () => {
@@ -332,6 +335,28 @@ describe("AnswerForm", () => {
     expect(wrapper.find('[role="alert"]').text()).toBe("失敗しました");
   });
 
+  it("offers the drafts of other tabs next to the shown one", async () => {
+    const wrapper = mount(AnswerForm, {
+      props: {
+        ...props,
+        otherDrafts: [
+          { body: "別の回答", savedAt: "2026-09-02T03:00:00Z", tab: "b" },
+        ],
+      },
+    });
+    const conflict = wrapper.find(".draft-conflict");
+    expect(conflict.find("pre").text()).toBe("別の回答");
+    expect(conflict.text()).toContain("このタブの下書きも保存済みです");
+    for (const button of conflict.findAll("button"))
+      await button.trigger("click");
+    expect(wrapper.emitted("chooseDraft")).toEqual([["原因"], ["別の回答"]]);
+    await wrapper.setProps({ saveError: "保存できません" });
+    expect(conflict.text()).not.toContain("保存済み");
+    expect(mount(AnswerForm, { props }).find(".draft-conflict").exists()).toBe(
+      false,
+    );
+  });
+
   it("shows draft save state", () => {
     const saved = mount(AnswerForm, {
       props: { ...props, savedAt: "2026-09-02T03:00:00.000Z" },
@@ -358,7 +383,7 @@ describe("DeploymentHistory", () => {
       },
     });
     expect(empty.text()).toContain("減点なしの上限: 2回");
-    expect(empty.text()).toContain("QUEUED — 再展開を要求中");
+    expect(empty.text()).toContain("再展開を要求しています");
     expect(empty.text()).toContain("更新の接続を確認しています");
     expect(empty.text()).toContain("再展開履歴はありません。");
 
@@ -369,8 +394,6 @@ describe("DeploymentHistory", () => {
             revision: 2,
             status: "DEPLOYING",
             requestedAt: "2026-09-02T03:00:00Z",
-            allowedDeploymentCount: 1,
-            thresholdExceeded: false,
             penalty: 0,
           },
         ],
@@ -380,7 +403,30 @@ describe("DeploymentHistory", () => {
         resetDisabled: false,
       },
     });
-    expect(listed.find("li").text()).toBe("#2 DEPLOYING / 減点 0 / 残り 1回");
+    expect(listed.find("li").text()).toMatch(
+      /^#2 展開中 \/ 要求日時 9\/\d \d\d:00 \/ 減点 0$/,
+    );
+  });
+
+  it("leaves out the limit and penalties without a threshold", () => {
+    const wrapper = mount(DeploymentHistory, {
+      props: {
+        deployments: [
+          {
+            revision: 1,
+            status: "COMPLETED",
+            requestedAt: "2026-09-02T03:00:00Z",
+            penalty: 0,
+          },
+        ],
+        penaltyThreshold: null,
+        deploying: false,
+        streamError: false,
+        resetDisabled: false,
+      },
+    });
+    expect(wrapper.find("li").text()).toContain("完了");
+    expect(wrapper.text()).not.toContain("減点");
   });
 });
 
@@ -400,7 +446,7 @@ describe("AnswerHistory", () => {
         problemCode: "B02",
         answers,
         selectedAnswerNumber: 1,
-        selectedAnswerBody: "回答本文",
+        selectedAnswer: { answerBody: "回答本文", attachments: [] },
       },
       global,
     });
@@ -408,12 +454,14 @@ describe("AnswerHistory", () => {
     expect(links[1]!.props("to")).toEqual({
       path: "/problems/B02",
       query: { answer: "1" },
-      hash: "#answer-history",
+      hash: "#selected-answer",
     });
     expect(links[1]!.attributes("aria-current")).toBe("true");
     expect(links[0]!.attributes("aria-current")).toBeUndefined();
     expect(wrapper.findAll("tbody tr")[0]!.text()).toContain("採点中");
-    expect(wrapper.find("[aria-live]").exists()).toBe(true);
+    expect(wrapper.find(".selected-answer h3").text()).toBe(
+      `提出 #1・${new Date(answers[1]!.submittedAt).toLocaleString("ja-JP")}・50点`,
+    );
   });
   it("shows the empty state", () => {
     const wrapper = mount(AnswerHistory, {
@@ -421,7 +469,7 @@ describe("AnswerHistory", () => {
       global,
     });
     expect(wrapper.text()).toContain("提出はありません。");
-    expect(wrapper.find("[aria-live]").exists()).toBe(false);
+    expect(wrapper.find(".selected-answer").exists()).toBe(false);
   });
 });
 
@@ -458,6 +506,9 @@ describe("ResetDialog", () => {
     await wrapper.setProps({ open: true });
     expect(dialog.open).toBe(true);
     expect(wrapper.text()).toContain("減点なしの上限: 2回");
+    await wrapper.setProps({ penaltyThreshold: null });
+    expect(wrapper.text()).toContain("減点される場合があります");
+    expect(wrapper.text()).not.toContain("減点なしの上限");
 
     await wrapper.find(".button-primary").trigger("click");
     expect(wrapper.emitted("confirm")).toHaveLength(1);
