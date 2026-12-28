@@ -58,7 +58,15 @@ export const layout = defineLayout({
         ".ranking-own-marker",
         ".ranking-score",
       ],
+      // On phones the organization is under the name, and the figures stand in
+      // the middle of the two.
+      baselineFrom: 761,
       centeredFrom: 761,
+    },
+    {
+      row: ".ranking-row:not(.ranking-heading)",
+      cells: [".ranking-position", ".ranking-score"],
+      centeredFrom: 0,
     },
   ],
   mayCut: [".rail-title", ".problem-title-text"],

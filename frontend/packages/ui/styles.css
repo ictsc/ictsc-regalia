@@ -2330,13 +2330,15 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     height: auto;
     justify-content: flex-start;
   }
-  /* Still one table: rank, name and score share a line, the organization sits
-     under the name and the wave stands beside both. */
+  /* Still one table, a line for each team: the organization sits
+     under the name, and the rank, the wave and the score stand in the middle
+     of the two. */
   .ranking-row {
+    align-items: center;
     grid-template-columns: 24px minmax(0, 1fr) 88px 52px;
     grid-template-areas:
       "position team wave score"
-      ". organization wave .";
+      "position organization wave score";
     column-gap: 8px;
     min-height: 48px;
     padding: 4px 0;
@@ -2356,7 +2358,8 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-area: wave;
   }
   .ranking-row:not(.ranking-heading) .ranking-wave {
-    margin-block: 4px 0;
+    align-self: center;
+    margin-block: 0;
   }
   .ranking-position {
     grid-area: position;
@@ -2371,11 +2374,6 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-area: organization;
     font-size: var(--type-caption);
     line-height: var(--leading-caption);
-  }
-  /* The figures' line is lower than the names', and would add 1px to it. */
-  .ranking-position,
-  .ranking-score {
-    line-height: 16px;
   }
   /* The tint and the bold name mark the row where the words do not fit. */
   .ranking-own-marker {

@@ -24,8 +24,14 @@ export type Layout = {
    * Rows whose cells share one text baseline and never touch each other. From
    * the viewport width `centeredFrom` up, that text is also in the middle of
    * the row's height; leave it out for rows that stack their cells.
+   * Below `baselineFrom` the cells only keep clear of each other.
    */
-  rows: { row: string; cells: string[]; centeredFrom?: number }[];
+  rows: {
+    row: string;
+    cells: string[];
+    baselineFrom?: number;
+    centeredFrom?: number;
+  }[];
   /** Text that may be cut short, because all of it can be read elsewhere. */
   mayCut: string[];
   /** Parts drawn by other rules: formulas, drawings, hidden text. */
