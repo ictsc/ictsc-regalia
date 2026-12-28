@@ -136,7 +136,7 @@
 ### 4.2 縦
 
 - ヘッダー 48 の下に 48 空けて題の行 40（y=96–136）、その 32 下から中身（y=168）。4列では 32・40・24 で、題は y=80–120、中身は y=144 から。
-- 中身の終わりから 96 空けて、高さ 64 のフッター。運営にはフッターがなく、最後が節なら、その下の余白 48（650px 以下は 40）に 96（1000px 以下は 64）を足して終わる。
+- 中身の終わりから 96 空けて、高さ 64 のフッター。左は競技システム REGALIA（画面の説明）、右は大会名の ICTSC 2026。中身が短いページでは画面の下端に置く（貼り付けない）。運営にはフッターがなく、最後が節なら、その下の余白 48（650px 以下は 40）に 96（1000px 以下は 64）を足して終わる。
 - よく使う間隔: 見出しと中身 16、部品と部品 16 か 24、節と節 48、一覧のまとまりどうし 64。12 と 4 は部品の中だけ。
 
 ### 4.3 線
@@ -213,7 +213,7 @@
 
 ### 6.4 明暗
 
-`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「◐ 自動」、`light` なら「◐ 明」、`dark` なら「◐ 暗」。文言が「◐ 明」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。
+`<html data-theme="light">` か `"dark"`。変わるのは 3章の色とロゴの画像だけ。選んだ値は `localStorage` の `ictsc/theme`（`light` か `dark`。OS に従うときは消す）に置く。`theme.js` は描く前にこれを読んで `data-theme` を決めるだけで、ボタンの文字は変えない。文字は HTML に書く: 値がなければ「テーマ: 自動」、`light` なら「テーマ: ライト」、`dark` なら「テーマ: ダーク」。文言が「テーマ: ライト」の画面は `light` に固定した状態。押すたびに「自動 → いまと逆に固定 → 自動」と変える。`title` と `aria-label` には現在の状態と押したときの動作を書く（「現在はOS設定のライトテーマです。押すとダークテーマに切り替えます」）。
 
 ## 7. ページの枠と共通の部品
 
@@ -222,7 +222,7 @@
 - 骨組みの字下げと、タグとタグの間の改行は残してよい。入れてはいけないのは、文字とタグが隣り合う所（`再提出まで<b>32</b>分`、`1,230<em> / 2,450</em>`）の空白と改行。
 - `detail-page` や `admin-login` のように見た目に効かないクラスも、実装と揃えるために残してある。
 - 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
-- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#answer-history`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
+- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/announces` `/teams` `/rule` `/profile`、時計 `/schedule`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
 - 行き先（運営。どれも `/admin` の下）: ロゴ `/`、メニューと件数の札は 10.1 の画面、チーム名 `/teams/<番号>`、問題 `/content/problems/<ID>`、お知らせ `/content/announcements/<slug>`、採点の札は採点の詳細、ログイン `/api/v1/admin/auth/discord?next=%2Fadmin%2F`。
 
 ### 7.1 組み立て
@@ -235,10 +235,10 @@
   <!-- ここに 5章の書体の2本 -->
   <link rel="stylesheet" href="design.css"></head>
 <body>  <!-- 参加者。問題の詳細だけ class="detail-page"。運営は <div> の代わりに 7.6 -->
-  <div>
+  <div class="site-frame">  <!-- 運営には class を付けない -->
     <header class="competition-header">…</header>  <!-- 7.2。ログイン前は 7.3 -->
     <main>…</main>  <!-- プロフィール、ルール、チーム、ログイン、参加登録は class="workspace" -->
-    <footer class="site-footer"><span>ICTSC 2026 / REGALIA</span><span>競技システム</span></footer>
+    <footer class="site-footer"><span>競技システム REGALIA</span><span>ICTSC 2026</span></footer>
   </div>
   <script src="design.js"></script>
 </body></html>
@@ -260,7 +260,7 @@
       <a class="header-nav-primary" aria-current="page">問題一覧</a> <a class="header-nav-primary">提出履歴</a> <a class="header-nav-primary">順位表</a>
       <a class="header-nav-primary header-notifications">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
       <a class="header-nav-secondary">チーム</a> <a class="header-nav-secondary">ルール</a> <a class="header-nav-secondary">プロフィール</a>
-      <button class="theme-toggle header-nav-secondary" type="button"><span aria-hidden="true">◐ 明</span></button>
+      <button class="theme-toggle header-nav-secondary" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
     </nav>
   </div>
   <a class="competition-clock"><time>02:13:48</time><span>本日の残り時間</span></a>
@@ -269,22 +269,22 @@
     <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
     <a class="mobile-menu-primary">通知<span class="notification-dot"><span class="visually-hidden">未読の通知あり</span></span></a>
     <a>チーム</a> <a>ルール</a> <a>プロフィール</a>
-    <button class="theme-toggle" type="button"><span aria-hidden="true">◐ 明</span></button>
+    <button class="theme-toggle" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
   </nav></details>
 </header>
 ```
 
 | 画面幅 | ロゴ | 順位 | メニュー | 時計 | メニューボタン |
 |---|---|---|---|---|---|
-| 1361– | 1–2列 | 3列目から | 10列目の右端まで | 11–12列 | なし |
-| 1121–1360 | 1–2 | 3列目から | 主な4つだけ、9列目の右端まで | 10–11 | 12列目 |
+| 1400– | 1–2列 | 3列目から | 10列目の右端まで | 11–12列 | なし |
+| 1121–1399 | 1–2 | 3列目から | 主な4つだけ、9列目の右端まで | 10–11 | 12列目 |
 | 1001–1120 | 1–2 | 3列目から | なし | 10–11 | 12列目 |
 | 861–1000（8列） | 1–2 | 3–5 | なし | 6–7 | 8列目 |
 | 761–860（8列） | 1–2 | なし | なし | 6–7 | 8列目 |
 | –760 | 左端 | なし | なし | ボタンの左 16px | 右端 |
 
-- 順位と時計は決まり15 の2段で、同じ高さに並ぶ。時計とメニューは右揃え。下に線は引かない。
-- ロゴの幅は 128px、761–1360px では 125px。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
+- 順位と時計は決まり15 の2段で、同じ高さに並ぶ。メニューの中の明暗のボタンも「テーマ」と「ライト」の2段にし、`: ` を消す。1段のままだと、幅の狭い画面で順位とメニューが重なる。ほかの場所では「テーマ: ライト」の1段。時計とメニューは右揃え。下に線は引かない。
+- ロゴの幅は 128px、761–1399px では 125px。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
 - 順位に出すのは、1位、自チームの1つ上、自チーム、1つ下。自チームには全問題の満点の合計を添える。ほかの3つは幅 42px だが、入りきらない分だけ同じ割合で縮む（1440 で 36.5）。
 - 見ているページの、メニューの項目にだけ `aria-current="page"` を付ける（モバイルメニューも）。ロゴと時計に付いても見た目は変わらない。未読がなければ `.notification-dot` を置かない。
 - **問題の詳細**では順位を出さない。`<header class="competition-header simple-header-version">` とし、`.header-performance` の代わりに `<nav class="simple-header-nav header-account">` を直接置く。メニューの位置はほかのページと同じ。
@@ -329,7 +329,7 @@
 <div class="admin-app">
   <header class="admin-header">
     <a class="brand"><span class="brand-name">ICTSC</span><span class="brand-edition">REGALIA<br>ADMIN</span></a>
-    <div class="actions"><button class="theme-toggle" type="button"><span aria-hidden="true">◐ 明</span></button>
+    <div class="actions"><button class="theme-toggle" type="button"><span class="theme-toggle-text" aria-hidden="true"><span class="theme-toggle-label">テーマ<span class="theme-toggle-colon">: </span></span><span>ライト</span></span></button>
       <span>Ops Admin</span> <button class="button-secondary">ログアウト</button></div>
   </header>
   <div class="admin-shell">
@@ -427,7 +427,7 @@
 </li></ul>
 ```
 
-中身は `--mono` の `12/16` で、1px の線で囲み、余白 12（枠を含む）、高さ 360 まで。
+1件の高さは 48（枠1 + 7 + 32 + 7 + 枠1）。中身は `--mono` の `12/16` で、1px の線で囲み、余白 12（枠を含む）、高さ 360 まで。
 
 ### 7.12 アイコン
 
@@ -602,7 +602,8 @@
         <span class="problem-score-summary"><strong>300点</strong><span>/ 300点満点</span></span>
         <span class="problem-cooldown"><span>回答受付中</span></span></p>
          <!-- 待ち <span class="problem-cooldown is-waiting"><span>再提出まで</span><strong>10</strong><small>分</small></span>
-              終了 <span class="problem-cooldown is-answer-closed"><span>回答終了</span></span> -->
+              終了 <span class="problem-cooldown is-answer-closed"><span>回答終了</span></span>
+              再展開の進行中と終了直後は、最後に <span class="problem-deployment" role="status">再展開中</span> を足す -->
     </header>
     <div class="content-grid">
       <section class="reading-section"><div class="reading-copy"><div class="markdown">…</div></div></section>
@@ -642,18 +643,35 @@
   <p class="answer-length">0 / 3,000 文字 <span class="visually-hidden">（改行を除く）</span></p>
   <div class="answer-attachments"><button type="button" class="answer-attach-button">  <!-- 添付を受け付ける問題だけ -->
     <span>ログの添付（ここにドロップも可、.txt / .log、各1MB、3件まで）</span>（アイコン file-plus）</button></div>
+       <!-- 受け付けない問題では、代わりに <p class="answer-no-attachments">この問題ではログを添付できません。必要なログは回答欄に記入してください。</p> -->
   <p class="answer-cooldown" role="status">再提出まで <span class="numeric">10</span>分<span class="numeric">0</span>秒</p>  <!-- 待ちのあいだだけ -->
   <div class="answer-actions"><button class="button-primary button-submit" disabled>回答を提出</button></div>
 </form>
 ```
 
-- 縦: 見出し 32、16、入力欄 240（4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
+- 縦: 見出し 32、16、入力欄 456（画面の高さ 900 のとき。8列では 240、4列では 280）、8、文字数 16、16、提出ボタン 56。添付があれば文字数の 16 下に 48 以上のボタンが入り、その 16 下に提出ボタン。添付を受け付けない問題では、ボタンの代わりに 12/16 の文が入る。待ちの1行（16）は文字数の 8 下に入り、提出ボタンが 24 下がる。
+- 12列の入力欄は初期表示で提出ボタンまで画面に収まる高さにする。画面の高さから 440（上の 256 と、下の文字数・添付・待ち・提出ボタンの 184）を引いて 8 の倍数に切り捨て、240 から画面の 70% までに収める。下書きの選択が出ているあいだは `.answer-edit-area` に `is-below-drafts` を付け、さらに 232（選択の 192、その下の 16、文が3行になる幅のための 24）を引く。
 - 何も書いていないとき、待ちのとき、受付が終わったとき、文字数を超えたとき、提出ボタンは `disabled`。受付が終わった問題では `textarea` も `disabled`。文字数を超えたら `.answer-length` に `is-over`（赤、700）。
 - プレビューにすると `aria-checked="true"` にして `is-active` を目の側へ移し、`.answer-edit-area` の代わりに `<div class="answer-preview"><div class="markdown">…</div></div>` を置く。何も書いていなければ `<p>回答が入力されていません</p>`。
 - 入力欄の左下の角をつまむと、幅（360 以上。問題文は 320 以上残す）と高さ（8 刻みで、240 から画面の 70% まで）が変わる。狭めた分は問題文が広がる。幅は `.content-grid` の `--answer-width` に入れる。ダブルクリックで元に戻す。
 - 記述欄では Tab が字下げになる。欄に入って最初に押したときだけ、`textarea` の次に `<p class="tab-hint" role="status">ヒント: Esc で入力欄からフォーカスが外れます</p>` を 4 秒出す（黒い面で、欄の右下の内側 8。ログの作成欄も同じ）。
 
-位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +295、提出ボタン 箱 +328。添付があると、添付 箱 +328、提出 箱 +392。待ちのときは、待ち +319、提出 箱 +352。4列では、入力欄より下がどれも 40 増える（375 では添付の文が2行になり、提出がさらに 8 下がる）。
+位置（見出しの行の上端から）: 「回答」+1（問題文が h2 で始まらないときは +2.5。12章）、切り替え 箱 +0（68×32、右端）、入力欄 箱 +48、文字数 +511、添付できない旨の文 +543、提出ボタン 箱 +576。添付があると、添付 箱 +544、提出 箱 +608。待ちのときは、待ち +567、提出がさらに 24 下がる。入力欄より下は、8列ではどれも 216、4列では 176 減る（375 では添付の文と添付できない旨の文が2行になり、提出がさらに 8 と 16 下がる）。
+
+**下書きの選択**（別のタブに内容の異なる下書きがあるときだけ、`.answer-heading-row` の次）
+
+```html
+<section class="draft-conflict" aria-label="下書きの選択">
+  <p role="alert"><strong>別のタブに内容の異なる下書きがあります。</strong>このタブの下書きも保存済みです。使う下書きを選ぶと、ほかは削除されます。</p>
+  <!-- 保存に失敗している間は「このタブの下書きも保存済みです。」を外す -->
+  <button class="button-secondary" type="button">このタブの下書きを使う</button>
+  <div>  <!-- 別のタブの下書きごとに1つ -->
+    <details><summary>別のタブの下書き（<time class="numeric">12:00:00</time>、120 文字）</summary><pre>…</pre></details>
+    <button class="button-secondary" type="button">別のタブの下書きを使う</button></div>
+</section>
+```
+
+枠は `--accent` で、内側の余白 16。文は 12/24、ボタンは高さ 32 で幅いっぱい。`summary` は 24 の行の上に 4 空けて、高さを 32 以上とする。行の高さを 32 にすると、WebKit では三角の書体が行を押し広げる。
 
 **添付したログ**（`.answer-attachments` の中、ボタンの下）
 
@@ -677,25 +695,27 @@
 
 ```html
 <section class="content-section"><h2>再展開</h2>
-  <p class="deployment-limit"><span>減点なしの上限: </span><b><span class="numeric">2</span>回</b></p>
+  <p class="deployment-limit"><span>減点なしの上限: </span><b><span class="numeric">2</span>回</b></p>  <!-- 自動で減点する問題だけ -->
   <button class="button-secondary button-reset detail-reset" type="button">環境をリセット</button>
   <p>再展開履歴はありません。</p>  <!-- 履歴があれば、代わりに次の ul -->
-  <ul class="deployment-list"><li><span class="numeric">#2</span><span>QUEUED</span><span>減点 <span class="numeric">0</span></span><span>残り <span class="numeric">1</span>回</span></li></ul>
+  <ul class="deployment-list"><li><span><span class="numeric">#2</span></span><span>展開中</span><span><time class="numeric">9/2 11:50</time></span><span>減点 <span class="numeric">0</span></span></li></ul>  <!-- 減点は、自動で減点する問題だけ -->
 </section>
 <section class="content-section" id="answer-history"><h2>提出履歴</h2>
   <p>提出はありません。</p>  <!-- 履歴があれば、代わりに次の表 -->
   <table class="data-table"><thead><tr><th>回答</th><th>提出日時</th><th>得点</th></tr></thead>
     <tbody><tr><td><a><span class="numeric">#2</span> を見る</a></td><td class="numeric">2026/9/2 11:50:00</td><td><span class="numeric">120</span></td></tr></tbody></table>  <!-- 採点前は span を外して「採点中」 -->
-  <div class="reading-copy"><div class="markdown">…</div>  <!-- 選んだ回答の中身 -->
-    <h3 class="answer-history-attachments">添付したログ</h3>（7.11 の一覧）</div>
+  <article class="selected-answer" id="selected-answer">  <!-- 選んだ回答。#selected-answer で開くと、ここまでスクロールする -->
+    <h3>提出 <span class="numeric">#2</span>・<time class="numeric">2026/9/2 11:50:00</time>・<span class="numeric">120</span>点</h3>  <!-- 採点前は「採点中」 -->
+    <div class="reading-copy"><div class="markdown">…</div>
+      <h4 class="answer-history-attachments">添付したログ</h4>（7.11 の一覧）</div></article>
 </section>
 ```
 
 - 問題文の終わりから 48 空けて再展開、続けて提出履歴。どちらも上 24・下 48 の余白を持つ。1000px 以下では、問題文、回答欄、再展開、提出履歴の順に積む。
 - 見出しは小さい `12/24 600 +0.1em`。問題文の見出しより弱くして、続きに見せない。
-- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。再展開の履歴は1行 40 で、番号1列、状態2列、減点1列、残り（4列では2列2段）。
+- 提出履歴の表は、回答 2列、提出日時 2列、得点が残り。選んだ回答は `--ink` の枠で囲む。枠は左右の間へ 12 はみ出させ、中の文字は列線に残す。再展開の履歴は1行 40 で、番号1列、状態1列、要求日時2列、減点が残り（4列では2列2段）。状態は「待機中」「展開中」「完了」「失敗」。
 
-位置（節の上端から）: 見出し +27、回数 +64、「減点なしの上限」+68、ボタン 箱 +104、「再展開履歴はありません。」+168、次の節 +256。提出履歴は、「提出はありません。」+64、表なら見出し +83 と1行目 +120。
+位置（節の上端から）: 見出し +27、回数 +64、「減点なしの上限」+68、ボタン 箱 +104、「再展開履歴はありません。」+168、次の節 +256。自動で減点しない問題では「減点なしの上限」の行がなく、ボタンから下が 40 上がる。提出履歴は、「提出はありません。」+64、表なら見出し +83 と1行目 +120。
 
 ### 9.3 順位表 `/ranking`
 
@@ -945,7 +965,8 @@
 
 | 幅 | 変わること |
 |---|---|
-| 1360 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px。運営の「REGALIA ADMIN」が消える |
+| 1399 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px |
+| 1360 以下 | 運営の「REGALIA ADMIN」が消える |
 | 1100 以下 | 問題一覧の行が2段になる（9.1） |
 | 1000 以下 | 8列。回答欄が問題文の下に来て、画面に張り付かない。運営のメニューが本文の上の1行になる |
 | 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24。問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
@@ -971,7 +992,7 @@
 
 次は実物の画面がなく、今の実装の CSS を同じ骨組みに当てた画面と比べて一致しただけ。
 
-- 参加者: 読み込み中とエラーの囲み、下書きの印、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
+- 参加者: 読み込み中とエラーの囲み、下書きの印と選択、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
 - 運営: 保存したコメントと書きかけ、採点履歴の行コメント、省いた行の展開、違いのない差分、添付ログ、採点できない理由、畳んだ3枚組、再展開の履歴とイベント、確認の窓
 - 1440・1200・900・700・375 のほかの画面幅、問題ナビと絞り込みのほかのホバー、キーボードの枠
 
@@ -1017,7 +1038,7 @@ textarea::placeholder { color: var(--ink); }
 select { border: 1px solid var(--line-light); border-radius: 0; background: var(--paper); color: var(--ink); }
 .numeric { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .data-table td :is(small, .numeric),
-:is(.deployment-limit, .answer-cooldown, .admin-lead, .grading-detail-meta, .grading-history) .numeric {
+:is(.deployment-limit, .deployment-list, .answer-cooldown, .admin-lead, .grading-detail-meta, .grading-history) .numeric {
   line-height: 0;
 }  /* 別の書体や小さい字が、行を高くしないように */
 .visually-hidden {
@@ -1092,6 +1113,9 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
 .answer-resizer:focus-visible { outline-offset: 1px; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 
+.site-frame { display: flex; flex-direction: column; min-height: 100dvh; }
+.site-frame > main, .site-frame > .site-footer { width: 100%; }  /* 自動の余白で縮まないように */
+.site-frame > .site-footer { flex: none; margin-top: auto; }
 .site-footer {
   display: flex; align-items: center; justify-content: space-between; max-width: var(--page-max-width);
   min-height: 64px; margin: 0 auto; padding: 0 var(--page-gutter);
@@ -1103,7 +1127,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .brand-logo-image { display: block; width: 100%; height: auto; transform: translate(-1.75%, -8%); }
 html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .brand-logo-for-dark { display: none; }
 .brand:is(:hover, :focus-visible) .brand-logo { box-shadow: inset 0 -1px currentColor; }
-@media (max-width: 1360px) { .brand-logo { width: 125px; } }
+@media (max-width: 1399px) { .brand-logo { width: 125px; } }
 @media (max-width: 760px) { .brand-logo { width: min(128px, 100%); } }
 
 .competition-header {
@@ -1155,10 +1179,13 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 .header-notifications { display: inline-flex; align-items: center; gap: 4px; }
 .notification-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .theme-toggle {
-  min-width: 42px; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
+  flex: none; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
   font-size: var(--type-caption); font-weight: 600; white-space: nowrap;
 }
 .header-account .theme-toggle { padding: 0; border: 0; }
+.header-account .theme-toggle-text { display: grid; line-height: var(--leading-body); text-align: left; }
+.header-account .theme-toggle-label { font-weight: 500; line-height: var(--leading-caption); }
+.header-account .theme-toggle-colon { display: none; }
 
 .competition-clock {
   grid-column: 11 / span 2; grid-row: 1; display: grid; align-content: center; justify-items: end;
@@ -1188,7 +1215,7 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 .mobile-menu nav .mobile-menu-primary { display: none; }
 .mobile-menu nav .notification-dot { display: inline-block; margin-left: 4px; }
 
-@media (max-width: 1360px) {
+@media (max-width: 1399px) {
   .header-performance, .simple-header-nav { grid-column: 3 / span 7; }
   .header-ranking { flex-basis: 320px; }
   .header-account .header-nav-secondary { display: none; }
@@ -1362,7 +1389,8 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 7px 12px;
   border: 1px solid var(--line-light);
 }
-.attachment-list summary { cursor: pointer; }
+.attachment-list summary { min-height: 32px; padding-top: 4px; line-height: var(--leading-body); cursor: pointer; }
+.attachment-list summary :is(.attachment-name, small) { line-height: 0; }
 .attachment-name { margin-right: 8px; font-family: var(--mono); overflow-wrap: anywhere; }
 .attachment-content {
   max-height: 360px; margin: 8px 0 0; padding: 11px 12px; overflow: auto; border: 1px solid var(--line-light);
@@ -1735,6 +1763,14 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .answer-preview-option.is-active { color: var(--paper); }
 .answer-edit-area, .answer-editor { position: relative; }
 .answer-editor textarea { display: block; font-family: "IBM Plex Mono", "Noto Sans JP", monospace; resize: none; }
+.answer-edit-area {
+  --answer-above: 0px;
+  --answer-height: max(240px, round(down, min(100vh - 440px - var(--answer-above), 70vh), 8px));
+}
+.answer-edit-area.is-below-drafts { --answer-above: 232px; }  /* 上に下書きの選択があるとき */
+@media (max-width: 1000px) { .answer-edit-area { --answer-height: 240px; } }
+@media (max-width: 760px) { .answer-edit-area { --answer-height: 280px; } }
+:is(.answer-editor textarea, .answer-preview) { height: var(--answer-height); }
 .answer-preview {
   min-height: 240px; max-height: 70vh; padding: 23px 24px; overflow: auto; border: 1px solid var(--ink);
 }
@@ -1781,6 +1817,21 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .draft-save-status:is(:hover, :focus-within) .draft-save-tooltip { visibility: visible; }
 @media (max-width: 760px) { .answer-heading-row { align-items: flex-start; } }
 
+.draft-conflict {
+  display: grid; gap: 8px; margin-bottom: 16px; padding: 15px 16px; border: 1px solid var(--accent);
+  font-size: var(--type-caption); line-height: var(--leading-body);
+}
+.draft-conflict p { margin: 0; }
+.draft-conflict strong { color: var(--accent); }
+.draft-conflict button { width: 100%; min-height: 32px; font-size: var(--type-caption); font-weight: 600; }
+.draft-conflict summary { min-height: 32px; padding-top: 4px; cursor: pointer; }
+.draft-conflict summary:is(:hover, :focus-visible) { text-decoration: underline; }
+.draft-conflict time { line-height: 0; }
+.draft-conflict pre {
+  max-height: 240px; margin: 0 0 8px; overflow: auto; font: 400 var(--type-caption)/var(--leading-body) var(--mono);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.answer-no-attachments { margin: 16px 0 0; font-size: var(--type-caption); line-height: var(--leading-caption); }
 .answer-attachments { position: relative; margin-top: 16px; }
 .answer-attach-button {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px;
@@ -1829,16 +1880,21 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .deployment-limit { display: flex; align-items: baseline; gap: 8px; margin: 16px 0; }
 .deployment-limit > span { font-size: var(--type-caption); line-height: var(--leading-caption); }
 .detail-reset {
-  display: flex; align-items: center; justify-content: space-between; width: var(--span-2); min-height: 48px;
+  margin-top: 16px; display: flex; align-items: center; justify-content: space-between; width: var(--span-2); min-height: 48px;
   padding: 0 16px; font-size: var(--type-caption); font-weight: 600; letter-spacing: 0.08em;
 }
 .button-reset::after { content: "↻"; min-width: 1em; margin-left: 12px; }
 .deployment-list { margin: 16px 0 0; padding: 0; list-style: none; }
 .deployment-list li {
-  display: grid; grid-template-columns: var(--col) var(--span-2) var(--col) minmax(0, 1fr);
+  display: grid; grid-template-columns: repeat(2, var(--col)) var(--span-2) minmax(0, 1fr);
   column-gap: var(--grid-gutter); align-items: center; min-height: 40px; border-bottom: var(--table-rule);
 }
-#answer-history > .reading-copy { margin-top: 24px; }
+.selected-answer {
+  margin: 24px -12px 0; padding: 23px 11px; border: 1px solid var(--ink); scroll-margin-top: 24px;
+}
+.selected-answer h3 { margin: 0; font-size: var(--type-body); font-weight: 700; line-height: var(--leading-body); }
+.selected-answer .numeric { line-height: 0; }
+.selected-answer > .reading-copy { margin-top: 16px; }
 .answer-history-attachments { margin: 24px 0 8px; font: 700 var(--type-body)/var(--leading-body) var(--sans-id); }
 @media (min-width: 761px) {
   #answer-history .data-table { table-layout: fixed; }
@@ -1846,7 +1902,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   #answer-history th:nth-child(2) { width: calc(var(--span-2) + var(--grid-gutter)); }
 }
 @media (max-width: 760px) {
-  .deployment-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0; }
+  .deployment-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0 7px; }
 }
 
 .ranking-row {
@@ -2461,10 +2517,11 @@ document.fonts.ready.then(() => {
 | 12位 | 402.4, 1.5 | 383.1, 1.5 | – |
 | 1,230 | 402.4, 17.5 | 383.1, 17.5 | – |
 | / 2,450 | 466.4, 25.5 | 447.1, 25.5 | – |
-| 問題一覧（メニュー） | 608.7, 12 | – | – |
-| 通知 | 832.7, 12 | – | – |
-| プロフィール | 1020.7, 12 | – | – |
-| ◐ 明 | 1140.2, 15 | – | – |
+| 問題一覧（メニュー） | 614.7, 12 | – | – |
+| 通知 | 838.7, 12 | – | – |
+| プロフィール | 1026.7, 12 | – | – |
+| テーマ | 1138.7, 3 | – | – |
+| ライト | 1138.7, 23 | – | – |
 | 本日の残り時間 | 1324, 3 | 676.5, 3 | 203, 3 |
 | 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
 | 番号 | 32, 182.5 | – | – |
@@ -2486,8 +2543,8 @@ document.fonts.ready.then(() => {
 | 1日目の問題 | 32, 852 | 32, 1076 | 16, 1044 |
 | A01 | 32, 990 | 32, 1242 | 16, 1202 |
 | DNSの名前解決ができない | 237.6, 990 | 121, 1213 | 105, 1173 |
-| ICTSC 2026 / REGALIA | 32, 1320 | 32, 1672 | 16, 1632 |
-| 競技システム | 1328.8, 1320 | 788.8, 1672 | 279.8, 1632 |
+| 競技システム REGALIA | 32, 1320 | 32, 1672 | 16, 1632 |
+| ICTSC 2026 | 1324, 1320 | 784, 1672 | 275, 1632 |
 | ページの高さ | 1360 | 1712 | 1672 |
 
 1つ目の絞り込みを開いた状態。
@@ -2527,19 +2584,20 @@ document.fonts.ready.then(() => {
 | 確認事項 | 265.3, 561 | 247, 561 | 16, 737 |
 | 回答 | 965.3, 209 | 247, 737 | 16, 977 |
 | □ プレビューの切り替え | 1340, 208　68×32 | 800, 736　68×32 | 291, 976　68×32 |
-| □ 入力欄 | 965.3, 256　442.7×240 | 247, 784　621×240 | 16, 1024　343×280 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 1031 | 280, 1311 |
-| □ 提出ボタン | 965.3, 536　442.7×56 | 247, 1064　621×56 | 16, 1344　343×56 |
-| 回答を提出 | 1154.3, 555 | 525.1, 1083 | 155.1, 1363 |
-| 再展開 | 265.3, 763 | 247, 1195 | 16, 1475 |
-| 減点なしの上限: | 265.3, 804 | 247, 1236 | 16, 1516 |
-| □ 環境をリセット | 265.3, 840　209.3×48 | 247, 1272　191×48 | 16, 1552　163.5×48 |
-| 環境をリセット | 282.3, 855 | 264, 1287 | 33, 1567 |
-| 再展開履歴はありません。 | 265.3, 904 | 247, 1336 | 16, 1616 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1451 | 16, 1731 |
-| 提出はありません。 | 265.3, 1056 | 247, 1488 | 16, 1768 |
-| ICTSC 2026 / REGALIA | 32, 1264 | 32, 1696 | 16, 1976 |
-| ページの高さ | 1304 | 1736 | 2016 |
+| □ 入力欄 | 965.3, 256　442.7×456 | 247, 784　621×240 | 16, 1024　343×280 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 1031 | 280, 1311 |
+| この問題ではログを添付できません。… | 965.3, 751 | 247, 1063 | 16, 1343 |
+| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 1096　621×56 | 16, 1392　343×56 |
+| 回答を提出 | 1154.3, 803 | 525.1, 1115 | 155.1, 1411 |
+| 再展開 | 265.3, 763 | 247, 1227 | 16, 1523 |
+| 減点なしの上限: | 265.3, 804 | 247, 1268 | 16, 1564 |
+| □ 環境をリセット | 265.3, 840　209.3×48 | 247, 1304　191×48 | 16, 1600　163.5×48 |
+| 環境をリセット | 282.3, 855 | 264, 1319 | 33, 1615 |
+| 再展開履歴はありません。 | 265.3, 904 | 247, 1368 | 16, 1664 |
+| 提出履歴（見出し） | 265.3, 1019 | 247, 1483 | 16, 1779 |
+| 提出はありません。 | 265.3, 1056 | 247, 1520 | 16, 1816 |
+| 競技システム REGALIA | 32, 1264 | 32, 1728 | 16, 2024 |
+| ページの高さ | 1304 | 1768 | 2064 |
 
 待ちのあいだ、提出履歴2件。上と違う所だけ。
 
@@ -2547,19 +2605,19 @@ document.fonts.ready.then(() => {
 |---|---|---|---|
 | 300点 | 362.3, 149 | 344, 149 | 113, 177 |
 | 再提出まで | 520.1, 148 | 501.8, 148 | 49, 200 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 1031 | 280, 1335 |
-| □ 提出ボタン | 965.3, 560　442.7×56 | 247, 1088　621×56 | 16, 1392　343×56 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1475 | 16, 1779 |
-| 回答（表の見出し） | 265.3, 1075 | 247, 1531 | 16, 1835 |
-| 提出日時 | 498.7, 1075 | 462, 1531 | 110.4, 1835 |
-| 得点 | 732, 1075 | 677, 1531 | 305.9, 1835 |
-| #2 | 265.3, 1113 | 247, 1569 | 16, 1873 |
-| 2026/9/2 11:50:00 | 498.7, 1114 | 462, 1570 | 110.4, 1874 |
-| 採点中 | 732, 1112 | 677, 1568 | 305.9, 1872 |
-| #1 | 265.3, 1153 | 247, 1609 | 16, 1913 |
-| 120 | 732, 1153 | 677, 1609 | 305.9, 1913 |
-| ICTSC 2026 / REGALIA | 32, 1376 | 32, 1832 | 16, 2136 |
-| ページの高さ | 1416 | 1872 | 2176 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 1031 | 280, 1335 |
+| □ 提出ボタン | 965.3, 808　442.7×56 | 247, 1120　621×56 | 16, 1440　343×56 |
+| 提出履歴（見出し） | 265.3, 1019 | 247, 1507 | 16, 1827 |
+| 回答（表の見出し） | 265.3, 1075 | 247, 1563 | 16, 1883 |
+| 提出日時 | 498.7, 1075 | 462, 1563 | 109.2, 1883 |
+| 得点 | 732, 1075 | 677, 1563 | 307.3, 1883 |
+| #2 | 265.3, 1113 | 247, 1601 | 16, 1921 |
+| 2026/9/2 11:50:00 | 498.7, 1114 | 462, 1602 | 109.2, 1922 |
+| 採点中 | 732, 1112 | 677, 1600 | 307.3, 1920 |
+| #1 | 265.3, 1153 | 247, 1641 | 16, 1961 |
+| 120 | 732, 1153 | 677, 1641 | 307.3, 1961 |
+| 競技システム REGALIA | 32, 1376 | 32, 1864 | 16, 2184 |
+| ページの高さ | 1416 | 1904 | 2224 |
 
 添付あり。問題文に表とコード。
 
@@ -2577,14 +2635,14 @@ document.fonts.ready.then(() => {
 | □ コードの枠 | 265.3, 432　676×56 | 247, 464　621×56 | 16, 480　343×56 |
 | ip | 282.3, 451 | 264, 483 | 33, 499 |
 | route | 299.1, 451 | 280.8, 483 | 49.8, 499 |
-| □ 入力欄 | 965.3, 256　442.7×240 | 247, 624　621×240 | 16, 640　343×280 |
-| 0 / 3,000 文字 | 1329, 503 | 789, 871 | 280, 927 |
-| □ 添付のボタン | 965.3, 536　442.7×48 | 247, 904　621×48 | 16, 960　343×56 |
-| ログの添付… | 982.3, 551 | 264, 919 | 33, 971 |
-| □ 提出ボタン | 965.3, 600　442.7×56 | 247, 968　621×56 | 16, 1032　343×56 |
+| □ 入力欄 | 965.3, 256　442.7×456 | 247, 624　621×240 | 16, 640　343×280 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 871 | 280, 927 |
+| □ 添付のボタン | 965.3, 752　442.7×48 | 247, 904　621×48 | 16, 960　343×56 |
+| ログの添付… | 982.3, 767 | 264, 919 | 33, 971 |
+| □ 提出ボタン | 965.3, 816　442.7×56 | 247, 968　621×56 | 16, 1032　343×56 |
 | 再展開 | 265.3, 571 | 247, 1099 | 16, 1163 |
 | 提出履歴（見出し） | 265.3, 827 | 247, 1355 | 16, 1419 |
-| ICTSC 2026 / REGALIA | 32, 1144 | 32, 1600 | 16, 1664 |
+| 競技システム REGALIA | 32, 1144 | 32, 1600 | 16, 1664 |
 | ページの高さ | 1184 | 1640 | 1704 |
 
 受付終了。
@@ -2594,10 +2652,10 @@ document.fonts.ready.then(() => {
 | A01:DNSの名前解決ができない. | 265.3, 92 | 247, 92 | 16, 137 |
 | ネットワーク | 265.3, 148 | 247, 148 | 16, 176 |
 | 回答終了 | 552.1, 148 | 533.8, 148 | 49, 200 |
-| □ 提出ボタン | 965.3, 536　442.7×56 | 247, 904　621×56 | 16, 984　343×56 |
-| 再展開 | 265.3, 571 | 247, 1035 | 16, 1115 |
-| ICTSC 2026 / REGALIA | 32, 1144 | 32, 1536 | 16, 1616 |
-| ページの高さ | 1184 | 1576 | 1656 |
+| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 936　621×56 | 16, 1032　343×56 |
+| 再展開 | 265.3, 571 | 247, 1067 | 16, 1163 |
+| 競技システム REGALIA | 32, 1144 | 32, 1568 | 16, 1664 |
+| ページの高さ | 1184 | 1608 | 1704 |
 
 8章の要素を全部入れた問題文。図は 6x12 の画像、4x8 の画像、6x9 の Mermaid、枠なしの Mermaid の順。
 
@@ -2630,9 +2688,9 @@ document.fonts.ready.then(() => {
 | 提出物（枠なしの図の下） | 265.3, 4017 | 247, 3984.9 | 16, 4088.9 |
 | 脚注 | 265.3, 4151 | 247, 4118.9 | 16, 4254.9 |
 | 手順書は架空のものです。 | 289.3, 4203 | 271, 4170.9 | 32, 4306.9 |
-| 再展開 | 265.3, 4323 | 247, 4722.9 | 16, 4898.9 |
-| ICTSC 2026 / REGALIA | 32, 4824 | 32, 5223.9 | 16, 5399.9 |
-| ページの高さ | 4864 | 5264 | 5440 |
+| 再展開 | 265.3, 4323 | 247, 4754.9 | 16, 4946.9 |
+| 競技システム REGALIA | 32, 4824 | 32, 5255.9 | 16, 5447.9 |
+| ページの高さ | 4864 | 5296 | 5488 |
 
 B02 のページで、問題ナビの B04 にホバーした状態。
 
@@ -2661,7 +2719,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 1,230（表） | 1348, 351 | 808, 351 | 295, 383 |
 | 13 | 32, 417.5 | 32, 417.5 | 43, 498 |
 | ROUTE | 148.7, 416.5 | 139.5, 416.5 | 16, 525 |
-| ICTSC 2026 / REGALIA | 32, 576 | 32, 576 | 16, 712 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-activity-filled | 1440 | 900 | 375 |
@@ -2681,7 +2739,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | #1 | 1001.3, 241 | 498, 253 | 287.8, 257 |
 | 2026/9/2 11:50:00 | 32, 282 | 32, 318 | 16, 316 |
 | 採点中 | 1198.7, 280 | 677, 316 | 43, 376 |
-| ICTSC 2026 / REGALIA | 32, 496 | 32, 568 | 16, 656 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 通知の設定にエラーの1行が出て、ボタンが使えない状態。
@@ -2700,7 +2758,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 競技を開始しました | 265.3, 392 | 247, 392 | 16, 424 |
 | 問題一覧から問題を確認し、回答を提出してください。 | 265.3, 428 | 247, 428 | 16, 460 |
 | □ 既読にする | 265.3, 472　86×32 | 247, 472　86×32 | 16, 536　86×32 |
-| ICTSC 2026 / REGALIA | 32, 648 | 32, 648 | 16, 712 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-announce | 1440 | 900 | 375 |
@@ -2708,7 +2766,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | お知らせ一覧へ戻る | 32, 67 | 32, 67 | 16, 67 |
 | 競技を開始しました | 32, 92 | 32, 92 | 16, 76 |
 | 問題一覧から問題を確認し、回答を提出してください。 | 32, 172 | 32, 172 | 16, 148 |
-| ICTSC 2026 / REGALIA | 32, 320 | 32, 320 | 16, 328 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-schedule | 1440 | 900 | 375 |
@@ -2726,7 +2784,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 9/2(水) 14:13 | 615.3, 282 | 462, 282 | 198.7, 314 |
 | 開催中（both） | 965.3, 283 | 677, 283 | 326.9, 315 |
 | day2 | 32, 320 | 32, 320 | 16, 388 |
-| ICTSC 2026 / REGALIA | 32, 496 | 32, 496 | 16, 576 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-teams-filled | 1440 | 900 | 375 |
@@ -2744,7 +2802,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 高橋 結衣 | 965.3, 244 | 32, 428 | 16, 612 |
 | □ 2つ目の節 | 32, 424　1376×128 | 32, 512　836×128 | 16, 696　343×128 |
 | KERNEL PANIC | 32, 449 | 32, 537 | 16, 721 |
-| ICTSC 2026 / REGALIA | 32, 672 | 32, 760 | 16, 944 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 944 |
 | ページの高さ | 900 | 900 | 984 |
 
 | contestant-rule-filled | 1440 | 900 | 375 |
@@ -2759,7 +2817,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 記述式 | 32, 428 | 32, 460 | 16, 468 |
 | 100 | 148.7, 428 | 139.5, 460 | 105.8, 468 |
 | 実技 | 32, 460 | 32, 492 | 16, 500 |
-| ICTSC 2026 / REGALIA | 32, 608 | 32, 640 | 16, 648 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-profile-filled | 1440 | 900 | 375 |
@@ -2774,7 +2832,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | □ アカウントの線 | 32, 688　676×152 | 32, 688　621×152 | 16, 664　343×152 |
 | アカウント | 32, 745 | 32, 745 | 16, 721 |
 | □ ログアウト | 32, 792　130×48 | 32, 792　130×48 | 16, 768　130×48 |
-| ICTSC 2026 / REGALIA | 32, 1008 | 32, 1008 | 16, 984 |
+| 競技システム REGALIA | 32, 1008 | 32, 1008 | 16, 984 |
 | ページの高さ | 1048 | 1048 | 1024 |
 
 | contestant-signin | 1440 | 900 | 375 |
@@ -2784,7 +2842,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 競技に参加するDiscordアカウントでログインしてください。 | 32, 168 | 32, 168 | 16, 144 |
 | □ Discordでログイン | 32, 216　185.2×48 | 32, 216　185.2×48 | 16, 216　185.2×48 |
 | Discordでログイン | 56, 228 | 56, 228 | 40, 228 |
-| ICTSC 2026 / REGALIA | 32, 408 | 32, 408 | 16, 408 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-signup | 1440 | 900 | 375 |
@@ -2797,7 +2855,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 表示名 | 32, 376 | 32, 376 | 16, 352 |
 | □ 登録する | 32, 480　676×48 | 32, 480　621×48 | 16, 456　343×48 |
 | 登録する | 338, 492 | 310.5, 492 | 155.5, 468 |
-| ICTSC 2026 / REGALIA | 32, 672 | 32, 672 | 16, 648 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 モバイルメニューを開いた状態。
@@ -2813,7 +2871,7 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | チーム | 205, 347 |
 | ルール | 205, 403 |
 | プロフィール | 205, 459 |
-| ◐ 自動 | 254.5, 515 |
+| テーマ: 自動 | 240.5, 515 |
 | ページの高さ | 1936 |
 
 | admin-signin | 1440 | 375 |

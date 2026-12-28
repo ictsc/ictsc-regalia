@@ -117,3 +117,28 @@ export async function emitSse(
     throw new Error(`No active EventSource for ${url}`);
   }
 }
+
+/** タブの表示・非表示の切り替えを再現する。ヘッドレスブラウザでは全ページが表示状態になる。 */
+export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => value,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+
+/** 現在接続中の API の SSE URL 一覧を返す。 */
+export function openStreams(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (
+      window as unknown as {
+        __e2eEventSources: { url: string; closed: boolean }[];
+      }
+    ).__e2eEventSources
+      .filter((source) => !source.closed && source.url.startsWith("/api/"))
+      .map((source) => source.url)
+      .sort(),
+  );
+}

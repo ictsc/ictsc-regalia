@@ -33,11 +33,16 @@ const props = withDefaults(
 const step = 24;
 const dragging = ref(false);
 function currentWidth() {
+  if (width.value != null) return width.value;
+  const panel = props.container?.querySelector<HTMLElement>(".answer-section");
+  if (!panel) return 0;
+  // The panel reaches out of its column by its margins; the width is the
+  // column's, or the panel would jump when the drag starts.
+  const { marginLeft, marginRight } = getComputedStyle(panel);
   return (
-    width.value ??
-    props.container?.querySelector<HTMLElement>(".answer-section")
-      ?.offsetWidth ??
-    0
+    panel.offsetWidth +
+    (Number.parseFloat(marginLeft) || 0) +
+    (Number.parseFloat(marginRight) || 0)
   );
 }
 function setWidth(next: number) {
@@ -59,8 +64,7 @@ function onPointerDown(event: PointerEvent) {
   const startX = event.clientX;
   const startY = event.clientY;
   const startWidth = currentWidth();
-  const startHeight =
-    (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
+  const startHeight = currentHeight();
   const move = (moveEvent: PointerEvent) => {
     // Dragging left widens the panel and dragging down grows the field.
     setWidth(startWidth + startX - moveEvent.clientX);
@@ -91,9 +95,7 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault();
 }
 function currentHeight() {
-  // While the preview is shown the editor is display:none and reports 0,
-  // so fall back to the editor's default min-height.
-  return (height.value ?? props.field?.offsetHeight) || minAnswerHeight;
+  return height.value ?? props.field?.offsetHeight ?? props.minHeight;
 }
 </script>
 <template>

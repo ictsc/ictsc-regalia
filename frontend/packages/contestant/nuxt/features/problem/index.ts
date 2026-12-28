@@ -44,7 +44,8 @@ export type ProblemDetail = {
   category: string;
   maxScore: number;
   redeployable: boolean;
-  penaltyThreashold: number;
+  /** Redeploys without a penalty; null when no number decides it. */
+  penaltyThreshold: number | null;
   body: string;
   submissionStatus?: SubmissionStatus;
   /** Answer characters allowed, not counting line breaks. */
@@ -67,8 +68,8 @@ export async function fetchProblem(
     title: problem.title,
     category: problem.category,
     maxScore: problem.max_score,
-    redeployable: problem.deployment?.redeployable ?? false,
-    penaltyThreashold: problem.deployment?.penalty_threshold ?? 0,
+    redeployable: problem.deployment.redeployable,
+    penaltyThreshold: problem.deployment.penalty_threshold,
     body: problem.body,
     submissionStatus: mapSubmissionStatus(problem.submission_status),
     answerMaxLength: problem.answer_max_length,
