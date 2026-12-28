@@ -27,6 +27,10 @@ export const layout = defineLayout({
     { selector: ".problem-row > .problem-score", from: 761 },
     { selector: ".ranking-row:not(.is-team) > :first-child", from: 761 },
     { selector: ".schedule-table :is(th, td)", from: 761 },
+    { selector: ".deployment-list li > span", from: 761 },
+    // The frame reaches into the gutters; what it holds does not.
+    { selector: ".selected-answer h3", from: 0 },
+    { selector: ".draft-conflict, .answer-no-attachments", from: 0 },
     { selector: ".markdown > :is(p, h2, h3)", from: 0 },
     { selector: ".markdown table.is-on-grid :is(th, td)", from: 0 },
   ],
@@ -61,11 +65,18 @@ export async function expectOnGrid(page: Page, paths: string[]) {
   for (const path of paths) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeAttached();
-    // Resized in place, so the page must also refit itself.
-    for (const width of [1440, 1100, 900, 375]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expectLayout(page, layout, `${path} (${width}px)`);
-    }
+    await expectShownOnGrid(page, path);
+  }
+}
+
+/** For a page that is already open, as `expectOnGrid` checks each path. */
+export async function expectShownOnGrid(page: Page, label: string) {
+  // Resized in place, so the page must also refit itself.
+  for (const width of [1440, 1100, 900, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The sticky answer panel is on the page's grid only at the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectLayout(page, layout, `${label} (${width}px)`);
   }
 }
 

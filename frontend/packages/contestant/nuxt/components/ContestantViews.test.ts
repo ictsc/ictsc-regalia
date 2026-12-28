@@ -161,7 +161,7 @@ describe("RankingView", () => {
 });
 
 describe("ActivityView", () => {
-  it("links each answer to the problem's answer history", () => {
+  it("links each answer to its text on the problem page", () => {
     const wrapper = mount(ActivityView, {
       props: {
         entries: [
@@ -179,7 +179,7 @@ describe("ActivityView", () => {
     expect(wrapper.findComponent(RouterLinkStub).props("to")).toEqual({
       path: "/problems/B02",
       query: { answer: "3" },
-      hash: "#answer-history",
+      hash: "#selected-answer",
     });
     expect(wrapper.find('[data-label="得点"]').text()).toBe("採点中 / 300");
     expect(

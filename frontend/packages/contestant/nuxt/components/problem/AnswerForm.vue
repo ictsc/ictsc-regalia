@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import MarkdownContent from "@ictsc/ui/components/MarkdownContent.vue";
 import { answerLength, type AttachmentFile } from "@ictsc/ui/attachments";
 import TabHint from "@ictsc/ui/components/TabHint.vue";
@@ -8,6 +8,8 @@ import { useTabIndent } from "@ictsc/ui/textarea";
 import AnswerAttachments from "./AnswerAttachments.vue";
 import AnswerConfirmDialog from "./AnswerConfirmDialog.vue";
 import AnswerResizer from "./AnswerResizer.vue";
+import DraftConflict from "./DraftConflict.vue";
+import type { Draft } from "~/features/draft";
 
 const body = defineModel<string>("body", { required: true });
 const attachments = defineModel<AttachmentFile[]>("attachments", {
@@ -29,17 +31,25 @@ const props = defineProps<{
   /** ISO time of the last draft save in this browser. */
   savedAt: string;
   saveError: string;
+  /** Different texts saved by other tabs, to choose from. */
+  otherDrafts?: readonly Draft[];
   actionError?: unknown;
   /** Characters allowed, not counting line breaks. */
   maxLength: number;
   allowAttachments: boolean;
 }>();
-const emit = defineEmits<{ submit: [] }>();
+const emit = defineEmits<{
+  /** The text the contestant confirmed. */
+  submit: [body: string];
+  chooseDraft: [body: string];
+}>();
 
 const preview = ref(false);
 const confirming = ref(false);
+/** The text in the dialog; another tab may change the draft meanwhile. */
+const confirmedBody = ref("");
 const editor = ref<HTMLTextAreaElement | null>(null);
-const previewHeight = ref<string>();
+const previewBox = ref<HTMLElement | null>(null);
 const { onKeydown, onBlur, hintVisible } = useTabIndent();
 const length = computed(() => answerLength(body.value));
 const remaining = computed(() => props.maxLength - length.value);
@@ -51,18 +61,9 @@ const canSubmit = computed(
     body.value.trim() !== "" &&
     remaining.value >= 0,
 );
-// The preview keeps the editor's size and scrolls inside it. A dragged
-// height wins over the copied one so dragging during preview is visible.
-const previewStyle = computed(() => ({
-  height: height.value ? `${height.value}px` : previewHeight.value,
-}));
-watch(
-  preview,
-  (showing) => {
-    if (showing && editor.value?.offsetHeight)
-      previewHeight.value = `${editor.value.offsetHeight}px`;
-  },
-  { flush: "pre" },
+/** The editor and its preview share one size; undefined keeps the CSS one. */
+const fieldStyle = computed(() =>
+  height.value ? { height: `${height.value}px` } : undefined,
 );
 
 /**
@@ -75,17 +76,22 @@ function ignoreFileDrop(event: DragEvent) {
   event.preventDefault();
   event.dataTransfer.dropEffect = "none";
 }
+function askToConfirm() {
+  if (!canSubmit.value) return;
+  confirmedBody.value = body.value;
+  confirming.value = true;
+}
 function confirm() {
   // The form shows progress and errors, so the dialog closes right away.
   confirming.value = false;
-  emit("submit");
+  emit("submit", confirmedBody.value);
 }
 </script>
 <template>
   <section class="answer-section">
     <form
       class="answer-form"
-      @submit.prevent="canSubmit && (confirming = true)"
+      @submit.prevent="askToConfirm"
       @dragover="ignoreFileDrop"
       @drop="ignoreFileDrop"
     >
@@ -143,8 +149,19 @@ function confirm() {
           </button>
         </div>
       </div>
+      <DraftConflict
+        v-if="otherDrafts?.length"
+        :body="body"
+        :others="otherDrafts"
+        :save-failed="!!saveError"
+        :disabled="sending"
+        @choose="emit('chooseDraft', $event)"
+      />
       <label class="visually-hidden" for="answer">回答</label>
-      <div class="answer-edit-area">
+      <div
+        class="answer-edit-area"
+        :class="{ 'is-below-drafts': otherDrafts?.length }"
+      >
         <div v-show="!preview" class="answer-editor">
           <textarea
             id="answer"
@@ -154,7 +171,7 @@ function confirm() {
             required
             :disabled="!open || sending"
             :aria-describedby="'answer-length'"
-            :style="height ? { height: `${height}px` } : undefined"
+            :style="fieldStyle"
             placeholder="原因 / 実施した変更 / 復旧確認の結果を記入してください"
             @keydown="onKeydown"
             @blur="onBlur"
@@ -163,10 +180,11 @@ function confirm() {
         </div>
         <div
           v-if="preview"
+          ref="previewBox"
           class="answer-preview"
           aria-label="回答のプレビュー"
           tabindex="0"
-          :style="previewStyle"
+          :style="fieldStyle"
         >
           <MarkdownContent
             v-if="body.trim()"
@@ -180,7 +198,7 @@ function confirm() {
           v-model:width="width"
           v-model:height="height"
           :container="props.container ?? null"
-          :field="editor"
+          :field="preview ? previewBox : editor"
         />
       </div>
       <p
@@ -200,6 +218,9 @@ function confirm() {
         :sending="sending"
         :container="props.container ?? null"
       />
+      <p v-else class="answer-no-attachments">
+        この問題ではログを添付できません。必要なログは回答欄に記入してください。
+      </p>
       <p v-if="submitted" role="status">回答を提出しました</p>
       <p v-if="cooldownSeconds" role="status" class="answer-cooldown">
         再提出まで
@@ -220,9 +241,9 @@ function confirm() {
     </div>
     <AnswerConfirmDialog
       v-model:open="confirming"
-      :body="body"
+      :body="confirmedBody"
       :attachments="attachments"
-      :length="length"
+      :length="answerLength(confirmedBody)"
       :max-length="maxLength"
       :sending="sending"
       @confirm="confirm"
@@ -230,6 +251,11 @@ function confirm() {
   </section>
 </template>
 <style scoped>
+.answer-no-attachments {
+  margin: 16px 0 0;
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
+}
 /* The same state label as the problem list (styles.css). */
 .answer-cooldown {
   margin: 8px 0 0;
@@ -291,6 +317,35 @@ function confirm() {
 .answer-preview-option :deep(.ui-icon) {
   width: 16px;
   height: 16px;
+}
+/* Beside the problem text the field fills the first screen: 264px above it,
+   and 184px below for the length, the log attachments, the cooldown and the
+   submit button. In whole 8px modules, and no higher than dragging allows. */
+.answer-edit-area {
+  --answer-above: 0px;
+  --answer-height: max(
+    240px,
+    round(down, min(100vh - 448px - var(--answer-above), 70vh), 8px)
+  );
+}
+/* The choice between two drafts, 192px and 16px below it, or 24px more where
+   its text takes three lines. */
+.answer-edit-area.is-below-drafts {
+  --answer-above: 232px;
+}
+@media (max-width: 1000px) {
+  .answer-edit-area {
+    --answer-height: 240px;
+  }
+}
+@media (max-width: 760px) {
+  .answer-edit-area {
+    --answer-height: 280px;
+  }
+}
+.answer-editor textarea,
+.answer-preview {
+  height: var(--answer-height);
 }
 .answer-preview {
   min-height: 240px;

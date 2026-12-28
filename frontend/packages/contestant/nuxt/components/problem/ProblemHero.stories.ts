@@ -36,6 +36,10 @@ export const Cooldown: Story = {
   args: { cooldownMinutes: 18 },
 };
 
+export const Redeploying: Story = {
+  args: { deploymentStatus: "DEPLOYING" },
+};
+
 export const Closed: Story = {
   args: { open: false },
 };

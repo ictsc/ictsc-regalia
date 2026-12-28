@@ -14,6 +14,8 @@ export type RefetchScheduler<Change> = {
   change: (change: Change) => void;
   /** 接続・再接続。取りこぼしがあり得るので、ばらした時間の後に全体を再取得する。 */
   ready: () => void;
+  /** 遅くとも delayMs 後に全体を再取得する。 */
+  refetchAll: (delayMs: number) => void;
   /** 予定している再取得を取り消す。 */
   cancel: () => void;
 };
@@ -52,14 +54,19 @@ export function createRefetchScheduler<Change>(
     refetch(batch);
   }
 
+  function refetchAll(delayMs: number) {
+    full = true;
+    schedule(delayMs);
+  }
+
   return {
+    refetchAll,
     change(change) {
       changes.push(change);
       schedule(changeDelayMs);
     },
     ready() {
-      full = true;
-      schedule(Math.floor(random() * readyJitterMs));
+      refetchAll(Math.floor(random() * readyJitterMs));
     },
     cancel() {
       clearTimeout(timer);

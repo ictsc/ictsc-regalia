@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 
 const open = defineModel<boolean>("open", { default: false });
-defineProps<{ penaltyThreshold?: number }>();
+defineProps<{ penaltyThreshold?: number | null }>();
 defineEmits<{ confirm: [] }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);

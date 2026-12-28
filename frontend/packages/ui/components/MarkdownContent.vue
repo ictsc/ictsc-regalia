@@ -20,6 +20,8 @@ const props = defineProps<{
   /** Draws ```mermaid blocks as diagrams (problems and answers). */
   diagrams?: boolean;
 }>();
+/** The content is in the page; diagrams and images may still arrive. */
+const emit = defineEmits<{ rendered: [] }>();
 // Two roots (the content and the image viewer): attributes go on the content.
 defineOptions({ inheritAttrs: false });
 const html = ref("");
@@ -78,6 +80,7 @@ watch(
       addCopyButtons(root.value);
       drawDiagrams();
       fitTables();
+      emit("rendered");
     }),
   { flush: "post" },
 );
