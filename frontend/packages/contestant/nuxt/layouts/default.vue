@@ -14,6 +14,7 @@ onUnmounted(() => stopWatchingStreams?.());
 </script>
 <template>
   <div
+    class="site-frame"
     :style="
       teamStyle(viewer?.state === 'CONTESTANT' ? viewer.team.color : undefined)
     "
@@ -30,11 +31,27 @@ onUnmounted(() => stopWatchingStreams?.());
     </p>
     <slot />
     <footer class="site-footer">
-      <span>ICTSC 2026 / REGALIA</span><span>競技システム</span>
+      <span>競技システム REGALIA</span><span>ICTSC 2026</span>
     </footer>
   </div>
 </template>
 <style scoped>
+/* On a short page the footer ends at the bottom of the window; it is not
+   stuck there, so a long page pushes it down. */
+.site-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+/* Auto margins would shrink a flex item to its content. */
+.site-frame > :deep(main),
+.site-footer {
+  width: 100%;
+}
+.site-footer {
+  flex: none;
+  margin-top: auto;
+}
 /* The logo and the theme button share the 48px bar on phones too. */
 .signed-out-header {
   flex-wrap: nowrap;
