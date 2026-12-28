@@ -165,21 +165,11 @@ body {
      face's "normal", which is a different fraction for each face. */
   line-height: var(--leading-body);
 }
-/* Selected text is in the theme's red. On a red surface, the own team's
-   row, the pair is swapped so the selection still shows. Safari fades an
-   opaque selection color but takes a translucent one as it is, hence the
-   99%. */
+/* Selected text is in the theme's red. Safari fades an opaque
+   selection color but takes a translucent one as it is, hence the 99%. */
 ::selection {
   background: color-mix(in srgb, var(--accent-interactive) 99%, transparent);
   color: var(--accent-interactive-text);
-}
-.ranking-row.is-team ::selection {
-  background: color-mix(
-    in srgb,
-    var(--accent-interactive-text) 99%,
-    transparent
-  );
-  color: var(--accent-interactive);
 }
 a {
   color: inherit;
@@ -1149,32 +1139,30 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+/* The waves carry the table: no rules between rows, only space. The rank takes
+   column 1, the team 2-5, the organization 6-8, the wave 9-11 and the score
+   12, ending on the right margin. */
 .ranking-row {
-  min-height: var(--table-row-height);
   display: grid;
-  align-items: center;
-  border-bottom: var(--table-rule);
-  font-family: var(--sans-id);
-}
-/* The rank takes column 1, the team 2-5, the organization 6-8, the wave 9-11
-   and the score 12, ending on the right margin. */
-.ranking-row {
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  align-content: center;
+  align-items: baseline;
   column-gap: var(--grid-gutter);
+  min-height: 48px;
+  /* Capitals and figures sit above the middle of their line. */
+  padding-top: 2px;
+  font-family: var(--sans-id);
+  line-height: var(--leading-body);
+}
+.ranking-heading {
+  min-height: var(--table-header-height);
+  margin-bottom: 8px;
+  border-bottom: var(--table-rule);
+  color: var(--muted);
+  font-size: var(--table-header-size);
+  font-weight: 500;
 }
 @media (min-width: 761px) {
-  /* The three cells mix typefaces, so they share a baseline, and that line
-     as a whole is centered in the row. */
-  .ranking-row:not(.ranking-heading) {
-    align-items: baseline;
-    align-content: center;
-    /* Capitals and figures sit above the middle of their line. */
-    padding-top: 2px;
-    line-height: var(--leading-body);
-  }
-  .ranking-row.is-team {
-    padding-top: 4px;
-  }
   .ranking-row > :nth-child(1) {
     grid-column: 1;
   }
@@ -1203,29 +1191,16 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
     grid-column: 7;
   }
 }
-.ranking-heading {
-  min-height: var(--table-header-height);
-  color: var(--muted);
-  font-size: var(--table-header-size);
-  font-weight: 500;
-}
 .ranking-position,
 .ranking-score {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+.ranking-score {
+  font-weight: 700;
+}
 .ranking-row > :last-child {
   text-align: right;
-}
-/* The own team's row is filled. The fill reaches half a gutter past the
-   margins so the text inside stays on the same column lines. */
-.ranking-row.is-team {
-  position: relative;
-  min-height: 72px;
-  margin-inline: calc(var(--grid-gutter) / -2);
-  padding-inline: calc(var(--grid-gutter) / 2);
-  background: var(--accent-interactive);
-  color: var(--accent-interactive-text);
 }
 .ranking-team {
   display: flex;
@@ -1236,18 +1211,25 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
 .ranking-team,
 .ranking-organization {
   overflow-wrap: anywhere;
+  word-break: auto-phrase;
 }
-.ranking-row.is-team .ranking-position,
-.ranking-row.is-team .ranking-score {
-  font-size: var(--type-lead);
+/* The own team's row is tinted, not enlarged: it stays one line of the table.
+   The tint reaches half a gutter past the margins, so the text keeps to the
+   column lines. */
+.ranking-row.is-team {
+  margin-inline: calc(var(--grid-gutter) / -2);
+  padding-inline: calc(var(--grid-gutter) / 2);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+/* Only the score and the own team are bold, so that these two stand out. */
+.ranking-team > strong {
+  font-weight: 500;
+}
+.ranking-row.is-team :is(.ranking-position, .ranking-team > strong) {
   font-weight: 700;
 }
-.ranking-row.is-team .ranking-team > strong {
-  font-size: var(--type-lead);
-  font-weight: 700;
-}
-/* When the team earned its points. The wave takes the row's text color and
-   adds nothing to the row's height or baseline. */
+/* When the team earned its points. The wave is the only drawn thing in a row
+   and adds nothing to the row's height or baseline. */
 .ranking-wave {
   position: relative;
   align-self: center;
@@ -1271,8 +1253,11 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   opacity: 0.6;
   vector-effect: non-scaling-stroke;
 }
+.is-team .ranking-wave {
+  color: var(--accent);
+}
 .is-team .ranking-wave-area {
-  opacity: 0.25;
+  opacity: 0.2;
 }
 .is-team .ranking-wave-line {
   stroke-width: 2;
@@ -2344,79 +2329,62 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     height: auto;
     justify-content: flex-start;
   }
+  /* Still one table: rank, name and score share a line, the organization sits
+     under the name and the wave stands beside both. */
   .ranking-row {
-    /* Fixed sides keep the waves of all rows in line. */
-    grid-template-columns: 56px minmax(0, 1fr) 96px;
+    grid-template-columns: 24px minmax(0, 1fr) 88px 52px;
     grid-template-areas:
-      "position wave score"
-      "team team team"
-      "organization organization organization";
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 16px 0 calc(16px - 1px);
+      "position team wave score"
+      ". organization wave .";
+    column-gap: 8px;
+    min-height: 48px;
+    padding: 4px 0;
   }
-  /* Only the time above the waves is left of the heading. */
   .ranking-row.ranking-heading {
-    grid-template-areas: ". wave .";
+    grid-template-areas: "position team wave score";
     min-height: 32px;
     padding: 0;
   }
-  .ranking-heading > :not(.ranking-wave) {
+  .ranking-heading > :nth-child(1) {
+    white-space: nowrap;
+  }
+  .ranking-heading > :nth-child(3) {
     display: none;
   }
+  /* Beside the name and organization even when either runs over. */
   .ranking-wave {
     grid-area: wave;
   }
-  .ranking-row > * {
-    min-width: 0;
-    padding: 0;
+  .ranking-row:not(.ranking-heading) .ranking-wave {
+    align-self: start;
+    margin-block: 4px 0;
   }
   .ranking-position {
     grid-area: position;
   }
-  .ranking-position::before {
-    content: "順位 ";
-    line-height: 0;
-    color: var(--muted);
-    font-family: var(--sans-id);
-    font-size: var(--type-caption);
+  .ranking-team {
+    grid-area: team;
   }
   .ranking-score {
     grid-area: score;
   }
-  .ranking-score::before {
-    content: "得点 ";
-    line-height: 0;
-    color: var(--muted);
-    font-family: var(--sans-id);
-    font-size: var(--type-caption);
-  }
-  .ranking-row.is-team .ranking-position::before,
-  .ranking-row.is-team .ranking-score::before {
-    color: inherit;
-  }
-  .ranking-team {
-    grid-area: team;
-    gap: 0 12px;
-  }
-  .ranking-team > strong {
-    font-size: var(--type-lead);
-  }
-  /* A 24px line here would push the name line past three modules. */
-  .ranking-own-marker {
-    line-height: var(--leading-caption);
-  }
-  /* The organization sits right under the name, without the row gap. */
   .ranking-organization {
     grid-area: organization;
-    margin-top: -8px;
     font-size: var(--type-caption);
+    line-height: var(--leading-caption);
+  }
+  /* The figures' line is lower than the names', and would add 1px to it. */
+  .ranking-position,
+  .ranking-score {
+    line-height: 16px;
+  }
+  /* The tint and the bold name mark the row where the words do not fit. */
+  .ranking-own-marker {
+    display: none;
   }
   .ranking-row.is-team {
-    padding: 16px 12px calc(16px - 1px);
-  }
-  .ranking-row.is-team .ranking-team > strong {
-    font-size: var(--type-lead);
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
   }
   .linked-page-heading {
     grid-template-columns: minmax(0, 1fr);

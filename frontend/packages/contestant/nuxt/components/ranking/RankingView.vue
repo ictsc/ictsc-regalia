@@ -68,6 +68,7 @@ const time = (at: string) =>
           :class="{
             'is-team': r.teamCode === ownTeamCode,
           }"
+          :aria-current="r.teamCode === ownTeamCode ? 'true' : undefined"
         >
           <span class="ranking-position">{{ r.rank }}</span
           ><span class="ranking-team"
