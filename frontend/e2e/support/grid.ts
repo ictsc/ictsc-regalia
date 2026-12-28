@@ -25,7 +25,11 @@ export const layout = defineLayout({
     },
     // On phones the score ends on the right margin instead.
     { selector: ".problem-row > .problem-score", from: 761 },
-    { selector: ".ranking-row:not(.is-team) > :first-child", from: 761 },
+    {
+      selector:
+        ".ranking-row:not(.is-team) > :is(:first-child, .ranking-organization)",
+      from: 761,
+    },
     { selector: ".schedule-table :is(th, td)", from: 761 },
     { selector: ".deployment-list li > span", from: 761 },
     // The frame reaches into the gutters; what it holds does not.
@@ -50,11 +54,22 @@ export const layout = defineLayout({
       cells: [
         ".ranking-position",
         ".ranking-team > strong",
-        ".ranking-team > small",
+        ".ranking-organization",
         ".ranking-own-marker",
         ".ranking-score",
       ],
+      // On phones the rank is beside the name, and the score beside the
+      // organization under it.
+      baselineFrom: 761,
       centeredFrom: 761,
+    },
+    {
+      row: ".ranking-row:not(.ranking-heading)",
+      cells: [".ranking-position", ".ranking-team > strong"],
+    },
+    {
+      row: ".ranking-row:not(.ranking-heading)",
+      cells: [".ranking-organization", ".ranking-score"],
     },
   ],
   mayCut: [".rail-title", ".problem-title-text"],

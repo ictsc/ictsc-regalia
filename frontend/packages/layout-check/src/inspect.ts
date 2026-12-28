@@ -133,7 +133,7 @@ export function inspectInPage(layout: Layout): Finding[] {
   };
 
   // Rows: cells side by side share a baseline and keep clear of each other.
-  for (const { row, cells, centeredFrom } of layout.rows) {
+  for (const { row, cells, baselineFrom = 0, centeredFrom } of layout.rows) {
     for (const element of document.querySelectorAll(row)) {
       if (!visible(element)) continue;
       const measured = cells.flatMap((selector) => {
@@ -182,7 +182,10 @@ export function inspectInPage(layout: Layout): Finding[] {
           if (one.bottom <= other.top + 2 || other.bottom <= one.top + 2)
             continue;
           const between = `${one.selector} / ${other.selector}`;
-          if (Math.abs(one.baseline - other.baseline) > 0.6)
+          if (
+            innerWidth >= baselineFrom &&
+            Math.abs(one.baseline - other.baseline) > 0.6
+          )
             report(
               "baseline",
               element,

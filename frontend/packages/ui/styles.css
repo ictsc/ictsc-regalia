@@ -165,21 +165,11 @@ body {
      face's "normal", which is a different fraction for each face. */
   line-height: var(--leading-body);
 }
-/* Selected text is in the theme's red. On a red surface, the own team's
-   row, the pair is swapped so the selection still shows. Safari fades an
-   opaque selection color but takes a translucent one as it is, hence the
-   99%. */
+/* Selected text is in the theme's red. Safari fades an opaque
+   selection color but takes a translucent one as it is, hence the 99%. */
 ::selection {
   background: color-mix(in srgb, var(--accent-interactive) 99%, transparent);
   color: var(--accent-interactive-text);
-}
-.ranking-row.is-team ::selection {
-  background: color-mix(
-    in srgb,
-    var(--accent-interactive-text) 99%,
-    transparent
-  );
-  color: var(--accent-interactive);
 }
 a {
   color: inherit;
@@ -1149,82 +1139,158 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
+/* The waves carry the table: no rules between rows, only space. The rank takes
+   column 1, the team 2-5, the organization 6-8, the wave 9-11 and the score
+   12, ending on the right margin. */
 .ranking-row {
-  min-height: var(--table-row-height);
   display: grid;
-  align-items: center;
-  border-bottom: var(--table-rule);
-  font-family: var(--sans-id);
-}
-/* The rank takes column 1, the team 2-10 and the score 11-12, ending on
-   the right margin. */
-.ranking-row {
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  align-content: center;
+  align-items: baseline;
   column-gap: var(--grid-gutter);
+  min-height: 48px;
+  /* Capitals and figures sit above the middle of their line. */
+  padding-top: 2px;
+  font-family: var(--sans-id);
+  line-height: var(--leading-body);
+}
+.ranking-heading {
+  min-height: var(--table-header-height);
+  margin-bottom: 8px;
+  border-bottom: var(--table-rule);
+  color: var(--muted);
+  font-size: var(--table-header-size);
+  font-weight: 500;
 }
 @media (min-width: 761px) {
-  /* The three cells mix typefaces, so they share a baseline, and that line
-     as a whole is centered in the row. */
-  .ranking-row:not(.ranking-heading) {
-    align-items: baseline;
-    align-content: center;
-    /* Capitals and figures sit above the middle of their line. */
-    padding-top: 2px;
-    line-height: var(--leading-body);
-  }
-  .ranking-row.is-team {
-    padding-top: 4px;
-  }
   .ranking-row > :nth-child(1) {
     grid-column: 1;
   }
   .ranking-row > :nth-child(2) {
-    grid-column: 2 / -3;
+    grid-column: 2 / 6;
   }
   .ranking-row > :nth-child(3) {
-    grid-column: -3 / -1;
+    grid-column: 6 / 9;
+  }
+  .ranking-row > :nth-child(4) {
+    grid-column: 9 / -2;
+  }
+  .ranking-row > :nth-child(5) {
+    grid-column: -2;
   }
 }
-.ranking-heading {
-  min-height: var(--table-header-height);
-  color: var(--muted);
-  font-size: var(--table-header-size);
-  font-weight: 500;
+/* Of eight columns the team takes 2-4, the organization 5-6 and the wave 7. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ranking-row > :nth-child(2) {
+    grid-column: 2 / 5;
+  }
+  .ranking-row > :nth-child(3) {
+    grid-column: 5 / 7;
+  }
+  .ranking-row > :nth-child(4) {
+    grid-column: 7;
+  }
 }
 .ranking-position,
 .ranking-score {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+.ranking-score {
+  font-weight: 700;
+}
 .ranking-row > :last-child {
   text-align: right;
 }
-/* The own team's row is filled. The fill reaches half a gutter past the
-   margins so the text inside stays on the same column lines. */
-.ranking-row.is-team {
-  position: relative;
-  min-height: 72px;
-  margin-inline: calc(var(--grid-gutter) / -2);
-  padding-inline: calc(var(--grid-gutter) / 2);
-  background: var(--accent-interactive);
-  color: var(--accent-interactive-text);
-}
 .ranking-team {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
 }
-.ranking-row.is-team .ranking-position,
-.ranking-row.is-team .ranking-score {
-  font-size: var(--type-lead);
+.ranking-team,
+.ranking-organization {
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+/* The own team's row is tinted, not enlarged: it stays one line of the table.
+   The tint reaches half a gutter past the margins, so the text keeps to the
+   column lines. */
+.ranking-row.is-team {
+  margin-inline: calc(var(--grid-gutter) / -2);
+  padding-inline: calc(var(--grid-gutter) / 2);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+/* Only the score and the own team are bold, so that these two stand out. */
+.ranking-team > strong {
+  font-weight: 500;
+}
+.ranking-row.is-team :is(.ranking-position, .ranking-team > strong) {
   font-weight: 700;
 }
-.ranking-row.is-team .ranking-team > strong {
-  font-size: var(--type-lead);
-  font-weight: 700;
+/* When the team earned its points. The wave is the only drawn thing in a row
+   and adds nothing to the row's height or baseline. It stays beside the first
+   line when a name runs over. */
+.ranking-wave {
+  position: relative;
+  align-self: start;
+  height: 32px;
+  margin-block: -4px;
 }
-.ranking-row.is-team .ranking-team > small {
-  font-size: var(--type-caption);
+.ranking-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ranking-wave-area {
+  fill: currentColor;
+  opacity: 0.12;
+}
+.ranking-wave-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.is-team .ranking-wave {
+  color: var(--accent);
+}
+.is-team .ranking-wave-area {
+  opacity: 0.2;
+}
+.is-team .ranking-wave-line {
+  stroke-width: 2;
+  opacity: 1;
+}
+/* The wave's end: 4 of its 288 units from the right edge. */
+.ranking-wave i {
+  position: absolute;
+  left: calc(284 / 288 * 100%);
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ranking-wave-tick {
+  position: absolute;
+  top: 4px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .ranking-wave-tick.is-minor {
+    display: none;
+  }
+}
+.linked-page-heading .ranking-note {
+  max-width: none;
+}
+.ranking-note > span {
+  display: inline-block;
+  margin-right: 16px;
 }
 .ranking-own-marker {
   display: inline-flex;
@@ -2264,61 +2330,65 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     height: auto;
     justify-content: flex-start;
   }
+  /* Still one table, a line for each team: who it is starts at
+     the top left, with the organization under the name, and what they earned
+     ends at the bottom right, the wave and the score on one line. */
   .ranking-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 24px minmax(0, 1fr) 88px 52px;
     grid-template-areas:
-      "position score"
-      "team team";
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 16px 0 calc(16px - 1px);
+      "position team wave score"
+      ". organization wave score";
+    column-gap: 8px;
+    min-height: 48px;
+    padding: 4px 0;
   }
-  .ranking-heading {
+  .ranking-row.ranking-heading {
+    grid-template-areas: "position team wave score";
+    min-height: 32px;
+    padding: 0;
+  }
+  .ranking-heading > :nth-child(1) {
+    white-space: nowrap;
+  }
+  .ranking-heading > :nth-child(3) {
     display: none;
   }
-  .ranking-row > * {
-    min-width: 0;
-    padding: 0;
+  .ranking-wave {
+    grid-area: wave;
+  }
+  .ranking-row:not(.ranking-heading) .ranking-wave {
+    align-self: end;
+    margin-block: 0;
+  }
+  .ranking-row:not(.ranking-heading) .ranking-score {
+    grid-row: 2;
+  }
+  /* The figures are larger than the organization, and add nothing to its line. */
+  .ranking-position,
+  .ranking-score {
+    line-height: 0;
   }
   .ranking-position {
     grid-area: position;
   }
-  .ranking-position::before {
-    content: "順位 ";
-    line-height: 0;
-    color: var(--muted);
-    font-family: var(--sans-id);
-    font-size: var(--type-caption);
+  .ranking-team {
+    grid-area: team;
   }
   .ranking-score {
     grid-area: score;
   }
-  .ranking-score::before {
-    content: "得点 ";
-    line-height: 0;
-    color: var(--muted);
-    font-family: var(--sans-id);
+  .ranking-organization {
+    grid-area: organization;
     font-size: var(--type-caption);
+    line-height: var(--leading-caption);
   }
-  .ranking-row.is-team .ranking-position::before,
-  .ranking-row.is-team .ranking-score::before {
-    color: inherit;
-  }
-  .ranking-team {
-    grid-area: team;
-    flex-wrap: wrap;
-    gap: 0 12px;
-    overflow-wrap: anywhere;
-  }
-  .ranking-team > strong {
-    width: 100%;
-    font-size: var(--type-lead);
+  /* The tint and the bold name mark the row where the words do not fit. */
+  .ranking-own-marker {
+    display: none;
   }
   .ranking-row.is-team {
-    padding: 16px 12px calc(16px - 1px);
-  }
-  .ranking-row.is-team .ranking-team > strong {
-    font-size: var(--type-lead);
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
   }
   .linked-page-heading {
     grid-template-columns: minmax(0, 1fr);

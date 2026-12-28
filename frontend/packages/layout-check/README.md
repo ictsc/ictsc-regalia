@@ -25,7 +25,7 @@ await expectLayout(page, layout);
 | ----------- | ---------------------------------------------------------------------------- |
 | `edge`      | 上下の端が `module` に乗らない箱と罫線（影やグラデーションで引いた線も含む） |
 | `column`    | 列の線から始まらない `onColumns` の要素                                      |
-| `baseline`  | 同じ行の `cells` で、文字の下端が揃わないもの                                |
+| `baseline`  | 同じ行の `cells` で、文字の下端が揃わないもの（`baselineFrom` 以上の画面幅） |
 | `center`    | `centeredFrom` 以上の画面幅で、文字が行の高さの中央にない行                  |
 | `overlap`   | 同じ行の `cells` で、重なっているもの                                        |
 | `type-size` | `typeSizes` にない文字サイズ                                                 |

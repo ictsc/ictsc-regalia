@@ -86,10 +86,14 @@ func toAPIScore(score core.Score) *api.Score {
 func toAPIRanking(view service.RankingView) api.RankingResponse {
 	ranking := make([]api.Rank, 0, len(view.Entries))
 	for _, entry := range view.Entries {
+		gains := make([]api.ScoreGain, 0, len(entry.Gains))
+		for _, gain := range entry.Gains {
+			gains = append(gains, api.ScoreGain{At: gain.At, Points: gain.Points})
+		}
 		ranking = append(ranking, api.Rank{
 			Rank: entry.Rank, TeamCode: entry.Team.Code, TeamName: entry.Team.Name,
 			Organization: entry.Team.Organization, Score: entry.Score,
-			LastEffectiveSubmissionAt: entry.LastEffectiveSubmissionAt,
+			LastEffectiveSubmissionAt: entry.LastEffectiveSubmissionAt, ScoreGains: gains,
 		})
 	}
 	return api.RankingResponse{Ranking: ranking, Frozen: view.Frozen, FrozenAt: view.FrozenAt, Hidden: view.Hidden}

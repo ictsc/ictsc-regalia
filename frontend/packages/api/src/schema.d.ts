@@ -1904,6 +1904,15 @@ export interface components {
             dashboard_schedule: components["schemas"]["DashboardSchedule"];
             competition_mode: components["schemas"]["CompetitionMode"];
         };
+        ScoreGain: {
+            /**
+             * Format: date-time
+             * @description 得点を増やした回答の提出時刻
+             */
+            at: string;
+            /** Format: int64 */
+            points: number;
+        };
         Rank: {
             /** Format: int32 */
             rank: number;
@@ -1915,6 +1924,8 @@ export interface components {
             score: number;
             /** Format: date-time */
             last_effective_submission_at: string | null;
+            /** @description 得点が増えた回答の履歴。古い順で、pointsの合計はscoreと一致する。順位と同じ公開範囲の採点だけを含み、凍結中は凍結時刻までに限る。この項目より前に作られた凍結snapshotでは空配列になる。 */
+            score_gains: components["schemas"]["ScoreGain"][];
         };
         /**
          * @description frozen=trueならfrozen_atはfreeze snapshotの基準時刻、frozen=falseならnull。hidden=trueは二次予選モードで最終公開前のため順位を返さないことを示し、rankingは空配列になる。
@@ -1926,7 +1937,17 @@ export interface components {
          *           "team_name": "Example Team",
          *           "organization": "Example University",
          *           "score": 350,
-         *           "last_effective_submission_at": "2026-08-30T14:59:30+09:00"
+         *           "last_effective_submission_at": "2026-08-30T14:59:30+09:00",
+         *           "score_gains": [
+         *             {
+         *               "at": "2026-08-30T11:20:00+09:00",
+         *               "points": 200
+         *             },
+         *             {
+         *               "at": "2026-08-30T14:59:30+09:00",
+         *               "points": 150
+         *             }
+         *           ]
          *         }
          *       ],
          *       "frozen": true,

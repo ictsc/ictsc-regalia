@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import RankingView from "./RankingView.vue";
 import { withContestantFrame } from "~/stories/decorators";
-import { ownTeamCode, ranking } from "~/stories/fixtures";
+import { ownTeamCode, ranking, sections } from "~/stories/fixtures";
 
 const meta = {
   component: RankingView,
@@ -11,7 +11,16 @@ const meta = {
     () => ({ template: "<main><story /></main>" }),
   ],
   parameters: { layout: "fullscreen", route: "/ranking" },
-  args: { snapshot: { ranking, frozen: false, hidden: false }, ownTeamCode },
+  args: {
+    snapshot: {
+      ranking,
+      frozen: false,
+      fetchedAt: "2026-09-02T12:00:00+09:00",
+      hidden: false,
+    },
+    schedule: Object.values(sections),
+    ownTeamCode,
+  },
 } satisfies Meta<typeof RankingView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -54,6 +63,26 @@ export const LongNames: Story = {
           : entry,
       ),
       frozen: false,
+      hidden: false,
+    },
+  },
+};
+
+/** Nobody but the first has points yet: the others have no wave. */
+export const FirstPoints: Story = {
+  args: {
+    snapshot: {
+      ranking: ranking.map((entry, index) =>
+        index === 0
+          ? {
+              ...entry,
+              score: 100,
+              scoreGains: [{ at: "2026-09-01T00:20:00+09:00", points: 100 }],
+            }
+          : { ...entry, rank: 2, score: 0, scoreGains: [] },
+      ),
+      frozen: false,
+      fetchedAt: "2026-09-01T00:45:00+09:00",
       hidden: false,
     },
   },

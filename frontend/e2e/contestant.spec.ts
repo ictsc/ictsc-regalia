@@ -505,6 +505,7 @@ test("profile更新と凍結rankingを表示する", async ({ page }) => {
             organization: "ICTSC University",
             score: 350,
             last_effective_submission_at: requestedAt,
+            score_gains: [],
           },
         ],
         frozen: true,
@@ -533,10 +534,54 @@ test("profile更新と凍結rankingを表示する", async ({ page }) => {
   await expect(page.getByText("プロフィールを更新しました")).toBeVisible();
 
   await page.goto("/ranking");
-  await expect(page.getByText(/順位表は凍結中です/)).toBeVisible();
+  await expect(page.getByText(/で凍結中/)).toBeVisible();
   await expect(
     page.locator(".ranking-team").getByText("E2E Team", { exact: true }),
   ).toBeVisible();
+});
+
+test("順位表の所属は、どの行も見出しと同じ位置から始まる", async ({ page }) => {
+  await installCompetitionApi(page);
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ranking");
+    await expect(page.locator(".ranking-row.is-team")).toBeVisible();
+    const heading = (await page
+      .locator(".ranking-heading > :nth-child(3)")
+      .boundingBox())!;
+    for (const organization of await page
+      .locator(".ranking-organization")
+      .all())
+      expect((await organization.boundingBox())!.x, `${width}px`).toBeCloseTo(
+        heading.x,
+        0,
+      );
+  }
+});
+
+test("順位表の波は、どの幅でも全チームで同じ位置に揃う", async ({ page }) => {
+  await installCompetitionApi(page);
+  for (const width of [1440, 900, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ranking");
+    await expect(page.locator(".ranking-wave svg")).toHaveCount(4);
+    await expect(page.locator(".ranking-wave-tick")).toHaveText([
+      "1日目",
+      "2日目",
+    ]);
+    const heading = (await page
+      .locator(".ranking-heading .ranking-wave")
+      .boundingBox())!;
+    for (const wave of await page.locator(".ranking-wave svg").all()) {
+      const box = (await wave.boundingBox())!;
+      // The own team's row is padded by 4px more on phones.
+      expect(Math.abs(box.x - heading.x), `${width}px`).toBeLessThanOrEqual(4);
+      expect(
+        Math.abs(box.width - heading.width),
+        `${width}px`,
+      ).toBeLessThanOrEqual(8);
+    }
+  }
 });
 
 test("回答429のRetry-Afterをcountdownへ反映する", async ({ page }) => {
@@ -1794,7 +1839,7 @@ test("表の罫線は、暗い表示でもどのページでも同じ太さと�
   for (const [path, rows] of [
     ["/problems", ".problem-row"],
     ["/problems/B02", ".markdown :is(th, td), .problem-rail-group > a"],
-    ["/ranking", ".ranking-row:not(.ranking-heading)"],
+    ["/ranking", ".ranking-heading"],
     ["/schedule", ".data-table :is(th, td)"],
     ["/announces", ".notice-entry"],
   ] as const) {

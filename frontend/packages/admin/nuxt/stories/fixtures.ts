@@ -159,6 +159,7 @@ export const ranking: Schemas["RankingResponse"] = {
     organization: team.organization,
     score: 2100 - index * 230,
     last_effective_submission_at: null,
+    score_gains: [],
   })),
   frozen: false,
   frozen_at: null,

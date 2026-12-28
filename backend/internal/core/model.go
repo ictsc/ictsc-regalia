@@ -292,11 +292,19 @@ type CompetitionState struct {
 	UpdatedBy       string
 }
 
+// ScoreGain is a rise of a team's score, at the submission that earned it.
+type ScoreGain struct {
+	At     time.Time
+	Points int64
+}
+
 type RankingEntry struct {
 	Rank                      int32
 	Team                      Team
 	Score                     int64
 	LastEffectiveSubmissionAt *time.Time
+	// Gains add up to Score, oldest first.
+	Gains []ScoreGain
 }
 
 type RankingSnapshot struct {

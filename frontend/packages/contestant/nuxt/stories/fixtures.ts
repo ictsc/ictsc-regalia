@@ -96,14 +96,33 @@ const teamNames = [
 export const ownTeamCode = 12;
 
 // Ranks 11-14 surround the own team (code 12) so neighbor display is visible.
+/** Gains of 60 to 180 points over both days that add up to score. */
+function makeGains(score: number, seed: number) {
+  const start = Date.parse("2026-09-01T10:00:00+09:00");
+  const gains: { at: string; points: number }[] = [];
+  let elapsed = seed * 11;
+  for (let left = score, step = seed; left > 0; step += 1) {
+    const points = Math.min(left, 60 + ((step * 47) % 5) * 30);
+    gains.push({
+      at: new Date(start + (elapsed % 1500) * 60_000).toISOString(),
+      points,
+    });
+    left -= points;
+    elapsed += 45 + ((step * 71) % 160);
+  }
+  return gains.sort((a, b) => a.at.localeCompare(b.at));
+}
+
 export const ranking: Rank[] = teamNames.map((teamName, index) => {
   const rank = index === 0 ? 1 : index + 10;
+  const score = index === 0 ? 2130 : 1350 - index * 60;
   return {
     rank,
     teamCode: rank,
     teamName,
     organization: "ICTSC University",
-    score: index === 0 ? 2130 : 1350 - index * 60,
+    score,
+    scoreGains: makeGains(score, index + 1),
   };
 });
 
