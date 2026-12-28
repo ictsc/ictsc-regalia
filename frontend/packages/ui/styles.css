@@ -58,14 +58,14 @@
   --grid-columns: 12;
   --grid-gutter: 24px;
   --header-label-size: var(--type-caption);
-  --header-value-size: var(--type-caption);
-  --header-primary-size: var(--type-lead);
   /* 1416px of content: twelve 96px columns and eleven 24px gutters. */
   --page-max-width: 1480px;
   --page-gutter: 32px;
   /* The top bar: six modules, the 16px label line and 24px figure line of
      the ranking and clock with 4px above and below. */
   --header-height: 48px;
+  /* All of the top bar: on narrow screens the menu has a line of its own. */
+  --top-bar-height: var(--header-height);
   --table-header-height: 48px;
   --table-row-height: 56px;
   --table-cell-padding: 16px;
@@ -205,32 +205,84 @@ button {
   border: 0;
 }
 
-/* The top bar runs on the page's columns: the brand takes columns 1-2,
-   the ranking and menu 3-10 and the clock 11-12. The clock's two columns
-   are one track that widens for a long count, so it never covers the menu. */
+/* The top bar stays in view, so the time left always is. The menu is on the
+   left, the clock in the middle of the bar for as long as the menu and the
+   tools leave it room, and the tools on the right. */
 .competition-header {
-  width: min(100%, var(--page-max-width));
-  min-height: var(--header-height);
-  margin-inline: auto;
-  padding-inline: var(--page-gutter);
-  display: grid;
-  grid-template-columns:
-    repeat(10, minmax(0, 1fr))
-    minmax(
-      calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)),
-      auto
-    );
-  grid-template-rows: var(--header-height);
-  column-gap: var(--grid-gutter);
-  align-items: stretch;
+  position: sticky;
+  z-index: 70;
+  top: 0;
+  border-bottom: 1px solid var(--line-light);
+  background: var(--paper);
   font-family: var(--sans-id);
 }
-.competition-header > .brand {
-  grid-column: 1 / span 2;
+html:has(.competition-header) {
+  scroll-padding-top: calc(var(--top-bar-height) + 24px);
 }
-.competition-header > .header-performance,
-.competition-header > .simple-header-nav {
-  grid-column: 3 / span 8;
+/* The rule takes the last pixel, so the bar stays on the module. */
+.header-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-rows: calc(var(--header-height) - 1px);
+  column-gap: var(--grid-gutter);
+  align-items: center;
+  width: min(100%, var(--page-max-width));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+.header-bar > .brand,
+.header-menu {
+  grid-column: 1;
+  grid-row: 1;
+}
+.header-bar > .brand {
+  justify-self: start;
+}
+.header-menu {
+  display: flex;
+  gap: 24px;
+  margin-left: calc(128px + 32px);
+  font-size: var(--type-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.header-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--header-height) - 1px);
+}
+.header-menu svg.ui-icon {
+  width: 20px;
+  height: 20px;
+}
+.header-menu a:hover span,
+.header-menu a:focus-visible span {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.header-menu a.is-current span {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.header-menu small {
+  font-size: var(--type-caption);
+  font-weight: 500;
+}
+.competition-clock {
+  grid-column: 2;
+  grid-row: 1;
+}
+/* The notices and the settings, in view at every width. */
+.header-tools {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  justify-self: end;
 }
 .brand {
   display: flex;
@@ -284,121 +336,6 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
 .brand:focus-visible .brand-logo {
   box-shadow: inset 0 -1px currentColor;
 }
-/* Flex keeps the menu right-aligned whether or not the ranking is shown. */
-.header-performance {
-  min-width: 0;
-  display: flex;
-  align-items: stretch;
-  gap: var(--grid-gutter);
-}
-.header-ranking {
-  flex: 0 1 300px;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: center;
-  padding: 0;
-  cursor: default;
-}
-.header-ranking-label {
-  color: var(--muted);
-  font-size: var(--type-caption);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: var(--leading-caption);
-  white-space: nowrap;
-}
-.header-neighbors {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* Each rank is a 16px label line over a 24px figure line, the same two
-   lines as the clock, so the header reads as one row of labels over one
-   row of figures. */
-.header-neighbors > span {
-  width: 42px;
-  min-width: 0;
-  display: grid;
-  align-content: center;
-  gap: 0;
-}
-.header-neighbors small {
-  color: var(--muted);
-  font-size: var(--header-label-size);
-  font-weight: 500;
-  line-height: var(--leading-caption);
-}
-.header-neighbors b {
-  font-family: var(--mono);
-  font-size: var(--header-value-size);
-  font-weight: 500;
-  line-height: var(--leading-body);
-  white-space: nowrap;
-}
-.header-neighbors .is-team,
-.header-neighbors .is-team small {
-  color: var(--accent);
-}
-.header-neighbors .is-team small {
-  font-size: var(--header-value-size);
-  font-weight: 700;
-}
-/* The own team's score and the total can run past 100px; the item takes
-   what it needs so the tie note beside it never overlaps. */
-.header-neighbors .is-team {
-  width: auto;
-  min-width: 100px;
-  flex: none;
-}
-.header-neighbors .is-team b {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: var(--header-primary-size);
-  font-weight: 700;
-  line-height: var(--leading-body);
-}
-.header-neighbors .is-team strong {
-  font-size: var(--header-primary-size);
-  font-weight: 700;
-  letter-spacing: -0.05em;
-}
-.header-neighbors .is-team em {
-  font-family: var(--mono);
-  font-size: var(--header-value-size);
-  font-style: normal;
-  font-weight: 500;
-}
-.header-neighbors .is-tie {
-  width: 88px;
-  min-width: 0;
-  padding-left: 12px;
-  border-left: 1px solid var(--line-light);
-}
-.header-neighbors .is-tie small {
-  color: var(--accent);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.header-neighbors .is-tie b {
-  font-family: var(--sans-id);
-  font-size: var(--header-label-size);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.header-account {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  font-size: var(--type-body);
-  font-weight: 600;
-  white-space: nowrap;
-}
 .theme-toggle {
   flex: none;
   padding: calc(8px - 1px) 8px;
@@ -416,209 +353,12 @@ html:not([data-theme="dark"]) .brand-logo-for-dark {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.header-account a:hover,
-.header-account a:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.header-account a[aria-current="page"],
-.header-account a.is-current-section,
-.simple-header-nav a[aria-current="page"],
-.simple-header-nav a.is-current-section {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
 .notification-dot {
   width: 8px;
   height: 8px;
   flex: none;
   border-radius: 50%;
   background: var(--accent);
-}
-/* The notices and the settings, in view at every width. They share the
-   menu's columns and end where it would. */
-.header-tools {
-  grid-column: 3 / span 8;
-  grid-row: 1;
-  justify-self: end;
-  display: flex;
-}
-.competition-header {
-  position: relative;
-}
-.header-performance,
-.simple-header-nav {
-  grid-row: 1;
-  margin-right: calc(80px + 16px);
-}
-/* Demo mode: the states of the top bar's ranking, picked from a context
-   menu. Set like the column filter menus: ink panel, one 40px line per
-   choice; the current one is marked with a filled circle, the others with
-   an open one, and hover underlines, like everywhere else. */
-.header-ranking-menu {
-  position: fixed;
-  z-index: 90;
-  min-width: 264px;
-  display: grid;
-  padding: 8px 0;
-  background: var(--inverse);
-  color: #ffffff;
-}
-.header-ranking-menu-label {
-  margin: 0;
-  padding: 0 16px;
-  font-size: var(--type-caption);
-  font-weight: 700;
-  line-height: var(--leading-body);
-}
-.header-ranking-menu button {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-family: var(--sans-id);
-  font-size: var(--type-body);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.header-ranking-menu button::before {
-  /* The mark is shown, not read: aria-checked says which is current. */
-  content: "○" / "";
-  width: 1em;
-  font-family: var(--mono);
-}
-.header-ranking-menu button[aria-checked="true"]::before {
-  content: "●" / "";
-}
-.header-ranking-menu button:hover,
-.header-ranking-menu button:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.header-ranking-menu button:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -4px;
-}
-.simple-header-nav {
-  display: none;
-  align-items: center;
-  justify-content: flex-end;
-}
-.simple-header-nav a {
-  min-width: 0;
-  font-size: var(--type-body);
-  font-weight: 600;
-}
-.simple-header-nav a:hover,
-.simple-header-nav a:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.simple-header-nav a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 6px;
-}
-.simple-header-version .header-performance {
-  display: none;
-}
-.simple-header-version .simple-header-nav {
-  display: flex;
-  opacity: 1;
-}
-/* Placed explicitly: when the compact header hides its nav, auto placement
-   would otherwise pull the clock into the empty flexible middle column.
-   Its own styles are in HeaderClock.vue. */
-.competition-clock {
-  grid-column: 11;
-  grid-row: 1;
-}
-.mobile-menu {
-  position: relative;
-  z-index: 60;
-  display: none;
-  justify-self: end;
-}
-.mobile-menu summary {
-  width: 56px;
-  height: var(--header-height);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  list-style: none;
-}
-.detail-page .mobile-menu summary {
-  height: var(--header-height);
-}
-.mobile-menu summary::-webkit-details-marker {
-  display: none;
-}
-.mobile-menu summary > span {
-  width: 20px;
-  height: 2px;
-  background: var(--ink);
-  box-shadow:
-    0 -6px 0 var(--ink),
-    0 6px 0 var(--ink);
-}
-.mobile-menu nav {
-  position: absolute;
-  top: var(--header-height);
-  right: 0;
-  width: 216px;
-  display: grid;
-  background: var(--inverse);
-  color: white;
-}
-.detail-page .mobile-menu nav {
-  top: var(--header-height);
-}
-.mobile-menu nav a,
-.mobile-menu nav button,
-.mobile-team-badge {
-  padding: 16px 16px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: var(--type-caption);
-  font-weight: 500;
-  text-align: left;
-}
-.mobile-team-badge {
-  overflow-wrap: anywhere;
-}
-/* Same states as the top bar: hover underlines, the current page is bold
-   with a thicker underline. */
-.mobile-menu nav a[aria-current="page"],
-.mobile-menu nav a.is-current-section {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.mobile-menu nav a:hover,
-.mobile-menu nav a:focus-visible,
-.mobile-menu nav button:hover,
-.mobile-menu nav button:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.mobile-menu summary:focus-visible,
-.mobile-menu nav a:focus-visible,
-.mobile-menu nav button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.mobile-menu-primary {
-  display: none;
 }
 /* Every page's content sits between the same margins, and its fields are
    measured in the columns of <main>. */
@@ -670,6 +410,27 @@ main.workspace {
 .problem-table:first-of-type .problem-day-heading {
   padding-top: 48px;
 }
+/* On the line of the first heading, at the right margin. */
+.problem-history-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+}
+.problem-history-link a {
+  height: 40px;
+  margin-top: 48px;
+  font-family: var(--sans-id);
+  font-weight: 600;
+  line-height: var(--leading-title);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.problem-history-link a:hover,
+.problem-history-link a:focus-visible {
+  color: var(--accent);
+}
 .table-tools {
   position: relative;
   z-index: 40;
@@ -680,6 +441,7 @@ main.workspace {
 .filter-reset {
   min-height: 40px;
   margin-top: 48px;
+  margin-right: 88px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1731,8 +1493,8 @@ body.is-resizing-answer {
   grid-column: 2;
   grid-row: 1 / span 4;
   position: sticky;
-  top: 24px;
-  max-height: calc(100vh - 48px);
+  top: calc(var(--top-bar-height) + 24px);
+  max-height: calc(100vh - var(--top-bar-height) - 48px);
   overflow-y: auto;
 }
 .answer-heading-row {
@@ -1961,49 +1723,29 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
 }
 
-/* Below 1400px the whole menu would run up against the ranking. */
-@media (max-width: 1399px) {
-  .competition-header {
-    min-width: 0;
-    grid-template-columns:
-      repeat(9, minmax(0, 1fr))
-      minmax(
-        calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)),
-        auto
-      )
-      minmax(0, 1fr);
-  }
-  .competition-header > .header-performance,
-  .competition-header > .simple-header-nav,
-  .header-tools {
-    grid-column: 3 / span 7;
-  }
-  .competition-clock {
-    grid-column: 10;
-  }
-  .brand-logo {
-    width: 125px;
-  }
-  .header-ranking {
-    flex-basis: 320px;
-  }
-  .header-account .header-nav-secondary {
+@media (max-width: 1200px) {
+  .header-menu svg.ui-icon {
     display: none;
   }
-  .mobile-menu {
-    grid-column: -2;
-    grid-row: 1;
+}
+/* The menu moves to a line of its own, its three places spread evenly. */
+@media (max-width: 1000px) {
+  :root {
+    --top-bar-height: calc(2 * var(--header-height));
+  }
+  .header-bar {
+    grid-template-rows: var(--header-height) calc(var(--header-height) - 1px);
+  }
+  .header-menu {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .header-menu svg.ui-icon {
     display: block;
   }
 }
-
-@media (max-width: 1120px) and (min-width: 761px) {
-  .header-performance .header-account,
-  .simple-header-version .simple-header-nav {
-    display: none;
-  }
-}
-
 @media (max-width: 1000px) and (min-width: 761px) {
   .content-grid {
     display: block;
@@ -2015,113 +1757,19 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
 }
 
-/* Eight columns: the clock 6-7, the tools and the menu 8; they leave no room
-   for the ranking. */
-@media (max-width: 1000px) and (min-width: 761px) {
-  .competition-header {
-    grid-template-columns:
-      repeat(5, minmax(0, 1fr))
-      minmax(
-        calc((100% - 7 * var(--grid-gutter)) / 4 + var(--grid-gutter)),
-        auto
-      )
-      minmax(0, 1fr);
-  }
-  .competition-header > .header-performance,
-  .competition-header > .simple-header-nav {
-    grid-column: 3 / span 3;
-  }
-  .competition-clock {
-    grid-column: 6;
-  }
-  /* Beside the menu button; the clock makes room for both. */
-  .competition-header > .header-tools {
-    grid-column: 8;
-    margin-right: 56px;
-  }
-  .competition-header > .header-performance,
-  .competition-header > .simple-header-nav {
-    margin-right: 0;
-  }
-  .competition-clock {
-    margin-right: 48px;
-  }
-}
-@media (max-width: 1000px) and (min-width: 761px) {
-  .header-performance {
-    display: none;
-  }
-}
-
 @media (max-width: 760px) {
   :root {
     --page-gutter: 16px;
     --table-cell-padding: 12px;
   }
-  /* A phone has no room for the clock on the columns: the brand takes what
-     the clock and the menu leave, between the page margins. */
-  .competition-header {
-    min-width: 0;
-    min-height: var(--header-height);
-    grid-template-columns: minmax(0, 1fr) auto 120px;
-    grid-template-rows: var(--header-height);
+  .header-bar {
     column-gap: 8px;
   }
-  .competition-header > .brand {
-    grid-column: 1;
-    min-width: 0;
-    grid-row: 1;
-    min-height: var(--header-height);
-    padding: 0;
-  }
   .brand-logo {
-    width: min(128px, 100%);
+    width: 88px;
   }
   .brand-name {
     font-size: var(--type-lead);
-  }
-  .header-performance {
-    display: none;
-  }
-  .simple-header-version .simple-header-nav {
-    display: none;
-  }
-  .header-neighbors {
-    width: 100%;
-    display: block;
-  }
-  .header-neighbors > span:not(.is-team),
-  .header-neighbors > i {
-    display: none;
-  }
-  .header-neighbors .is-team {
-    display: grid;
-  }
-  .competition-clock {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .mobile-menu {
-    grid-column: 3;
-  }
-  .mobile-menu summary {
-    width: 40px;
-    height: var(--header-height);
-  }
-  .competition-header > .header-tools {
-    grid-column: 3;
-    justify-self: start;
-    margin-right: 0;
-  }
-  .competition-clock {
-    margin-right: 0;
-  }
-  .mobile-menu nav {
-    top: var(--header-height);
-    width: 170px;
-  }
-  .mobile-menu-primary {
-    display: block;
   }
   main,
   .site-footer {
@@ -2222,6 +1870,10 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     gap: 16px;
     padding: 32px 0 24px;
   }
+  .linked-page-heading a {
+    top: 12px;
+    line-height: var(--leading-caption);
+  }
   .page-title {
     font-size: var(--type-title);
   }
@@ -2240,6 +1892,9 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   }
   .filter-reset {
     margin-top: 12px;
+  }
+  .problem-history-link a {
+    margin-top: 32px;
   }
   .table-tools {
     height: auto;
@@ -2430,5 +2085,20 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .answer-section {
     margin-inline: -8px;
     padding-inline: 8px;
+  }
+}
+/* The narrowest phones keep the time whole and give up the icons. */
+@media (max-width: 374px) {
+  .header-bar {
+    column-gap: 0;
+  }
+  .header-tools {
+    margin-right: -8px;
+  }
+  .header-bar > .brand .brand-logo {
+    width: 64px;
+  }
+  .header-bar .header-menu svg.ui-icon {
+    display: none;
   }
 }

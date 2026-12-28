@@ -91,6 +91,9 @@ function resetFilters() {
         絞り込みを解除
       </button>
     </div>
+    <div class="problem-history-link">
+      <NuxtLink to="/activity">提出履歴</NuxtLink>
+    </div>
     <section v-for="group in groups" :key="group.slug" class="problem-table">
       <h2 class="problem-day-heading page-title">
         {{ sectionLabel(group.slug) }}の問題

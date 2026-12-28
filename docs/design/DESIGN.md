@@ -41,12 +41,12 @@
 7. **ホバーは下線。** 面の色を変えるのは、ボタンと、開いたメニューの項目だけ。現在地は太字と 2px の下線。
 8. **線は 1px で、少なく。** どのページの表も同じ太さと色（`--table-rule`）で、行の下に1本。
 9. **面を作らない。** 角を丸めない。影を付けない。灰色の地を敷かない。グラデーションを使わない。
-10. **数字は `--mono`。** 見出しと UI は `--sans-id`、本文は `--sans-read`。例外は、問題番号（A01）と、単位や名前の付いた文の中の数字（1 件、3,000 文字、12位、今回の回答 #1、絞り込みの「0点」）で、`--sans-id` のまま。得点の値、日時、残りと経過の時間、再展開の回数は、文の中でも `--mono`。
+10. **数字は `--mono`。** 見出しと UI は `--sans-id`、本文は `--sans-read`。例外は、問題番号（A01）と、単位や名前の付いた文の中の数字（1 件、3,000 文字、12位、今回の回答 #1、絞り込みの「0点」）で、`--sans-id` のまま。得点の値、日時、経過の時間、再展開の回数は、文の中でも `--mono`。ヘッダーの時計は `--sans-id` で、`tabular-nums` にして桁を揃える。
 11. **同じ行の文字は下端を揃え、その行を箱の中央に置く。** 小さい字や別の書体は行の高さを 16 か 0 にして、行を押し広げない。
 12. **問題名は必ず1行。** 入らない分は「…」で切る。切るのはここと問題ナビの題だけで、ほかの文字は折り返す。カテゴリは半角16字、問題名は半角40字（全角は2と数える）までしか来ない。
 13. **図は「列数x行数」の枠に収め、上下にだけ線を引く。**
 14. **本文は右端を揃える。** 字間が 0.2em を超えて広がる行を含む段落だけ左揃えにする。
-15. **ヘッダーは 48px。** 16px の行（ラベル）と 24px の行（数字）の2段で、上下に 4px ずつ残す。時計だけは、残り時間を 32px の1行（高さ 40）にする。
+15. **ヘッダーは 48px。** 1000px 以下ではメニューの1段が増えて 96px。スクロールしても上に残る。残り時間だけは 32px の1行（高さ 40）にする。
 16. **文字の選択色はテーマの赤。**
 
 ## 3. 変数
@@ -87,6 +87,7 @@
   --grid-gutter: 24px;                 /* 列と列の間 */
   /* 縦と線 */
   --header-height: 48px;
+  --top-bar-height: var(--header-height);  /* ヘッダー全体。1000px 以下は2段ぶん */
   --table-header-height: 48px;         /* 問題一覧と順位表の見出し行 */
   --table-row-height: 56px;            /* 問題一覧と順位表の行 */
   --table-rule: 1px solid var(--line-light);
@@ -135,7 +136,7 @@
 
 ### 4.2 縦
 
-- ヘッダー 48 の下に 48 空けて題の行 40（y=96–136）、その 32 下から中身（y=168）。4列では 32・40・24 で、題は y=80–120、中身は y=144 から。大会案内（9.6–9.8）は、切り替えの 48 だけ下がる。
+- ヘッダー 48 の下に 48 空けて題の行 40（y=96–136）、その 32 下から中身（y=168）。8列はヘッダーが 96 なので 48 ずつ下がり、題は y=144–184。4列では 32・40・24 で、題は y=128–168、中身は y=192 から。大会案内（9.6–9.8）は、切り替えの 48 だけ下がる。
 - 中身の終わりから 96 空けて、高さ 64 のフッター。左は競技システム REGALIA（画面の説明）、右は大会名の ICTSC 2026。中身が短いページでは画面の下端に置く（貼り付けない）。運営にはフッターがなく、最後が節なら、その下の余白 48（650px 以下は 40）に 96（1000px 以下は 64）を足して終わる。
 - よく使う間隔: 見出しと中身 16、部品と部品 16 か 24、節と節 48、一覧のまとまりどうし 64。12 と 4 は部品の中だけ。
 
@@ -184,7 +185,7 @@
 
 ### 6.1 赤の使い方
 
-赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、残り20分未満の時計（残りを赤い面にして 700）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
+赤を使う所と、色のほかに添える印: 順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、残り20分未満の時計（残りを赤い面にして 700）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
 
 採点中と提出済みは知らせるだけなので `--ink`。受付を終えた問題は `--disabled` にし、「受付時間外」「回答終了」を添える。
 
@@ -201,7 +202,7 @@
 | 使えないボタン | 不透明度 0.45 |
 | 受付を終えた問題 | 文字を `--disabled` に。問題一覧の行は、ホバーで `--disabled-hover` に戻す |
 
-下線は文字の下 4px。12px の文字が並ぶ所とヘッダーは 3px。
+下線は文字の下 4px。12px の文字が並ぶ所は 3px。
 
 ### 6.3 CSS が出す記号
 
@@ -221,8 +222,8 @@
 
 - 骨組みの字下げと、タグとタグの間の改行は残してよい。入れてはいけないのは、文字とタグが隣り合う所（`再提出まで<b>32</b>分`、`1,230<em> / 2,450</em>`）の空白と改行。
 - `detail-page` や `admin-login` のように見た目に効かないクラスも、実装と揃えるために残してある。
-- 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、モバイルメニュー 60、お知らせと設定の面 70、デモの順位メニュー 90。窓と画像の拡大は `<dialog>`。
-- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/activity` `/ranking` `/guide`、お知らせの面から `/announces`、設定の面から `/profile`、時計 `/guide`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
+- 重なりの順（`z-index`）: つまみ 3、入力のヒントと問題ナビ 5（ホバー中の1件 20）、下書きの吹き出し 30、絞り込みの解除 40、絞り込みのメニュー 50、ヘッダーと、そこから開く面 70。窓と画像の拡大は `<dialog>`。
+- 行き先（参加者）: ロゴ `/problems`、メニューは `/problems` `/ranking` `/guide`、問題一覧の題の行の右から `/activity`、お知らせの面から `/announces`、設定の面から `/profile`、時計の面から `/guide`、問題 `/problems/<ID>`、「回答 #n を見る」`/problems/<ID>?answer=<n>#selected-answer`、お知らせ `/announces/<slug>`、ログイン `/api/v1/auth/discord?next=%2F`。
 - 行き先（運営。どれも `/admin` の下）: ロゴ `/`、メニューと件数の札は 10.1 の画面、チーム名 `/teams/<番号>`、問題 `/content/problems/<ID>`、お知らせ `/content/announcements/<slug>`、採点の札は採点の詳細、ログイン `/api/v1/admin/auth/discord?next=%2Fadmin%2F`。
 
 ### 7.1 組み立て
@@ -247,23 +248,23 @@
 ### 7.2 参加者のヘッダー
 
 ```html
-<header class="competition-header">
+<header class="competition-header"><div class="header-bar">
   <a class="brand" href="/problems" aria-label="ICTSC 2026 REGALIA ホーム"><span class="brand-logo" aria-hidden="true">
     <img class="brand-logo-image brand-logo-for-light" src="ictsc2026-logo-light.svg" alt="" width="1960" height="524">
     <img class="brand-logo-image brand-logo-for-dark" src="ictsc2026-logo-dark.svg" alt="" width="1960" height="524"></span></a>
-  <div class="header-performance">
-    <div class="header-ranking"><small class="header-ranking-label">順位</small><span class="header-neighbors">
-      <span><small>1位</small><b>2,130</b></span> <span><small>11位</small><b>1,290</b></span>
-      <span class="is-team"><small>12位</small><b>1,230<em> / 2,450</em></b></span> <span><small>13位</small><b>1,180</b></span></span></div>
-     <!-- 同率のときだけ、自チームの次に <span class="is-tie"><small>同率チームあり</small><b>2チーム同率</b></span> -->
-    <nav class="header-account">
-      <a class="header-nav-primary" aria-current="page">問題一覧</a> <a class="header-nav-primary">提出履歴</a> <a class="header-nav-primary">順位表</a>
-      <a class="header-nav-secondary">大会案内</a>
-    </nav>
-  </div>
-  <a class="competition-clock" aria-label="本日の残り時間 2:13:48、〜17:00（スケジュールを見る）">
-    <span class="clock-name">本日の<wbr>残り時間</span> <time class="clock-left">2:13</time>
-    <span class="clock-side"><span class="clock-seconds">48</span><span class="clock-until">〜&NoBreak;17:00</span></span></a>
+  <nav class="header-menu" aria-label="メインメニュー">
+    <a class="is-current" aria-current="page"><svg class="ui-icon">…</svg><span>問題</span></a>
+    <a><svg class="ui-icon">…</svg><span>順位表</span><small class="header-rank"><span class="visually-hidden">自チームは</span>12位</small></a>
+    <a><svg class="ui-icon">…</svg><span>大会案内</span></a>
+  </nav>
+  <details class="popover competition-clock" name="header-popover">
+    <summary class="popover-trigger" aria-label="後半、残り 2:13:48、〜17:00" title="この先の予定">
+      <span class="clock-part"><span>休憩</span><b>後半</b><span></span></span> <time class="clock-left">2:13</time>
+      <span class="clock-side"><span class="clock-seconds">48</span><span class="clock-until">〜&NoBreak;17:00</span></span></summary>
+    <div class="popover-panel is-centered"><section class="popover-section"><h2 class="popover-heading">この先の予定</h2>
+      <a class="popover-row clock-event"><time>14:55</time><span>Webサーバーに接続できない<small>再提出できる</small></span><span>9分後</span></a>
+      <p class="popover-row clock-event"><time>17:00</time><span>後半<small>終了</small></span><span></span></p>
+      <a class="popover-row clock-schedule">スケジュールを見る</a></section></div></details>
   <div class="header-tools">
     <details class="popover header-notices" name="header-popover">
       <summary class="popover-trigger" aria-label="お知らせ、未読1件" title="お知らせ、未読1件"><svg class="ui-icon">…</svg><span class="notification-dot" aria-hidden="true"></span></summary>  <!-- 未読がなければ点を置かず、名は「お知らせ」 -->
@@ -282,38 +283,29 @@
         <section class="popover-section"><button class="popover-row" type="button">ログアウト</button></section>
       </div></details>
   </div>
-  <details class="mobile-menu" name="header-popover"><summary><span aria-hidden="true"></span><b class="visually-hidden">メニューを開く</b></summary><nav>
-    <span class="mobile-team-badge">KERNEL PANIC</span>
-    <a class="mobile-menu-primary">問題一覧</a> <a class="mobile-menu-primary">提出履歴</a> <a class="mobile-menu-primary">順位表</a>
-    <a>大会案内</a>
-  </nav></details>
-</header>
+</div></header>
 ```
 
-| 画面幅 | ロゴ | 順位 | メニュー | 時計 | メニューボタン |
-|---|---|---|---|---|---|
-| 1400– | 1–2列 | 3列目から | 10列目の右端まで | 11–12列 | なし |
-| 1121–1399 | 1–2 | 3列目から | 主な4つだけ、9列目の右端まで | 10–11 | 12列目 |
-| 1001–1120 | 1–2 | 3列目から | なし | 10–11 | 12列目 |
-| 761–1000（8列） | 1–2 | なし | なし | 6–7 | 8列目 |
-| –760 | 左端 | なし | なし | ボタンの左 16px | 右端 |
+| 画面幅 | 1段目 | 2段目 |
+|---|---|---|
+| 1201– | ロゴ、メニュー（アイコンつき）、時計、お知らせと設定 | なし |
+| 1001–1200 | 同じ。メニューのアイコンを省く | なし |
+| –1000 | ロゴ、時計、お知らせと設定 | メニュー（アイコンつき）。3つを両端と中央に |
 
-- 順位は決まり15 の2段。時計とメニューは右揃え。下に線は引かない。
-- 時計は右端に、左から「何の残りか」（12px 600、長い名は2行）、残りの時と分（`--mono` 32px）、秒（16px）の下に終わる時刻（12px）。押すと `/guide`。
-- 何の残りか: 1日が分かれる日は「開始前」「前半」「休憩」「後半」（3つ以上は「第n部」）で、その区切りの残り。ほかの日は「本日の競技時間」「本日の残り時間」「本日終了」「競技終了まで」「次の競技開始まで」「競技終了」。
-- 2日以上先は「28日」とだけ出し、秒を置かない。別の日に終わるときは `<span class="clock-until is-stacked">〜9/1 0:00</span>` として、日付と時刻の2行にする。
+- どのページでも同じ形。問題の詳細でも変えない。スクロールしても上に残り、下に 1px の線（高さに含める）。
+- 左にメニュー、中央に時計、右にお知らせと設定。時計は、左右に入る限り画面の中央に置く。問題を解いているあいだ見る所が中央なので、目を大きく動かさずに残りが分かる。左が長くて中央に入らない幅では、重ならずに右へ寄る。
+- メニューは「問題」「順位表」「大会案内」。現在地は `.is-current` で 700 と 2px の下線。問題の詳細と提出履歴では「問題」、大会案内の3ページでは「大会案内」。`aria-current="page"` は、リンク先そのものを見ているときだけ付ける。
+- 自チームの順位は「順位表」の右に 12px で添える。順位を出さないとき（二次予選の公開前など）は `small` ごと置かない。前後のチームと得点は順位表で見る。
+- 時計は左から、いまの区切り（16px 700）、残りの時と分（32px 600）、秒（16px）の下に終わる時刻（12px）。
+- 区切りは「開始前」「前半」「休憩」「後半」（3つ以上は「第n部」、1つなら「競技」）と「終了」。同じ日の前後の区切りを上と下に置き、端に向かって薄く消す。「開始前」と「終了」は前後には出さない。
+- 2日以上先は「28日」とだけ出し、秒を置かない。別の日に終わるときは「〜9/1 0:00」。
 - 残りが20分未満（受付中だけ）は `.is-last-call`。残りを赤い面に白い 700 の字、秒も赤の 700。最後の1分は `.is-final` も付ける。
-- 時計の列は2列ぶんで、中身が長ければ広がり、メニューに重ならない。
-- 760px 以下は、名を1行にして残りの上に置き、秒と終わる時刻を省く。最後の1分（`.is-final`）だけ秒を残りの右に出す。
-- ロゴの幅は 128px、761–1399px では 125px。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
-- 順位に出すのは、1位、自チームの1つ上、自チーム、1つ下。自チームには全問題の満点の合計を添える。ほかの3つは幅 42px だが、入りきらない分だけ同じ割合で縮む（1440 で 36.5）。
-- 見ているページの、メニューの項目にだけ `aria-current="page"` を付ける（モバイルメニューも）。大会案内の3ページでは、「大会案内」に `is-current-section` を付けて現在地と同じに描く。ロゴと時計に付いても見た目は変わらない。未読がなければ `.notification-dot` を置かない。
-- お知らせ（ベル）と設定（歯車）は、どの幅でも出る 40×48 の2つのボタン。順位やメニューと同じ列の右端に置く（1000px 以下は8列目のメニューボタンの左、760px 以下はメニューボタンの左）。開くと、ヘッダーの下、ページの右の余白に揃えた幅 360 の面が出る。開いているボタンには下に 2px の線。Escape、外を押す、リンクで移る、もう片方を開く、で閉じる。面は `--paper` と `--ink` の線、行は 48 以上。お知らせは新しい順に5件まで。ブラウザの通知は、使えないとき、止められているとき、準備がないときに理由を行に書く。
-- **問題の詳細**では順位を出さない。`<header class="competition-header simple-header-version">` とし、`.header-performance` の代わりに `<nav class="simple-header-nav header-account">` を直接置く。メニューの位置はほかのページと同じ。
-- 時刻を固定するデモの表示では、時計の名を `<span class="clock-name is-demo">デモ<wbr>モード</span>`（赤、700）、残りを 2:00 と 00 にする。順位の右クリックで `<div class="header-ranking-menu"><p class="header-ranking-menu-label">順位の表示</p><button aria-checked="true">…</button></div>` を出す。
-- モバイルメニューはヘッダーの下、右端に開く。760px 以下のボタンは幅 40。1項目 56（16 + 24 + 16）。いちばん上はチーム名で、押せない。主な4つは 760px 以下だけで出る。
-
-位置（1440）: 「順位」は x=265.3、1位の組は x=305.3 から。メニューの文字 +12、時計の名 +7、残り +3、秒 +6、終わる時刻 +23（右端 1408）、未読の点 箱 +8。4列では名が y=-1、残りが +11。
+- 760px 以下は、秒と終わる時刻を省く。最後の1分（`.is-final`）だけ秒を残りの右に出す。
+- 時計を押すと、ヘッダーの下の中央に幅 400 の面が開き、この先の予定を早い順に出す。区切りの開始と終了、待っている問題が再び提出できる時刻。1時間以内なら「9分後」を添える。問題の行はその問題へのリンク。最後に「スケジュールを見る」。
+- ロゴの幅は 128px、761–1399px では 125px、760px 以下は 88px、374px 以下は 64px（メニューのアイコンも省く）。絵の上 1/8 と左端が空いているので、左へ 1.75%、上へ 8% ずらして、縦棒を列線に、字をヘッダーの中央に合わせる。`width` と `height` の属性は必ず書く。
+- お知らせ（ベル）と設定（歯車）は、どの幅でも出る 40×48 の2つのボタン。右端に置く。開くと、ヘッダーの1段目の下、ページの右の余白に揃えた幅 360 の面が出る。未読がなければ `.notification-dot` を置かない。お知らせは新しい順に5件まで。ブラウザの通知は、使えないとき、止められているとき、準備がないときに理由を行に書く。
+- 時計、お知らせ、設定の面は同じ動き。開いているボタンには下に 2px の線。Escape、外を押す、リンクで移る、ほかを開く、で閉じる。面は `--paper` と `--ink` の線、行は 48 以上。
+- 時刻を固定するデモの表示では、区切りを「デモ」、残りを 2:00 と 00 にする。
 
 ### 7.3 ログイン前のヘッダー
 
@@ -325,14 +317,14 @@
 <h1 class="page-title">プロフィール</h1>  <!-- A: main.workspace の直下。次の要素の上の余白は 0 になる -->
 
 <header class="linked-page-heading">  <!-- B: 順位表、提出履歴、スケジュール、お知らせ -->
-  <a href="/announces">お知らせ一覧へ戻る</a>  <!-- お知らせ1件だけ -->
+  <a href="/announces">お知らせ一覧へ戻る</a>  <!-- お知らせ1件。提出履歴では「問題一覧へ戻る」（/problems） -->
   <h1 class="page-title">提出履歴</h1>
   <p>チームの回答と採点状況</p>  <!-- 注記。あるときだけ -->
 </header>
 ```
 
 - 題の行と中身の始まりは 4.2 のとおり。注記（12/16）は題の行の下端に揃える。12列では9列目から、8列では右端に寄せる。4列では題の 16 下に置き、中身がその分（32）下がる。
-- 戻るリンクは高さを取らない。ヘッダーの 16 下に重ねる（y=64 から。文字は 67）。
+- 戻るリンクは高さを取らない。ヘッダーの 16 下に重ねる（1440 で y=64 から。文字は 67）。4列では 12 下で、行の高さ 16。
 
 ### 7.5 状態の囲み
 
@@ -453,7 +445,7 @@
 
 ### 7.12 アイコン
 
-`icons.html` の絵を、次の `svg` の中に入れて HTML に直接書く。大きさは CSS が決め（saved だけ 22px、線 1.7）、線の色は文字の色になる。pencil（編集）、eye（プレビュー）、file-plus（ログの添付）、close（外す、閉じる）、download、bell（お知らせ）、gear（設定。この2つは 24px）、copy（コードのコピー）、check（コピーした直後）、saved（下書きの印）。
+`icons.html` の絵を、次の `svg` の中に入れて HTML に直接書く。大きさは CSS が決め（saved だけ 22px、線 1.7）、線の色は文字の色になる。pencil（編集）、eye（プレビュー）、file-plus（ログの添付）、close（外す、閉じる）、download、bell（お知らせ）、gear（設定。この2つは 24px）、problems・ranking・guide（メニュー。20px）、copy（コードのコピー）、check（コピーした直後）、saved（下書きの印）。
 
 ```html
 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -531,7 +523,7 @@
 
 ### 9.1 問題一覧 `/problems`
 
-ページの題は出さず、`<h1 class="visually-hidden">問題一覧</h1>` を置く。日ごとの `section` を縦に並べる。題はページの題と同じ見た目で、1つ目の上だけ 48（4列では 32）空ける。まとまりの間は 64。
+ページの題は出さず、`<h1 class="visually-hidden">問題一覧</h1>` を置く。日ごとの `section` を縦に並べる。題はページの題と同じ見た目で、1つ目の上だけ 48（4列では 32）空ける。まとまりの間は 64。1つ目の題の行の右端に、`<div class="problem-history-link"><a href="/activity">提出履歴</a></div>`（`600 16`、下線）を重ねる。高さは取らない。
 
 | 部分 | 1440 以上 | 761–1439 | 4列 |
 |---|---|---|---|
@@ -564,7 +556,7 @@
 - 得点がまだない問題は「—」。状態の1行は、待ち、採点中、提出済みの順で最初の1つだけを得点の下に置き（待ちと採点中が重なれば待ち）、行の高さと文字の位置を変えない。
 - 4列では、1段目が ID と「状態　得点」、2段目が問題名、3段目がカテゴリ（12px）。「問題」の見出しは消える。
 - メニューは見出し行のすぐ下に、見出しの左端から幅 220 で開く。4列では2つ目を見出しの中央、3つ目を右端に揃える。
-- 選んだ列の `summary` に `class="is-filtered"` を付ける。1つでも選んだら、最初の `section` の前に `<div class="table-tools"><button class="filter-reset">絞り込みを解除</button></div>` を置く。題の行の右端に重なり、高さは取らない。4列では題の上に左揃えで置く。
+- 選んだ列の `summary` に `class="is-filtered"` を付ける。1つでも選んだら、最初の `section` の前に `<div class="table-tools"><button class="filter-reset">絞り込みを解除</button></div>` を置く。題の行の右、「提出履歴」の左に重なり、高さは取らない。4列では題の上に左揃えで置く。
 - 該当がなければ 7.5 の囲みで「該当する問題はありません。」。
 
 | 位置 | ID | 得点 | / 満点 | 状態の1行 | 受付時間外 | 問題名 | カテゴリ |
@@ -576,7 +568,7 @@
 
 ### 9.2 問題の詳細 `/problems/<ID>`
 
-`<body class="detail-page">`。ヘッダーは順位のない形（7.2）。
+`<body class="detail-page">`。
 
 | 部分 | 12列 | 8列 | 4列 |
 |---|---|---|---|
@@ -988,10 +980,11 @@
 | 幅 | 変わること |
 |---|---|
 | 1440 以上 | 問題一覧の得点が1列になり、問題名が1列広がる |
-| 1399 以下 | ヘッダーが変わる（7.2。1120、860 でも）。ロゴが 125px |
+| 1399 以下 | ロゴが 125px |
 | 1360 以下 | 「問題ID / 状態」が「状態」になる。運営の「REGALIA ADMIN」が消える |
-| 1000 以下 | 8列。回答欄が問題文の下に来て、画面に張り付かない。運営のメニューが本文の上の1行になる |
-| 760 以下 | 4列。間と左右の余白が 16。題の上下が 32・24。一覧の行が縦に積まれ、問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
+| 1200 以下 | ヘッダーのメニューのアイコンが消える |
+| 1000 以下 | 8列。ヘッダーが2段（96）になり、メニューが2段目に下りる。回答欄が問題文の下に来て、画面に張り付かない。運営のメニューが本文の上の1行になる |
+| 760 以下 | 4列。時計の秒と終わる時刻が消える。間と左右の余白が 16。題の上下が 32・24。一覧の行が縦に積まれ、問題ナビが横の帯になり、問題の題が 20px になる（9章）。入力欄が 280 から |
 | 650 以下 | 運営の名前が消え、節の間が 40、線の下が 15 になる。採点の絞り込みが1段になる |
 | 480 以下 | 確認の窓の余白が 24 になる |
 
@@ -1006,7 +999,7 @@
 | 未読の点 | 8px の円 | 角を丸めない。記号として |
 | 「回答」の見出し | 問題文が見出し（h2）で始まらないとき 1.5px 下げる | 8px の刻み。書体の違う本文と下端を合わせるため |
 
-次の箱は、上端か下端が 8 の倍数にない。中身から高さが決まるか、行の中央に浮いているもので、下に続くものの位置は動かさない: 項目が4つの絞り込みのメニュー（204）、残り20分未満の時計の赤い面（y=4、760px 以下は 16）、未読の点、メニューボタンの3本線、チームの色の札（34）、採点の3枚組（画面の 70%）、数式の分数の線。
+次の箱は、上端か下端が 8 の倍数にない。中身から高さが決まるか、行の中央に浮いているもので、下に続くものの位置は動かさない: 項目が4つの絞り込みのメニュー（204）、残り20分未満の時計の赤い面（y=3.5）、時計の前後の区切り、未読の点、チームの色の札（34）、採点の3枚組（画面の 70%）、数式の分数の線。
 
 実物の画面がない所（13章）では、次の高さも 8 の倍数にない。2 余る: 提出の確認の窓の中の回答、選んだ回答の添付の1件（50）、文が2行になった窓のボタン（50）。4 余る: 送る前の添付を開いたとき、4列で「絞り込みを解除」が出たときの帯（52）。採点履歴の行コメントは開くとずれる。
 
@@ -1014,7 +1007,7 @@
 
 次は実物の画面がなく、今の実装の CSS を同じ骨組みに当てた画面と比べて一致しただけ。
 
-- 参加者: 時計の区分、日付の2行、残り20分未満、読み込み中とエラーの囲み、下書きの印と選択、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、同率の順位、絞り込みの解除、デモの表示
+- 参加者: 時計の区切り、残り20分未満、読み込み中とエラーの囲み、下書きの印と選択、プレビュー、文字数の超過、入力のヒント、ログの作成欄と添付済みの一覧、ファイルを持ち込んだときの枠、再展開の履歴、選んだ回答の表示、確認の窓、画像の拡大、絞り込みの解除、デモの表示
 - 運営: 保存したコメントと書きかけ、採点履歴の行コメント、省いた行の展開、違いのない差分、添付ログ、採点できない理由、畳んだ3枚組、再展開の履歴とイベント、確認の窓
 - 1440・1200・900・700・375 のほかの画面幅、問題ナビと絞り込みのほかのホバー、キーボードの枠
 
@@ -1088,16 +1081,16 @@ main {
   background: color-mix(in srgb, var(--accent-interactive-text) 99%, transparent); color: var(--accent-interactive);
 }
 
-/* 下線の位置は文字の下 4px。12px の文字が並ぶ所とヘッダーは 3px */
+/* 下線の位置は文字の下 4px。12px の文字が並ぶ所は 3px */
 :is(
-  .header-account, .theme-toggle, .column-filter, .problem-rail, .mobile-menu, .answer-attachment-list,
+  .theme-toggle, .column-filter, .problem-rail, .answer-attachment-list,
   .grading-card-link, .admin-summary-card, .grading-diff-omitted, .grading-history-comments > summary
 ) {
   text-underline-offset: 3px;
 }
 /* ホバーとフォーカス: 赤と下線 */
 :is(
-  .header-account a, .theme-toggle, .column-filter summary, .problem-rail-label, .linked-page-heading a,
+  .problem-history-link a, .theme-toggle, .column-filter summary, .problem-rail-label, .linked-page-heading a,
   .filter-reset, .admin-nav a, .admin-back, .grading-diff-omitted
 ):is(:hover, :focus-visible) {
   color: var(--accent); text-decoration: underline;
@@ -1108,16 +1101,15 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
 .answer-attachment-list summary:is(:hover, :focus-visible) > span {
   color: var(--accent); text-decoration: underline;
 }
+.header-menu a:is(:hover, :focus-visible) > span { color: var(--accent); text-decoration: underline; }
 /* ホバーとフォーカス: 下線だけ */
-.competition-clock:is(:hover, :focus-visible) .clock-left, .mobile-menu nav :is(a, button):is(:hover, :focus-visible),
 .admin-header .brand:is(:hover, :focus-visible) .brand-name,
 .admin-summary-card:is(:hover, :focus-visible) .admin-summary-footer,
 .grading-history-comments > summary:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
 /* 現在地と、効いている絞り込み */
-:is(.header-account, .mobile-menu nav) [aria-current="page"],
-:is(.header-account, .simple-header-nav, .mobile-menu nav) a.is-current-section,
+.header-menu a.is-current > span,
 .admin-nav [aria-current="page"]:not(:hover, :focus-visible), .column-filter summary.is-filtered {
   font-weight: 700; text-decoration: underline 2px;
 }
@@ -1126,11 +1118,10 @@ a.problem-row:is(:hover, :focus-visible) .problem-title-text { color: var(--acce
 /* キーボードの枠 */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 :is(textarea, .answer-actions button):focus-visible { outline-width: 3px; }
-:is(a.problem-row, .problem-rail a, .column-filter summary, .mobile-menu :is(summary, a, button)):focus-visible {
+:is(a.problem-row, .problem-rail a, .column-filter summary):focus-visible {
   outline-offset: -2px;
 }
 .problem-rail a:focus-visible { outline-color: var(--ink); }
-.simple-header-nav a:focus-visible { outline-offset: 6px; }
 .filter-reset:focus-visible { outline-offset: 4px; }
 :is(.column-filter input, .answer-preview-switch, .grading-view-switch button):focus-visible { outline-offset: 2px; }
 .answer-resizer:focus-visible { outline-offset: 1px; }
@@ -1151,103 +1142,57 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .brand-logo-for-dark { display: none; }
 .brand:is(:hover, :focus-visible) .brand-logo { box-shadow: inset 0 -1px currentColor; }
 @media (max-width: 1399px) { .brand-logo { width: 125px; } }
-@media (max-width: 760px) { .brand-logo { width: min(128px, 100%); } }
+@media (max-width: 760px) { .brand-logo { width: 88px; } }
 
 .competition-header {
-  display: grid; column-gap: var(--grid-gutter);
-  grid-template: var(--header-height) /
-    repeat(10, minmax(0, 1fr)) minmax(calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)), auto);
+  position: sticky; z-index: 70; top: 0; border-bottom: 1px solid var(--line-light); background: var(--paper);
+}
+html:has(.competition-header) { scroll-padding-top: calc(var(--top-bar-height) + 24px); }
+.header-bar {
+  position: relative; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-rows: calc(var(--header-height) - 1px); column-gap: var(--grid-gutter); align-items: center;
   width: min(100%, var(--page-max-width)); margin-inline: auto; padding-inline: var(--page-gutter);
 }
-.competition-header > .brand { grid-column: 1 / span 2; }
-.header-performance, .simple-header-nav {
-  grid-column: 3 / span 8; display: flex; gap: var(--grid-gutter); min-width: 0;
+.header-bar > .brand { grid-area: 1 / 1; justify-self: start; }
+.header-menu {
+  grid-area: 1 / 1; display: flex; gap: 24px; margin-left: 160px; font-weight: 600; white-space: nowrap;
 }
-
-.header-ranking {
-  flex: 0 1 300px; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; min-width: 0;
-}
-.header-ranking-label { font-weight: 500; line-height: var(--leading-caption); white-space: nowrap; }
-.header-neighbors { display: flex; align-items: center; gap: 12px; }
-.header-neighbors > span { display: grid; width: 42px; min-width: 0; }
-.header-neighbors small { font-weight: 500; line-height: var(--leading-caption); }
-.header-neighbors b { font: 500 var(--type-caption)/var(--leading-body) var(--mono); white-space: nowrap; }
-.header-neighbors > .is-team { flex: none; width: auto; min-width: 100px; color: var(--accent); }
-.is-team small { font-weight: 700; }
-.header-neighbors > .is-team b {
-  display: flex; align-items: baseline; gap: 4px; font-size: var(--type-lead); font-weight: 700;
-}
-.header-neighbors em { font: 500 var(--type-caption)/var(--leading-body) var(--mono); }
-.header-neighbors > .is-tie { width: 88px; padding-left: 12px; border-left: 1px solid var(--line-light); }
-.is-tie small { color: var(--accent); font-weight: 600; white-space: nowrap; }
-.header-neighbors > .is-tie b { font-family: var(--sans-id); }
-
-/* デモのときだけ: 順位を右クリックすると出る、見せ方のメニュー */
-.header-ranking-menu {
-  position: fixed; z-index: 90; display: grid; min-width: 264px; padding: 8px 0; background: var(--inverse);
-  color: #ffffff;
-}
-.header-ranking-menu-label { margin: 0; padding: 0 16px; font-size: var(--type-caption); font-weight: 700; }
-.header-ranking-menu button {
-  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; background: transparent;
-  font-weight: 600; text-align: left;
-}
-.header-ranking-menu button::before { content: "○" / ""; width: 1em; font-family: var(--mono); }
-.header-ranking-menu button[aria-checked="true"]::before { content: "●" / ""; }
-.header-ranking-menu button:is(:hover, :focus-visible) { text-decoration: underline; }
-.header-ranking-menu button:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; }
-
-.header-account {
-  flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0;
-  font-weight: 600; white-space: nowrap;
-}
+.header-menu a { display: flex; align-items: center; gap: 8px; height: calc(var(--header-height) - 1px); }
+.header-menu svg.ui-icon { width: 20px; height: 20px; }
+.header-menu small { font-size: var(--type-caption); font-weight: 500; }
 .notification-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .theme-toggle {
   flex: none; padding: 7px 8px; border: 1px solid currentColor; background: transparent;
   font-size: var(--type-caption); font-weight: 600; white-space: nowrap;
 }
 
-.competition-clock {
-  grid-column: 11; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-  white-space: nowrap; font-variant-numeric: tabular-nums;
+.competition-clock { grid-area: 1 / 2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clock-part {
+  display: grid; grid-template-rows: repeat(3, 20px); align-content: center; justify-items: end; min-width: 48px;
+  height: 100%; overflow: hidden; font-size: var(--type-caption); line-height: 20px;
+  mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+}  /* 3行のうち、真ん中だけがはっきり見える */
+.clock-part b { font-size: var(--type-body); font-weight: 700; }
+.clock-left { font: 600 var(--type-title)/var(--leading-title) var(--sans-id); letter-spacing: -0.03em; }
+.clock-side {
+  display: grid; min-width: 48px; margin-left: -4px; font-size: var(--type-caption); line-height: var(--leading-caption);
 }
-.clock-name {
-  width: min-content; font-size: var(--type-caption); font-weight: 600; line-height: var(--leading-caption);
-  text-align: right; white-space: normal; word-break: keep-all;
-}
-.clock-name.is-demo { color: var(--accent); font-weight: 700; }
-.clock-left { font: 500 var(--type-title)/var(--leading-title) var(--mono); letter-spacing: -0.04em; }
-.clock-side { display: grid; margin-left: -4px; font-size: var(--type-caption); line-height: var(--leading-caption); }
-.clock-seconds { font: 500 var(--type-body)/var(--leading-caption) var(--mono); }
-.clock-until.is-stacked { width: min-content; white-space: normal; word-break: keep-all; }
+.clock-seconds { font-size: var(--type-body); font-weight: 600; line-height: 24px; }
 .is-last-call .clock-left {
   margin-inline: -4px; padding-inline: 4px; background: var(--accent); color: var(--accent-interactive-text);
   font-weight: 700;
 }
+.is-last-call .clock-side { margin-left: 0; }
 .is-last-call .clock-seconds { color: var(--accent); font-weight: 700; }
 
-.mobile-menu { display: none; grid-row: 1; position: relative; z-index: 60; justify-self: end; }
-.mobile-menu summary {
-  display: grid; place-items: center; width: 56px; height: var(--header-height); cursor: pointer; list-style: none;
-}
-.mobile-menu summary::-webkit-details-marker { display: none; }
-.mobile-menu summary > span {
-  width: 20px; height: 2px; background: var(--ink); box-shadow: 0 -6px var(--ink), 0 6px var(--ink);
-}  /* 3本線 */
-.mobile-menu nav {
-  position: absolute; top: var(--header-height); right: 0; display: grid; width: 216px; background: var(--inverse);
-  color: #ffffff;
-}
-.mobile-menu nav > * { padding: 16px; font-size: var(--type-caption); font-weight: 500; overflow-wrap: anywhere; }
-.mobile-menu nav .mobile-menu-primary { display: none; }
-
-/* お知らせと設定 */
-.competition-header { position: relative; }
-.header-tools { grid-column: 3 / span 8; grid-row: 1; justify-self: end; display: flex; }
-.header-performance, .simple-header-nav { grid-row: 1; margin-right: calc(80px + 16px); }
+/* 時計、お知らせ、設定の面 */
+.header-tools { grid-area: 1 / 3; justify-self: end; display: flex; }
 .popover-trigger {
   position: relative; display: grid; place-items: center; width: 40px; height: var(--header-height); cursor: pointer;
   list-style: none;
+}
+.competition-clock > .popover-trigger {
+  display: flex; align-items: center; gap: 12px; width: auto; height: calc(var(--header-height) - 1px);
 }
 .popover-trigger::-webkit-details-marker { display: none; }
 .popover-trigger svg.ui-icon { width: 24px; height: 24px; }
@@ -1258,6 +1203,9 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
   position: absolute; z-index: 70; top: var(--header-height); right: var(--page-gutter);
   width: min(360px, 100% - 2 * var(--page-gutter)); max-height: calc(100vh - var(--header-height) - 16px);
   overflow-y: auto; border: 1px solid var(--ink); background: var(--paper); text-align: left;
+}
+.popover-panel.is-centered {
+  right: auto; left: 50%; width: min(400px, 100% - 2 * var(--page-gutter)); transform: translateX(-50%);
 }
 .popover-section + .popover-section { border-top: 1px solid var(--line-light); }
 .popover-heading {
@@ -1271,6 +1219,11 @@ html[data-theme="dark"] .brand-logo-for-light, html:not([data-theme="dark"]) .br
 a.popover-row, button.popover-row { cursor: pointer; }
 a.popover-row:hover, button.popover-row:not(:disabled):hover { text-decoration: underline; }
 .popover-row small { display: block; font-size: var(--type-caption); font-weight: 400; line-height: var(--leading-caption); }
+.clock-event {
+  display: grid; grid-template-columns: minmax(48px, auto) minmax(0, 1fr) auto; align-items: baseline;
+  column-gap: 16px; white-space: normal;
+}
+.clock-schedule { text-decoration: underline; }
 .notice-row { align-items: baseline; }
 .notice-mark { flex: none; width: 8px; }
 .notice-mark .notification-dot { display: block; }
@@ -1282,54 +1235,25 @@ a.popover-row:hover, button.popover-row:not(:disabled):hover { text-decoration: 
 .theme-choice[aria-pressed="true"] { font-weight: 700; }
 .theme-choice[aria-pressed="true"]::before { content: "●" / ""; }
 
-@media (max-width: 1399px) {
-  .competition-header {
-    grid-template-columns:
-      repeat(9, minmax(0, 1fr)) minmax(calc((100% - 11 * var(--grid-gutter)) / 6 + var(--grid-gutter)), auto)
-      minmax(0, 1fr);
-  }
-  .header-performance, .simple-header-nav, .header-tools { grid-column: 3 / span 7; }
-  .header-ranking { flex-basis: 320px; }
-  .header-account .header-nav-secondary { display: none; }
-  .competition-clock { grid-column: 10; }
-  .mobile-menu { display: block; grid-column: -2; }
-}
-@media (max-width: 1120px) { .header-account { display: none; } }
+@media (max-width: 1200px) { .header-menu svg.ui-icon { display: none; } }
 @media (max-width: 1000px) {
-  .competition-header {
-    grid-template-columns:
-      repeat(5, minmax(0, 1fr)) minmax(calc((100% - 7 * var(--grid-gutter)) / 4 + var(--grid-gutter)), auto)
-      minmax(0, 1fr);
-  }
-  .header-performance { grid-column: 3 / span 3; }
-  .competition-clock { grid-column: 6 / span 2; }
-  .mobile-menu { grid-column: 8; }
-  .header-tools { grid-column: 8; margin-right: 56px; }
-  .header-performance, .simple-header-nav { margin-right: 0; }
-  .competition-clock { margin-right: 48px; }
+  :root { --top-bar-height: calc(2 * var(--header-height)); }
+  .header-bar { grid-template-rows: var(--header-height) calc(var(--header-height) - 1px); }
+  .header-menu { grid-area: 2 / 1 / auto / -1; justify-content: space-between; margin-left: 0; }
+  .header-menu svg.ui-icon { display: block; }
 }
-@media (max-width: 1000px) { .header-performance { display: none; } }
 @media (max-width: 760px) {
-  .competition-header { grid-template-columns: minmax(0, 1fr) auto 120px; column-gap: 8px; }
-  .competition-header > .brand { grid-column: 1; }
-  .competition-clock {
-    grid-column: 2; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0;
-  }
-  .clock-name { width: auto; white-space: nowrap; }
-  .clock-left { line-height: 32px; }
+  .header-bar { column-gap: 8px; }
+  .competition-clock > .popover-trigger { gap: 8px; }
   .clock-until, .competition-clock:not(.is-final) .clock-side { display: none; }
-  .competition-clock.is-final {
-    display: grid; grid-template-columns: auto auto; justify-content: end; align-content: center;
-    align-items: baseline; column-gap: 4px;
-  }
-  .is-final .clock-name { grid-column: 1 / -1; justify-self: end; }
-  .is-final .clock-side { margin: 0; }
-  .mobile-menu { grid-column: 3; }
-  .mobile-menu summary { width: 40px; }
-  .header-tools { grid-column: 3; justify-self: start; margin-right: 0; }
-  .competition-clock { margin-right: 0; }
-  .mobile-menu nav { width: 170px; }
-  .mobile-menu nav .mobile-menu-primary { display: block; }
+  .clock-side { min-width: 0; }
+}
+@media (max-width: 374px) {
+  .header-bar { column-gap: 0; }
+  .header-bar > .brand .brand-logo { width: 64px; }
+  .header-bar .header-menu svg.ui-icon { display: none; }
+  .header-tools { margin-right: -8px; }
+  .competition-clock > .popover-trigger { gap: 4px; }
 }
 
 .guide-switch {
@@ -1366,6 +1290,7 @@ div.workspace { padding-top: 0; }
 }
 @media (max-width: 760px) {
   .workspace > .page-title { padding: 32px 0 24px; }
+  .linked-page-heading a { top: 12px; line-height: var(--leading-caption); }
   .linked-page-heading { grid-template-columns: minmax(0, 1fr); padding: 32px 0 24px; }
   .linked-page-heading :is(h1, p) { grid-column: 1; }
   .linked-page-heading p { max-width: calc(100% - 7 * var(--grid-gutter)); }
@@ -1691,6 +1616,10 @@ a.problem-row > .problem-score { flex-direction: column; align-items: flex-start
 a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .is-answer-closed :is(.problem-cooldown-badge, .rail-cooldown) { color: inherit; }
 
+.problem-history-link { position: relative; z-index: 1; display: flex; justify-content: flex-end; height: 0; }
+.problem-history-link a {
+  height: 40px; margin-top: 48px; font-weight: 600; line-height: var(--leading-title); text-decoration: underline;
+}
 .table-tools { position: relative; z-index: 40; display: flex; justify-content: flex-end; height: 0; }
 .filter-reset {
   min-height: 40px; margin-top: 48px; padding: 0; border: 0; background: transparent; font-weight: 600;
@@ -1728,6 +1657,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   :is(.problem-pending, .problem-cooldown-badge) { margin-top: 0; }
   .table-tools { height: auto; justify-content: flex-start; }
   .filter-reset { margin-top: 12px; }
+  .problem-history-link a { margin-top: 32px; }
 }
 
 .detail-layout {
@@ -1764,7 +1694,8 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .content-grid > .content-section { padding: 24px 0 48px; }
 .content-section > h2 { margin: 0; font-size: var(--type-caption); font-weight: 600; letter-spacing: 0.1em; }
 .answer-section {
-  grid-area: 1 / 2 / span 4; position: sticky; top: 24px; max-height: calc(100vh - 48px); margin-inline: -8px;
+  grid-area: 1 / 2 / span 4; position: sticky; top: calc(var(--top-bar-height) + 24px);
+  max-height: calc(100vh - var(--top-bar-height) - 48px); margin-inline: -8px;
   padding: 0 8px 48px; overflow-y: auto;
 }
 @media (min-width: 1001px) { .reading-copy { max-width: none; } }
@@ -2592,6 +2523,12 @@ document.fonts.ready.then(() => {
 <circle cx="12" cy="12" r="6.5" />
 <circle cx="12" cy="12" r="2.5" />
 <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+<!-- problems -->
+<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v5h6M16 13H8M16 17H8" />
+<!-- ranking -->
+<path d="M9 21V4h6v17M3 21v-9h6M15 14h6v7M2 21h20" />
+<!-- guide -->
+<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
 <!-- pencil -->
 <path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>
 <!-- eye -->
@@ -2625,230 +2562,227 @@ document.fonts.ready.then(() => {
 
 | contestant-problems | 1440 | 900 | 375 |
 |---|---|---|---|
-| 順位 | 265.3, 15 | 247, 15 | – |
-| 1位 | 305.3, 3 | 287, 3 | – |
-| 2,130 | 305.3, 24 | 287, 24 | – |
-| 12位 | 402.4, 1.5 | 383.1, 1.5 | – |
-| 1,230 | 402.4, 17.5 | 383.1, 17.5 | – |
-| / 2,450 | 466.4, 25.5 | 447.1, 25.5 | – |
-| 問題一覧（メニュー） | 742.7, 12 | – | – |
-| 本日の 残り時間 | 1242.4, 7 | 594.9, 7 | 203, -1 |
-| 2日目の問題 | 32, 92 | 32, 92 | 16, 76 |
+| 問題（メニュー） | 220, 11.5 | 60, 59.5 | 44, 59.5 |
+| 順位表（メニュー） | 304, 11.5 | 406.4, 59.5 | 143.9, 59.5 |
+| 12位（メニュー） | 360, 14.5 | 462.4, 62.5 | 199.9, 62.5 |
+| 大会案内（メニュー） | 439.1, 11.5 | 804, 59.5 | 295, 59.5 |
+| 競技（時計の区切り） | 644.3, 11.5 | 374.3, 12 | 141.8, 12 |
+| 2日目の問題 | 32, 92 | 32, 140 | 16, 124 |
 | 問題ID / 状態 | 32, 182.5 | – | – |
-| 状態 | – | 32, 182.5 | 16, 158.5 |
-| 得点 | 148.7, 182.5 | 139.5, 182.5 | 135.7, 158.5 |
-| カテゴリ | 265.3, 182.5 | 354.5, 182.5 | 255.3, 158.5 |
-| 問題（見出し行） | 498.7, 182.5 | 569.5, 182.5 | – |
-| □ 1件目の行 | 32, 216　1376×56 | 32, 216　836×56 | 16, 192　343×112 |
-| A04 | 32, 230 | 32, 230 | 16, 206 |
-| —（A04 の得点） | 148.7, 231 | 139.5, 231 | 303, 207 |
-| / 200（A04） | 168.7, 239 | 159.5, 239 | 323, 215 |
-| 無線（A04） | 265.3, 234 | 354.5, 234 | 16, 275 |
-| 無線LANに接続できない | 498.7, 230 | 569.5, 230 | 16, 241 |
-| 両日の問題 | 32, 444 | 32, 444 | 16, 588 |
-| A02 | 32, 582 | 32, 582 | 16, 718 |
-| 80 | 148.7, 583 | 139.5, 583 | 291, 719 |
-| 再提出まで 分 | 148.7, 605 | 139.5, 605 | 192.6, 726 |
-| Webサーバーに接続できない | 498.7, 582 | 569.5, 582 | 16, 753 |
-| 1日目の問題 | 32, 852 | 32, 852 | 16, 1212 |
-| A01 | 32, 990 | 32, 990 | 16, 1342 |
-| DNSの名前解決ができない | 587.6, 990 | 658.5, 990 | 105, 1377 |
-| 競技システム REGALIA | 32, 1320 | 32, 1320 | 16, 1896 |
-| ICTSC 2026 | 1324, 1320 | 784, 1320 | 275, 1896 |
-| ページの高さ | 1360 | 1360 | 1936 |
+| 状態 | – | 32, 230.5 | 16, 206.5 |
+| 得点 | 148.7, 182.5 | 139.5, 230.5 | 135.7, 206.5 |
+| カテゴリ | 265.3, 182.5 | 354.5, 230.5 | 255.3, 206.5 |
+| 問題（見出し行） | 498.7, 182.5 | 569.5, 230.5 | – |
+| □ 1件目の行 | 32, 216　1376×56 | 32, 264　836×56 | 16, 240　343×112 |
+| A04 | 32, 230 | 32, 278 | 16, 254 |
+| —（A04 の得点） | 148.7, 231 | 139.5, 279 | 303, 255 |
+| / 200（A04） | 168.7, 239 | 159.5, 287 | 323, 263 |
+| 無線（A04） | 265.3, 234 | 354.5, 282 | 16, 323 |
+| 無線LANに接続できない | 498.7, 230 | 569.5, 278 | 16, 289 |
+| 両日の問題 | 32, 444 | 32, 492 | 16, 636 |
+| A02 | 32, 582 | 32, 630 | 16, 766 |
+| 80 | 148.7, 583 | 139.5, 631 | 291, 767 |
+| 再提出まで 分 | 148.7, 605 | 139.5, 653 | 192.6, 774 |
+| Webサーバーに接続できない | 498.7, 582 | 569.5, 630 | 16, 801 |
+| 1日目の問題 | 32, 852 | 32, 900 | 16, 1260 |
+| A01 | 32, 990 | 32, 1038 | 16, 1390 |
+| DNSの名前解決ができない | 587.6, 990 | 658.5, 1038 | 105, 1425 |
+| 競技システム REGALIA | 32, 1320 | 32, 1368 | 16, 1944 |
+| ICTSC 2026 | 1324, 1320 | 784, 1368 | 275, 1944 |
+| ページの高さ | 1360 | 1408 | 1984 |
 
 1つ目の絞り込みを開いた状態。
 
 | contestant-problems-filter-open-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| □ メニュー | 32, 216　220×240 | 32, 216　220×240 | 16, 192　220×240 |
-| 状態で絞り込む | 50, 232 | 50, 232 | 34, 208 |
-| 未回答 | 86, 268 | 86, 268 | 70, 244 |
-| 採点中 | 86, 304 | 86, 304 | 70, 280 |
-| 0点 | 86, 412 | 86, 412 | 70, 388 |
-| ページの高さ | 1360 | 1360 | 1936 |
+| □ メニュー | 32, 216　220×240 | 32, 264　220×240 | 16, 240　220×240 |
+| 状態で絞り込む | 50, 232 | 50, 280 | 34, 256 |
+| 未回答 | 86, 268 | 86, 316 | 70, 292 |
+| 採点中 | 86, 304 | 86, 352 | 70, 328 |
+| 0点 | 86, 412 | 86, 460 | 70, 436 |
+| ページの高さ | 1360 | 1408 | 1984 |
 
 受付中、添付なし。
 
 | contestant-problem-B02 | 1440 | 900 | 375 |
 |---|---|---|---|
-| 問題一覧（問題ナビ） | 32, 113 | 32, 113 | -251, 67 |
-| 2日目 | 40, 151 | 40, 151 | -163, 67 |
-| A04 | 32, 216 | 32, 216 | -69, 52 |
-| 無線LANに接続できない | 32, 243 | 32, 243 | -69, 79 |
-| コンテナが起動を繰り返す | 32, 307 | 32, 307 | 107, 79 |
-| 両日 | 40, 431 | 40, 431 | 479, 67 |
-| A02 | 32, 464 | 32, 464 | 573, 52 |
-| 再提出まで 分 | 151.5, 491 | 133.2, 491 | 643.2, 79 |
-| 1日目 | 40, 743 | 40, 743 | 1297, 67 |
-| 受付時間外（A01） | 181.3, 803 | 163, 803 | 1491, 79 |
-| B02:コンテナが起動を繰り返す. | 265.3, 92 | 247, 92 | 16, 137 |
-| サーバー | 265.3, 148 | 247, 148 | 16, 176 |
-| 300点 | 362.3, 149 | 344, 149 | 113, 177 |
-| / 300点満点 | 415.1, 153 | 396.8, 153 | 165.8, 181 |
-| 回答受付中 | 520.1, 148 | 501.8, 148 | 270.8, 176 |
-| 状況 | 265.3, 209 | 247, 209 | 16, 225 |
-| 監視対象の… | 265.3, 244 | 247, 244 | 16, 260 |
-| api-gateway | 411.9, 249 | 391.4, 249 | 166.6, 265 |
-| 調査内容 | 265.3, 369 | 247, 369 | 16, 449 |
-| 確認事項 | 265.3, 561 | 247, 561 | 16, 737 |
-| 回答 | 965.3, 209 | 247, 737 | 16, 977 |
-| □ プレビューの切り替え | 1340, 208　68×32 | 800, 736　68×32 | 291, 976　68×32 |
-| □ 入力欄 | 965.3, 256　442.7×456 | 247, 784　621×240 | 16, 1024　343×280 |
-| 0 / 3,000 文字 | 1327, 719 | 789, 1031 | 280, 1311 |
-| この問題ではログを添付できません。… | 965.3, 751 | 247, 1063 | 16, 1343 |
-| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 1096　621×56 | 16, 1392　343×56 |
-| 回答を提出 | 1154.3, 803 | 525.1, 1115 | 155.1, 1411 |
-| 再展開 | 265.3, 763 | 247, 1227 | 16, 1523 |
-| 減点なしの上限: | 265.3, 804 | 247, 1268 | 16, 1564 |
-| □ 環境をリセット | 265.3, 840　209.3×48 | 247, 1304　191×48 | 16, 1600　163.5×48 |
-| 環境をリセット | 282.3, 855 | 264, 1319 | 33, 1615 |
-| 再展開履歴はありません。 | 265.3, 904 | 247, 1368 | 16, 1664 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1483 | 16, 1779 |
-| 提出はありません。 | 265.3, 1056 | 247, 1520 | 16, 1816 |
-| 競技システム REGALIA | 32, 1264 | 32, 1728 | 16, 2024 |
-| ページの高さ | 1304 | 1768 | 2064 |
+| 問題一覧（問題ナビ） | 32, 113 | 32, 161 | -251, 115 |
+| 2日目 | 40, 151 | 40, 199 | -163, 115 |
+| A04 | 32, 216 | 32, 264 | -69, 100 |
+| 無線LANに接続できない | 32, 243 | 32, 291 | -69, 127 |
+| コンテナが起動を繰り返す | 32, 307 | 32, 355 | 107, 127 |
+| 両日 | 40, 431 | 40, 479 | 479, 115 |
+| A02 | 32, 464 | 32, 512 | 573, 100 |
+| 再提出まで 分 | 151.5, 491 | 133.2, 539 | 643.2, 127 |
+| 1日目 | 40, 743 | 40, 791 | 1297, 115 |
+| 受付時間外（A01） | 181.3, 803 | 163, 851 | 1491, 127 |
+| B02:コンテナが起動を繰り返す. | 265.3, 92 | 247, 140 | 16, 185 |
+| サーバー | 265.3, 148 | 247, 196 | 16, 224 |
+| 300点 | 362.3, 149 | 344, 197 | 113, 225 |
+| / 300点満点 | 415.1, 153 | 396.8, 201 | 165.8, 229 |
+| 回答受付中 | 520.1, 148 | 501.8, 196 | 270.8, 224 |
+| 状況 | 265.3, 209 | 247, 257 | 16, 273 |
+| 監視対象の… | 265.3, 244 | 247, 292 | 16, 308 |
+| api-gateway | 411.9, 249 | 391.4, 297 | 166.6, 313 |
+| 調査内容 | 265.3, 369 | 247, 417 | 16, 497 |
+| 確認事項 | 265.3, 561 | 247, 609 | 16, 785 |
+| 回答 | 965.3, 209 | 247, 785 | 16, 1025 |
+| □ プレビューの切り替え | 1340, 208　68×32 | 800, 784　68×32 | 291, 1024　68×32 |
+| □ 入力欄 | 965.3, 256　442.7×456 | 247, 832　621×240 | 16, 1072　343×280 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 1079 | 280, 1359 |
+| この問題ではログを添付できません。… | 965.3, 751 | 247, 1111 | 16, 1391 |
+| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 1144　621×56 | 16, 1440　343×56 |
+| 回答を提出 | 1154.3, 803 | 525.1, 1163 | 155.1, 1459 |
+| 再展開 | 265.3, 763 | 247, 1275 | 16, 1571 |
+| 減点なしの上限: | 265.3, 804 | 247, 1316 | 16, 1612 |
+| □ 環境をリセット | 265.3, 840　209.3×48 | 247, 1352　191×48 | 16, 1648　163.5×48 |
+| 環境をリセット | 282.3, 855 | 264, 1367 | 33, 1663 |
+| 再展開履歴はありません。 | 265.3, 904 | 247, 1416 | 16, 1712 |
+| 提出履歴（見出し） | 265.3, 1019 | 247, 1531 | 16, 1827 |
+| 提出はありません。 | 265.3, 1056 | 247, 1568 | 16, 1864 |
+| 競技システム REGALIA | 32, 1264 | 32, 1776 | 16, 2072 |
+| ページの高さ | 1304 | 1816 | 2112 |
 
 待ちのあいだ、提出履歴2件。上と違う所だけ。
 
 | contestant-problem-B02-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| 300点 | 362.3, 149 | 344, 149 | 113, 177 |
-| 再提出まで | 520.1, 148 | 501.8, 148 | 49, 200 |
-| 0 / 3,000 文字 | 1327, 719 | 789, 1031 | 280, 1335 |
-| □ 提出ボタン | 965.3, 808　442.7×56 | 247, 1120　621×56 | 16, 1440　343×56 |
-| 提出履歴（見出し） | 265.3, 1019 | 247, 1507 | 16, 1827 |
-| 回答（表の見出し） | 265.3, 1075 | 247, 1563 | 16, 1883 |
-| 提出日時 | 498.7, 1075 | 462, 1563 | 109.2, 1883 |
-| 得点 | 732, 1075 | 677, 1563 | 307.3, 1883 |
-| #2 | 265.3, 1113 | 247, 1601 | 16, 1921 |
-| 2026/9/2 11:50:00 | 498.7, 1114 | 462, 1602 | 109.2, 1922 |
-| 採点中 | 732, 1112 | 677, 1600 | 307.3, 1920 |
-| #1 | 265.3, 1153 | 247, 1641 | 16, 1961 |
-| 120 | 732, 1153 | 677, 1641 | 307.3, 1961 |
-| 競技システム REGALIA | 32, 1376 | 32, 1864 | 16, 2184 |
-| ページの高さ | 1416 | 1904 | 2224 |
+| 300点 | 362.3, 149 | 344, 197 | 113, 225 |
+| 再提出まで | 520.1, 148 | 501.8, 196 | 49, 248 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 1079 | 280, 1383 |
+| □ 提出ボタン | 965.3, 808　442.7×56 | 247, 1168　621×56 | 16, 1488　343×56 |
+| 提出履歴（見出し） | 265.3, 1019 | 247, 1555 | 16, 1875 |
+| 回答（表の見出し） | 265.3, 1075 | 247, 1611 | 16, 1931 |
+| 提出日時 | 498.7, 1075 | 462, 1611 | 109.2, 1931 |
+| 得点 | 732, 1075 | 677, 1611 | 307.3, 1931 |
+| #2 | 265.3, 1113 | 247, 1649 | 16, 1969 |
+| 2026/9/2 11:50:00 | 498.7, 1114 | 462, 1650 | 109.2, 1970 |
+| 採点中 | 732, 1112 | 677, 1648 | 307.3, 1968 |
+| #1 | 265.3, 1153 | 247, 1689 | 16, 2009 |
+| 120 | 732, 1153 | 677, 1689 | 307.3, 2009 |
+| 競技システム REGALIA | 32, 1376 | 32, 1912 | 16, 2232 |
+| ページの高さ | 1416 | 1952 | 2272 |
 
 添付あり。問題文に表とコード。
 
 | contestant-problem-A02-attach | 1440 | 900 | 375 |
 |---|---|---|---|
-| A02:Webサーバーに接続できない. | 265.3, 92 | 247, 92 | 16, 137 |
-| 80点 | 362.3, 149 | 344, 149 | 113, 177 |
-| 状況 | 265.3, 209 | 247, 209 | 16, 225 |
-| 指定された… | 265.3, 244 | 247, 244 | 16, 260 |
-| 環境 | 265.3, 305 | 247, 337 | 16, 353 |
-| ホスト | 265.3, 343 | 247, 375 | 16, 391 |
-| アドレス | 382, 343 | 354.5, 375 | 105.8, 391 |
-| router-a | 265.3, 372 | 247, 404 | 16, 420 |
-| 10.20.1.1 | 382, 372 | 354.5, 404 | 105.8, 420 |
-| □ コードの枠 | 265.3, 432　676×56 | 247, 464　621×56 | 16, 480　343×56 |
-| ip | 282.3, 451 | 264, 483 | 33, 499 |
-| route | 299.1, 451 | 280.8, 483 | 49.8, 499 |
-| □ 入力欄 | 965.3, 256　442.7×456 | 247, 624　621×240 | 16, 640　343×280 |
-| 0 / 3,000 文字 | 1327, 719 | 789, 871 | 280, 927 |
-| □ 添付のボタン | 965.3, 752　442.7×48 | 247, 904　621×48 | 16, 960　343×56 |
-| ログの添付… | 982.3, 767 | 264, 919 | 33, 971 |
-| □ 提出ボタン | 965.3, 816　442.7×56 | 247, 968　621×56 | 16, 1032　343×56 |
-| 再展開 | 265.3, 571 | 247, 1099 | 16, 1163 |
-| 提出履歴（見出し） | 265.3, 827 | 247, 1355 | 16, 1419 |
-| 競技システム REGALIA | 32, 1144 | 32, 1600 | 16, 1664 |
-| ページの高さ | 1184 | 1640 | 1704 |
+| A02:Webサーバーに接続できない. | 265.3, 92 | 247, 140 | 16, 185 |
+| 80点 | 362.3, 149 | 344, 197 | 113, 225 |
+| 状況 | 265.3, 209 | 247, 257 | 16, 273 |
+| 指定された… | 265.3, 244 | 247, 292 | 16, 308 |
+| 環境 | 265.3, 305 | 247, 385 | 16, 401 |
+| ホスト | 265.3, 343 | 247, 423 | 16, 439 |
+| アドレス | 382, 343 | 354.5, 423 | 105.8, 439 |
+| router-a | 265.3, 372 | 247, 452 | 16, 468 |
+| 10.20.1.1 | 382, 372 | 354.5, 452 | 105.8, 468 |
+| □ コードの枠 | 265.3, 432　676×56 | 247, 512　621×56 | 16, 528　343×56 |
+| ip | 282.3, 451 | 264, 531 | 33, 547 |
+| route | 299.1, 451 | 280.8, 531 | 49.8, 547 |
+| □ 入力欄 | 965.3, 256　442.7×456 | 247, 672　621×240 | 16, 688　343×280 |
+| 0 / 3,000 文字 | 1327, 719 | 789, 919 | 280, 975 |
+| □ 添付のボタン | 965.3, 752　442.7×48 | 247, 952　621×48 | 16, 1008　343×56 |
+| ログの添付… | 982.3, 767 | 264, 967 | 33, 1019 |
+| □ 提出ボタン | 965.3, 816　442.7×56 | 247, 1016　621×56 | 16, 1080　343×56 |
+| 再展開 | 265.3, 571 | 247, 1147 | 16, 1211 |
+| 提出履歴（見出し） | 265.3, 827 | 247, 1403 | 16, 1467 |
+| 競技システム REGALIA | 32, 1144 | 32, 1648 | 16, 1712 |
+| ページの高さ | 1184 | 1688 | 1752 |
 
 受付終了。
 
 | contestant-problem-A01-closed | 1440 | 900 | 375 |
 |---|---|---|---|
-| A01:DNSの名前解決ができない. | 265.3, 92 | 247, 92 | 16, 137 |
-| ネットワーク | 265.3, 148 | 247, 148 | 16, 176 |
-| 回答終了 | 552.1, 148 | 533.8, 148 | 49, 200 |
-| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 936　621×56 | 16, 1032　343×56 |
-| 再展開 | 265.3, 571 | 247, 1067 | 16, 1163 |
-| 競技システム REGALIA | 32, 1144 | 32, 1568 | 16, 1664 |
-| ページの高さ | 1184 | 1608 | 1704 |
+| A01:DNSの名前解決ができない. | 265.3, 92 | 247, 140 | 16, 185 |
+| ネットワーク | 265.3, 148 | 247, 196 | 16, 224 |
+| 回答終了 | 552.1, 148 | 533.8, 196 | 49, 248 |
+| □ 提出ボタン | 965.3, 784　442.7×56 | 247, 984　621×56 | 16, 1080　343×56 |
+| 再展開 | 265.3, 571 | 247, 1115 | 16, 1211 |
+| 競技システム REGALIA | 32, 1144 | 32, 1616 | 16, 1712 |
+| ページの高さ | 1184 | 1656 | 1752 |
 
 8章の要素を全部入れた問題文。図は 6x12 の画像、4x8 の画像、6x9 の Mermaid、枠なしの Mermaid の順。
 
 | contestant-problem-B04-all-elements-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| 概要 | 265.3, 209 | 247, 209 | 16, 249 |
-| 運用手順書 | 790.4, 276 | 247, 276 | 211.3, 380 |
-| これまでの経緯 | 265.3, 370 | 247, 370 | 16, 474 |
-| 構成 | 265.3, 785 | 247, 817 | 16, 1209 |
-| 対象のホストは…（6x12 の画像の下） | 265.3, 1268 | 247, 1268 | 16, 1500 |
-| ホスト | 265.3, 1335 | 247, 1335 | 16, 1599 |
-| 役割 | 382, 1335 | 354.5, 1335 | 105.8, 1599 |
-| アドレス | 498.6, 1335 | 569.5, 1335 | 285.3, 1599 |
-| 備考 | 732, 1335 | 784.5, 1335 | 464.8, 1599 |
-| app01 | 265.3, 1396 | 247, 1396 | 16, 1660 |
-| db01 | 265.3, 1524 | 247, 1524 | 16, 1788 |
-| 発生状況 | 265.3, 1585 | 247, 1585 | 16, 1849 |
-| 確認できていること（4x8 の画像の下） | 265.3, 1938 | 247, 1938 | 16, 2170 |
-| 502 は web01 の nginx が返している | 289.3, 1972 | 271, 1972 | 32, 2204 |
-| app01 のプロセスは動き続けている | 313.3, 2004 | 295, 2004 | 48, 2236 |
-| 調査の手順 | 265.3, 2130 | 247, 2130 | 16, 2362 |
-| 再現の確認 | 286.3, 2292 | 268, 2292 | 37, 2524 |
-| 処理の流れ | 265.3, 2386 | 247, 2386 | 16, 2618 |
-| 夜間バッチの設定（6x9 の図の下） | 265.3, 2676 | 247, 2644 | 16, 2812 |
-| □ 1つ目のコード | 265.3, 2704　676×80 | 247, 2672　621×80 | 16, 2840　343×80 |
-| □ 2つ目のコード | 265.3, 2832　676×128 | 247, 2800　621×128 | 16, 2968　343×128 |
-| □ 引用 | 265.3, 2992　676×64 | 247, 2960　621×64 | 16, 3128　343×96 |
-| 判断の目安（区切り線の下） | 265.3, 3153 | 247, 3121 | 16, 3321 |
-| 原因の切り分け | 265.3, 3378 | 247, 3345.9 | 16, 3578 |
-| 提出物（枠なしの図の下） | 265.3, 4017 | 247, 3984.9 | 16, 4088.9 |
-| 脚注 | 265.3, 4151 | 247, 4118.9 | 16, 4254.9 |
-| 手順書は架空のものです。 | 289.3, 4203 | 271, 4170.9 | 32, 4306.9 |
-| 再展開 | 265.3, 4323 | 247, 4754.9 | 16, 4946.9 |
-| 競技システム REGALIA | 32, 4824 | 32, 5255.9 | 16, 5447.9 |
-| ページの高さ | 4864 | 5296 | 5488 |
+| 概要 | 265.3, 209 | 247, 257 | 16, 297 |
+| 運用手順書 | 790.4, 276 | 247, 324 | 211.3, 428 |
+| これまでの経緯 | 265.3, 370 | 247, 418 | 16, 522 |
+| 構成 | 265.3, 785 | 247, 865 | 16, 1257 |
+| 対象のホストは…（6x12 の画像の下） | 265.3, 1268 | 247, 1316 | 16, 1548 |
+| ホスト | 265.3, 1335 | 247, 1383 | 16, 1647 |
+| 役割 | 382, 1335 | 354.5, 1383 | 105.8, 1647 |
+| アドレス | 498.6, 1335 | 569.5, 1383 | 285.3, 1647 |
+| 備考 | 732, 1335 | 784.5, 1383 | 464.8, 1647 |
+| app01 | 265.3, 1396 | 247, 1444 | 16, 1708 |
+| db01 | 265.3, 1524 | 247, 1572 | 16, 1836 |
+| 発生状況 | 265.3, 1585 | 247, 1633 | 16, 1897 |
+| 確認できていること（4x8 の画像の下） | 265.3, 1938 | 247, 1986 | 16, 2218 |
+| 502 は web01 の nginx が返している | 289.3, 1972 | 271, 2020 | 32, 2252 |
+| app01 のプロセスは動き続けている | 313.3, 2004 | 295, 2052 | 48, 2284 |
+| 調査の手順 | 265.3, 2130 | 247, 2178 | 16, 2410 |
+| 再現の確認 | 286.3, 2292 | 268, 2340 | 37, 2572 |
+| 処理の流れ | 265.3, 2386 | 247, 2434 | 16, 2666 |
+| 夜間バッチの設定（6x9 の図の下） | 265.3, 2676 | 247, 2692 | 16, 2860 |
+| □ 1つ目のコード | 265.3, 2704　676×80 | 247, 2720　621×80 | 16, 2888　343×80 |
+| □ 2つ目のコード | 265.3, 2832　676×128 | 247, 2848　621×128 | 16, 3016　343×128 |
+| □ 引用 | 265.3, 2992　676×64 | 247, 3008　621×64 | 16, 3176　343×96 |
+| 判断の目安（区切り線の下） | 265.3, 3153 | 247, 3169 | 16, 3369 |
+| 原因の切り分け | 265.3, 3378 | 247, 3393.9 | 16, 3626 |
+| 提出物（枠なしの図の下） | 265.3, 4017 | 247, 4032.9 | 16, 4136.9 |
+| 脚注 | 265.3, 4151 | 247, 4166.9 | 16, 4302.9 |
+| 手順書は架空のものです。 | 289.3, 4203 | 271, 4218.9 | 32, 4354.9 |
+| 再展開 | 265.3, 4323 | 247, 4802.9 | 16, 4994.9 |
+| 競技システム REGALIA | 32, 4824 | 32, 5303.9 | 16, 5495.9 |
+| ページの高さ | 4864 | 5344 | 5536 |
 
 B02 のページで、問題ナビの B04 にホバーした状態。
 
 | contestant-problem-rail-hover-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| ネットワーク（吹き出し） | 281.3, 371 | 263, 371 | – |
-| 採点済み（吹き出し） | 281.3, 403 | 263, 403 | – |
-| 70点 / 200点満点 | 469.7, 404 | 423.9, 404 | – |
-| ページの高さ | 1416 | 1872 | 2176 |
+| ネットワーク（吹き出し） | 281.3, 371 | 263, 419 | – |
+| 採点済み（吹き出し） | 281.3, 403 | 263, 451 | – |
+| 70点 / 200点満点 | 469.7, 404 | 423.9, 452 | – |
+| ページの高さ | 1416 | 1920 | 2224 |
 
 | contestant-ranking | 1440 | 900 | 375 |
 |---|---|---|---|
-| 順位表（題） | 32, 92 | 32, 92 | 16, 76 |
-| 順位（見出し行） | 32, 182.5 | 32, 182.5 | – |
-| チーム（見出し行） | 148.7, 182.5 | 139.5, 182.5 | – |
-| 得点（見出し行） | 1384, 182.5 | 844, 182.5 | – |
-| □ 1位の行 | 32, 216　1376×56 | 32, 216　836×56 | 16, 144　343×112 |
-| 1 | 32, 233.5 | 32, 233.5 | 43, 162 |
-| NETWORK LAB | 148.7, 232.5 | 139.5, 232.5 | 16, 189 |
-| ICTSC（1位） | 275.1, 236.5 | 265.9, 236.5 | 16, 219 |
-| 2,130（表） | 1360, 233.5 | 820, 233.5 | 311, 162 |
-| □ 自チームの行 | 20, 328　1400×72 | 20, 328　860×72 | 8, 368　359×112 |
-| 12 | 32, 351 | 32, 351 | 47, 383 |
-| KERNEL PANIC | 148.7, 350 | 139.5, 350 | 20, 413 |
-| 自チーム | 369.9, 358 | 360.8, 358 | 88, 443 |
-| 1,230（表） | 1348, 351 | 808, 351 | 295, 383 |
-| 13 | 32, 417.5 | 32, 417.5 | 43, 498 |
-| ROUTE | 148.7, 416.5 | 139.5, 416.5 | 16, 525 |
+| 順位表（題） | 32, 92 | 32, 140 | 16, 124 |
+| 順位（見出し行） | 32, 182.5 | 32, 230.5 | – |
+| チーム（見出し行） | 148.7, 182.5 | 139.5, 230.5 | – |
+| 得点（見出し行） | 1384, 182.5 | 844, 230.5 | – |
+| □ 1位の行 | 32, 216　1376×56 | 32, 264　836×56 | 16, 192　343×112 |
+| 1 | 32, 233.5 | 32, 281.5 | 43, 210 |
+| NETWORK LAB | 148.7, 232.5 | 139.5, 280.5 | 16, 237 |
+| ICTSC（1位） | 275.1, 236.5 | 265.9, 284.5 | 16, 267 |
+| 2,130（表） | 1360, 233.5 | 820, 281.5 | 311, 210 |
+| □ 自チームの行 | 20, 328　1400×72 | 20, 376　860×72 | 8, 416　359×112 |
+| 12 | 32, 351 | 32, 399 | 47, 431 |
+| KERNEL PANIC | 148.7, 350 | 139.5, 398 | 20, 461 |
+| 自チーム | 369.9, 358 | 360.8, 406 | 88, 491 |
+| 1,230（表） | 1348, 351 | 808, 399 | 295, 431 |
+| 13 | 32, 417.5 | 32, 465.5 | 43, 546 |
+| ROUTE | 148.7, 416.5 | 139.5, 464.5 | 16, 573 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-activity-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| 提出履歴（題） | 32, 92 | 32, 92 | 16, 76 |
-| チームの回答と採点状況 | 965.3, 119 | 736, 119 | 16, 135 |
-| 提出日時 | 32, 203 | 32, 203 | – |
-| 問題 | 265.3, 203 | 247, 203 | – |
-| 回答 | 965.3, 203 | 462, 203 | – |
-| 得点 | 1198.7, 203 | 677, 203 | – |
-| 2026/9/2 11:52:00 | 32, 242 | 32, 254 | 16, 196 |
-| A02 | 265.3, 240 | 247, 240 | 16, 224 |
-| Webサーバーに接続できない | 296.2, 240 | 247, 240 | 47.4, 224 |
-| 80 | 1198.7, 241 | 677, 253 | 43, 257 |
-| 150 | 1232.2, 241 | 710.6, 253 | 76.6, 257 |
-| 回答 を見る | 965.3, 240 | 462, 252 | 251.9, 256 |
-| #1 | 1001.3, 241 | 498, 253 | 287.8, 257 |
-| 2026/9/2 11:50:00 | 32, 282 | 32, 318 | 16, 316 |
-| 採点中 | 1198.7, 280 | 677, 316 | 43, 376 |
+| 提出履歴（題） | 32, 92 | 32, 140 | 16, 124 |
+| チームの回答と採点状況 | 965.3, 119 | 736, 167 | 16, 183 |
+| 提出日時 | 32, 203 | 32, 251 | – |
+| 問題 | 265.3, 203 | 247, 251 | – |
+| 回答 | 965.3, 203 | 462, 251 | – |
+| 得点 | 1198.7, 203 | 677, 251 | – |
+| 2026/9/2 11:52:00 | 32, 242 | 32, 302 | 16, 244 |
+| A02 | 265.3, 240 | 247, 288 | 16, 272 |
+| Webサーバーに接続できない | 296.2, 240 | 247, 288 | 47.4, 272 |
+| 80 | 1198.7, 241 | 677, 301 | 43, 305 |
+| 150 | 1232.2, 241 | 710.6, 301 | 76.6, 305 |
+| 回答 を見る | 965.3, 240 | 462, 300 | 251.9, 304 |
+| #1 | 1001.3, 241 | 498, 301 | 287.8, 305 |
+| 2026/9/2 11:50:00 | 32, 282 | 32, 366 | 16, 364 |
+| 採点中 | 1198.7, 280 | 677, 364 | 43, 424 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
@@ -2856,103 +2790,103 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 
 | contestant-announces | 1440 | 900 | 375 |
 |---|---|---|---|
-| お知らせ | 32, 92 | 32, 92 | 16, 76 |
-| Web Push通知 | 32, 184 | 32, 184 | 16, 160 |
-| 新しいお知らせをブラウザの通知で受け取れます。 | 32, 211 | 32, 211 | 16, 187 |
-| □ 通知を有効にする | 1246, 184　162×48 | 706, 184　162×48 | 197, 160　162×48 |
-| Error: /api/v1/contestant/web-push/config | 32, 251 | 32, 251 | 16, 251 |
-| □ 通知の設定 | 32, 168　1376×120 | 32, 168　836×120 | 16, 144　343×144 |
-| □ すべて既読にする | 1286, 312　122×32 | 746, 312　122×32 | 237, 312　122×32 |
-| □ お知らせ1件 | 32, 368　1376×160 | 32, 368　836×160 | 16, 368　343×224 |
-| 2026/9/1 12:00:00 | 32, 396 | 32, 396 | 16, 396 |
-| 競技を開始しました | 265.3, 392 | 247, 392 | 16, 424 |
-| 問題一覧から問題を確認し、回答を提出してください。 | 265.3, 428 | 247, 428 | 16, 460 |
-| □ 既読にする | 265.3, 472　86×32 | 247, 472　86×32 | 16, 536　86×32 |
+| お知らせ | 32, 92 | 32, 140 | 16, 124 |
+| Web Push通知 | 32, 184 | 32, 232 | 16, 208 |
+| 新しいお知らせをブラウザの通知で受け取れます。 | 32, 211 | 32, 259 | 16, 235 |
+| □ 通知を有効にする | 1246, 184　162×48 | 706, 232　162×48 | 197, 208　162×48 |
+| Error: /api/v1/contestant/web-push/config | 32, 251 | 32, 299 | 16, 299 |
+| □ 通知の設定 | 32, 168　1376×120 | 32, 216　836×120 | 16, 192　343×144 |
+| □ すべて既読にする | 1286, 312　122×32 | 746, 360　122×32 | 237, 360　122×32 |
+| □ お知らせ1件 | 32, 368　1376×160 | 32, 416　836×160 | 16, 416　343×224 |
+| 2026/9/1 12:00:00 | 32, 396 | 32, 444 | 16, 444 |
+| 競技を開始しました | 265.3, 392 | 247, 440 | 16, 472 |
+| 問題一覧から問題を確認し、回答を提出してください。 | 265.3, 428 | 247, 476 | 16, 508 |
+| □ 既読にする | 265.3, 472　86×32 | 247, 520　86×32 | 16, 584　86×32 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-announce | 1440 | 900 | 375 |
 |---|---|---|---|
-| お知らせ一覧へ戻る | 32, 67 | 32, 67 | 16, 67 |
-| 競技を開始しました | 32, 92 | 32, 92 | 16, 76 |
-| 問題一覧から問題を確認し、回答を提出してください。 | 32, 172 | 32, 172 | 16, 148 |
+| お知らせ一覧へ戻る | 32, 67 | 32, 115 | 16, 115 |
+| 競技を開始しました | 32, 92 | 32, 140 | 16, 124 |
+| 問題一覧から問題を確認し、回答を提出してください。 | 32, 172 | 32, 220 | 16, 196 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-schedule | 1440 | 900 | 375 |
 |---|---|---|---|
-| スケジュール（切り替え） | 32, 60 | 32, 60 | 16, 60 |
-| ルール（切り替え） | 152, 60 | 152, 60 | 136, 60 |
-| チーム（切り替え） | 224, 60 | 224, 60 | 208, 60 |
-| スケジュール | 32, 140 | 32, 140 | 16, 124 |
-| 競技時間（日本時間） | 965.3, 167 | 748, 167 | 16, 183 |
-| 枠 | 32, 251 | 32, 251 | 16, 259 |
-| 開始 | 265.3, 251 | 247, 251 | 70.5, 259 |
-| 終了（見出し行） | 615.3, 251 | 462, 251 | 198.7, 259 |
-| 状態 | 965.3, 251 | 677, 251 | 326.9, 259 |
-| day1 | 32, 288 | 32, 288 | 16, 308 |
-| 9/1(火) 00:00 | 265.3, 290 | 247, 290 | 70.5, 298 |
-| 終了（day1 の状態） | 965.3, 291 | 677, 291 | 326.9, 311 |
-| both | 32, 328 | 32, 328 | 16, 372 |
-| 9/2(水) 14:13 | 615.3, 330 | 462, 330 | 198.7, 362 |
-| 開催中（both） | 965.3, 331 | 677, 331 | 326.9, 363 |
-| day2 | 32, 368 | 32, 368 | 16, 436 |
+| スケジュール（切り替え） | 32, 60 | 32, 108 | 16, 108 |
+| ルール（切り替え） | 152, 60 | 152, 108 | 136, 108 |
+| チーム（切り替え） | 224, 60 | 224, 108 | 208, 108 |
+| スケジュール | 32, 140 | 32, 188 | 16, 172 |
+| 競技時間（日本時間） | 965.3, 167 | 748, 215 | 16, 231 |
+| 枠 | 32, 251 | 32, 299 | 16, 307 |
+| 開始 | 265.3, 251 | 247, 299 | 70.5, 307 |
+| 終了（見出し行） | 615.3, 251 | 462, 299 | 198.7, 307 |
+| 状態 | 965.3, 251 | 677, 299 | 326.9, 307 |
+| day1 | 32, 288 | 32, 336 | 16, 356 |
+| 9/1(火) 00:00 | 265.3, 290 | 247, 338 | 70.5, 346 |
+| 終了（day1 の状態） | 965.3, 291 | 677, 339 | 326.9, 359 |
+| both | 32, 328 | 32, 376 | 16, 420 |
+| 9/2(水) 14:13 | 615.3, 330 | 462, 378 | 198.7, 410 |
+| 開催中（both） | 965.3, 331 | 677, 379 | 326.9, 411 |
+| day2 | 32, 368 | 32, 416 | 16, 484 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-teams-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| スケジュール（切り替え） | 32, 60 | 32, 60 | 16, 60 |
-| ルール（切り替え） | 152, 60 | 152, 60 | 136, 60 |
-| チーム（切り替え） | 224, 60 | 224, 60 | 208, 60 |
-| チーム（題） | 32, 140 | 32, 140 | 16, 124 |
-| □ 1つ目の節 | 32, 216　1376×256 | 32, 216　836×344 | 16, 192　343×552 |
-| 開発チーム | 32, 241 | 32, 241 | 16, 217 |
-| ICTSC | 148, 249 | 148, 249 | 132, 225 |
-| 山田 花子 | 32, 292 | 32, 292 | 16, 268 |
-| @dev-hanako | 103.9, 297 | 103.9, 297 | 87.9, 273 |
-| ネットワークを担当しています。BGP と OSPF の切り分けが得意です。 | 32, 331 | 32, 331 | 16, 307 |
-| 鈴木 健二 | 265.3, 292 | 247, 292 | 16, 380 |
-| Sho Tanaka | 498.7, 292 | 462, 292 | 16, 468 |
-| 今回は Kubernetes まわりの問題を中心に解く予定です。 | 498.7, 403 | 462, 403 | 16, 555 |
-| 高橋 結衣 | 965.3, 292 | 32, 476 | 16, 660 |
-| □ 2つ目の節 | 32, 472　1376×128 | 32, 560　836×128 | 16, 744　343×128 |
-| KERNEL PANIC | 32, 497 | 32, 585 | 16, 769 |
-| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 992 |
-| ページの高さ | 900 | 900 | 1032 |
+| スケジュール（切り替え） | 32, 60 | 32, 108 | 16, 108 |
+| ルール（切り替え） | 152, 60 | 152, 108 | 136, 108 |
+| チーム（切り替え） | 224, 60 | 224, 108 | 208, 108 |
+| チーム（題） | 32, 140 | 32, 188 | 16, 172 |
+| □ 1つ目の節 | 32, 216　1376×256 | 32, 264　836×344 | 16, 240　343×552 |
+| 開発チーム | 32, 241 | 32, 289 | 16, 265 |
+| ICTSC | 148, 249 | 148, 297 | 132, 273 |
+| 山田 花子 | 32, 292 | 32, 340 | 16, 316 |
+| @dev-hanako | 103.9, 297 | 103.9, 345 | 87.9, 321 |
+| ネットワークを担当しています。BGP と OSPF の切り分けが得意です。 | 32, 331 | 32, 379 | 16, 355 |
+| 鈴木 健二 | 265.3, 292 | 247, 340 | 16, 428 |
+| Sho Tanaka | 498.7, 292 | 462, 340 | 16, 516 |
+| 今回は Kubernetes まわりの問題を中心に解く予定です。 | 498.7, 403 | 462, 451 | 16, 603 |
+| 高橋 結衣 | 965.3, 292 | 32, 524 | 16, 708 |
+| □ 2つ目の節 | 32, 472　1376×128 | 32, 608　836×128 | 16, 792　343×128 |
+| KERNEL PANIC | 32, 497 | 32, 633 | 16, 817 |
+| 競技システム REGALIA | 32, 860 | 32, 860 | 16, 1040 |
+| ページの高さ | 900 | 900 | 1080 |
 
 | contestant-rule-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| スケジュール（切り替え） | 32, 60 | 32, 60 | 16, 60 |
-| ルール（切り替え） | 152, 60 | 152, 60 | 136, 60 |
-| チーム（切り替え） | 224, 60 | 224, 60 | 208, 60 |
-| ルール（題） | 32, 140 | 32, 140 | 16, 124 |
-| 競技の進め方 | 32, 217 | 32, 217 | 16, 193 |
-| 問題は公開された… | 32, 252 | 32, 252 | 16, 228 |
-| 他のチームの環境へ接続しない | 56, 316 | 56, 348 | 32, 356 |
-| 採点 | 32, 410 | 32, 442 | 16, 450 |
-| 種類 | 32, 447 | 32, 479 | 16, 487 |
-| 配点 | 148.7, 447 | 139.5, 479 | 105.8, 487 |
-| 記述式 | 32, 476 | 32, 508 | 16, 516 |
-| 100 | 148.7, 476 | 139.5, 508 | 105.8, 516 |
-| 実技 | 32, 508 | 32, 540 | 16, 548 |
+| スケジュール（切り替え） | 32, 60 | 32, 108 | 16, 108 |
+| ルール（切り替え） | 152, 60 | 152, 108 | 136, 108 |
+| チーム（切り替え） | 224, 60 | 224, 108 | 208, 108 |
+| ルール（題） | 32, 140 | 32, 188 | 16, 172 |
+| 競技の進め方 | 32, 217 | 32, 265 | 16, 241 |
+| 問題は公開された… | 32, 252 | 32, 300 | 16, 276 |
+| 他のチームの環境へ接続しない | 56, 316 | 56, 396 | 32, 404 |
+| 採点 | 32, 410 | 32, 490 | 16, 498 |
+| 種類 | 32, 447 | 32, 527 | 16, 535 |
+| 配点 | 148.7, 447 | 139.5, 527 | 105.8, 535 |
+| 記述式 | 32, 476 | 32, 556 | 16, 564 |
+| 100 | 148.7, 476 | 139.5, 556 | 105.8, 564 |
+| 実技 | 32, 508 | 32, 588 | 16, 596 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 
 | contestant-profile-filled | 1440 | 900 | 375 |
 |---|---|---|---|
-| プロフィール（題） | 32, 92 | 32, 92 | 16, 76 |
-| 競技者名 | 32, 168 | 32, 168 | 16, 144 |
-| □ 競技者名の欄 | 32, 200　676×48 | 32, 200　621×48 | 16, 176　343×48 |
-| 表示名 | 32, 272 | 32, 272 | 16, 248 |
-| 自己紹介 | 32, 376 | 32, 376 | 16, 352 |
-| □ 自己紹介の欄 | 32, 408　676×160 | 32, 408　621×160 | 16, 384　343×160 |
-| □ 更新する | 32, 592　676×48 | 32, 592　621×48 | 16, 568　343×48 |
-| □ アカウントの線 | 32, 688　676×152 | 32, 688　621×152 | 16, 664　343×152 |
-| アカウント | 32, 745 | 32, 745 | 16, 721 |
-| □ ログアウト | 32, 792　130×48 | 32, 792　130×48 | 16, 768　130×48 |
-| 競技システム REGALIA | 32, 1008 | 32, 1008 | 16, 984 |
-| ページの高さ | 1048 | 1048 | 1024 |
+| プロフィール（題） | 32, 92 | 32, 140 | 16, 124 |
+| 競技者名 | 32, 168 | 32, 216 | 16, 192 |
+| □ 競技者名の欄 | 32, 200　676×48 | 32, 248　621×48 | 16, 224　343×48 |
+| 表示名 | 32, 272 | 32, 320 | 16, 296 |
+| 自己紹介 | 32, 376 | 32, 424 | 16, 400 |
+| □ 自己紹介の欄 | 32, 408　676×160 | 32, 456　621×160 | 16, 432　343×160 |
+| □ 更新する | 32, 592　676×48 | 32, 640　621×48 | 16, 616　343×48 |
+| □ アカウントの線 | 32, 688　676×152 | 32, 736　621×152 | 16, 712　343×152 |
+| アカウント | 32, 745 | 32, 793 | 16, 769 |
+| □ ログアウト | 32, 792　130×48 | 32, 840　130×48 | 16, 816　130×48 |
+| 競技システム REGALIA | 32, 1008 | 32, 1056 | 16, 1032 |
+| ページの高さ | 1048 | 1096 | 1072 |
 
 | contestant-signin | 1440 | 900 | 375 |
 |---|---|---|---|
@@ -2976,18 +2910,6 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 登録する | 338, 492 | 310.5, 492 | 155.5, 468 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
-
-モバイルメニューを開いた状態。
-
-| contestant-menu-open-filled | 375 |
-|---|---|
-| □ メニュー | 189, 48　170×504 |
-| KERNEL PANIC | 205, 67 |
-| 問題一覧 | 205, 123 |
-| 提出履歴 | 205, 179 |
-| 順位表 | 205, 235 |
-| 大会案内 | 205, 291 |
-| ページの高さ | 1936 |
 
 | admin-signin | 1440 | 375 |
 |---|---|---|

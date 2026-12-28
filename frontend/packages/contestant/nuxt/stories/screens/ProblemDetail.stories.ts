@@ -7,17 +7,14 @@ import AnswerHistory from "~/components/problem/AnswerHistory.vue";
 import DeploymentHistory from "~/components/problem/DeploymentHistory.vue";
 import ProblemHero from "~/components/problem/ProblemHero.vue";
 import ProblemRail from "~/components/problem/ProblemRail.vue";
-import { headerRankingItems } from "~/features/ranking";
-import { contestClock } from "~/features/schedule/clock";
+import { contestClock, upcomingEvents } from "~/features/schedule/clock";
 import { withContestantFrame } from "~/stories/decorators";
 import {
   answers,
   fixedNow,
   makeDeployment,
-  ownTeamCode,
   problemBody,
   problems,
-  ranking,
   sections,
   idlePush,
   notices,
@@ -53,12 +50,9 @@ const meta = {
       answerWidth: ref<number>(),
       answerHeight: ref<number>(),
       header: {
-        compact: true,
-        rankingItems: headerRankingItems(ranking, ownTeamCode),
-        ownTeamCode,
-        maxScore: problems.reduce((sum, p) => sum + p.maxScore, 0),
         clock: contestClock(Object.values(sections), fixedNow),
-        demoMode: false,
+        events: upcomingEvents(Object.values(sections), problems, fixedNow),
+        ownRank: 12,
         notices,
         unreadSlugs: [],
         push: idlePush,

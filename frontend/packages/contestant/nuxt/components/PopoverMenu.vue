@@ -2,13 +2,17 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 /**
- * A button that opens a panel under the top bar. The notices and the settings
- * are both this, so they open, sit and close alike: on a press outside, on
+ * A button that opens a panel under the top bar. The clock, the notices and
+ * the settings are all this, so they open and close alike: on a press outside, on
  * Escape, on following a link, and when another one opens.
  */
 const props = defineProps<{
-  /** Names the icon-only button. */
+  /** Names the button, whose own text is an icon or a bare time. */
   label: string;
+  /** Shown on hover instead of the name. */
+  title?: string;
+  /** Under the middle of the bar instead of at the page's right margin. */
+  centered?: boolean;
   /** Closes the panel whenever it changes. */
   routeKey?: string;
 }>();
@@ -41,10 +45,20 @@ watch(() => props.routeKey, close);
 </script>
 <template>
   <details ref="root" class="popover" name="header-popover">
-    <summary class="popover-trigger" :aria-label="label" :title="label">
+    <summary
+      class="popover-trigger"
+      :aria-label="label"
+      :title="title ?? label"
+    >
       <slot name="trigger" />
     </summary>
-    <div class="popover-panel" @click="onPanelClick"><slot /></div>
+    <div
+      class="popover-panel"
+      :class="{ 'is-centered': centered }"
+      @click="onPanelClick"
+    >
+      <slot />
+    </div>
   </details>
 </template>
 <style>
@@ -84,6 +98,12 @@ watch(() => props.routeKey, close);
   border: 1px solid var(--ink);
   background: var(--paper);
   text-align: left;
+}
+.popover-panel.is-centered {
+  right: auto;
+  width: min(400px, 100% - 2 * var(--page-gutter));
+  left: 50%;
+  transform: translateX(-50%);
 }
 .popover-section + .popover-section {
   border-top: 1px solid var(--line-light);

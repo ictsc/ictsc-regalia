@@ -176,7 +176,7 @@ describe("ActivityView", () => {
       },
       global,
     });
-    expect(wrapper.findComponent(RouterLinkStub).props("to")).toEqual({
+    expect(wrapper.findAllComponents(RouterLinkStub)[1]!.props("to")).toEqual({
       path: "/problems/B02",
       query: { answer: "3" },
       hash: "#selected-answer",

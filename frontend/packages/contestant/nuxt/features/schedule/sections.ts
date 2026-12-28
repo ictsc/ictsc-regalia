@@ -36,7 +36,13 @@ export function partsOfDay(
   );
 }
 
-/** What the part at this place is called, on a day of several parts. */
-export function partName(index: number, count: number): string {
-  return count === 2 ? ["前半", "後半"][index]! : `第${index + 1}部`;
+/** What a part is called on its own day; "" when the day has only one. */
+export function partName(
+  entry: ScheduleEntry,
+  entries: readonly ScheduleEntry[],
+): string {
+  const day = partsOfDay(entries, startAtMs(entry));
+  const index = day.findIndex((part) => part.name === entry.name);
+  if (index < 0 || day.length < 2) return "";
+  return day.length === 2 ? ["前半", "後半"][index]! : `第${index + 1}部`;
 }

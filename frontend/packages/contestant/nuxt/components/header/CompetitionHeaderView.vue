@@ -1,225 +1,91 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { computed } from "vue";
 import BrandLogo from "@ictsc/ui/components/BrandLogo.vue";
+import UiIcon from "@ictsc/ui/components/UiIcon.vue";
 import HeaderClock from "~/components/header/HeaderClock.vue";
-import type { ContestClock } from "~/features/schedule/clock";
 import HeaderNotices from "~/components/header/HeaderNotices.vue";
 import HeaderSettings from "~/components/header/HeaderSettings.vue";
 import type { WebPushState } from "~/composables/useWebPush";
 import type { Notice } from "~/features/models";
-import type { HeaderRankingItem } from "~/features/ranking";
-import {
-  rankingPreviewStates,
-  type RankingPreviewState,
-} from "~/features/ranking-preview";
+import type { ContestClock, ContestEvent } from "~/features/schedule/clock";
 
+/**
+ * The same bar on every page: where to go on the left, the time in the
+ * middle, the notices and the settings on the right.
+ */
 const props = defineProps<{
-  /** Simplified header used on problem detail pages. */
-  compact: boolean;
-  rankingItems: HeaderRankingItem[];
-  /** Secondary qualifier mode never shows the ranking in the top bar. */
-  rankingHidden?: boolean;
-  ownTeamCode?: number;
-  maxScore: number;
   clock: ContestClock;
-  demoMode: boolean;
+  events: ContestEvent[];
+  /** The own team's rank; left out while results are hidden. */
+  ownRank?: number;
   notices: Notice[];
   unreadSlugs: readonly string[];
   push: WebPushState;
   signingOut?: boolean;
   signOutError?: string;
   teamName?: string;
-  /** Closes the mobile menu whenever it changes. */
+  /** The current path: marks the menu and closes what is open. */
   routeKey: string;
-  /** Demo mode: right-clicking the ranking picks the state it shows. */
-  rankingMenu?: boolean;
-  rankingPreview?: RankingPreviewState;
 }>();
 const emit = defineEmits<{
-  "update:rankingPreview": [state: RankingPreviewState];
   enablePush: [];
   disablePush: [];
   signOut: [];
 }>();
 
-const menu = ref<{ x: number; y: number } | undefined>();
-const menuElement = ref<HTMLElement | null>(null);
-function openMenu(event: MouseEvent) {
-  if (!props.rankingMenu) return;
-  // Links and buttons keep the browser's own menu (open in a new tab...).
-  if ((event.target as Element).closest("a, button")) return;
-  event.preventDefault();
-  const target = event.currentTarget as HTMLElement;
-  // The context-menu key reports no pointer position; open under the ranking.
-  const box = target.getBoundingClientRect();
-  menu.value =
-    event.clientX || event.clientY
-      ? { x: event.clientX, y: event.clientY }
-      : { x: box.left, y: box.bottom };
-  requestAnimationFrame(() =>
-    menuElement.value
-      ?.querySelector<HTMLElement>("[aria-checked=true]")
-      ?.focus(),
-  );
-}
-function closeMenu() {
-  menu.value = undefined;
-}
-function choose(state: RankingPreviewState) {
-  emit("update:rankingPreview", state);
-  closeMenu();
-}
-function onPointerDown(event: PointerEvent) {
-  if (menu.value && !menuElement.value?.contains(event.target as Node))
-    closeMenu();
-}
-function onKeyDown(event: KeyboardEvent) {
-  if (menu.value && event.key === "Escape") closeMenu();
-}
-if (typeof document !== "undefined") {
-  document.addEventListener("pointerdown", onPointerDown, true);
-  document.addEventListener("keydown", onKeyDown);
-}
-onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", onPointerDown, true);
-  document.removeEventListener("keydown", onKeyDown);
-});
-
-const mobileMenu = ref<HTMLDetailsElement | null>(null);
-watch(
-  () => props.routeKey,
-  () => {
-    if (mobileMenu.value) mobileMenu.value.open = false;
-  },
+const menu = [
+  { to: "/problems", label: "問題", icon: "problems", also: ["/activity"] },
+  { to: "/ranking", label: "順位表", icon: "ranking", also: [] },
+  { to: "/guide", label: "大会案内", icon: "guide", also: [] },
+] as const;
+const current = computed(
+  () =>
+    menu.find(({ to, also }) =>
+      [to, ...also].some((path) => props.routeKey.startsWith(path)),
+    )?.to,
 );
 </script>
 <template>
-  <header
-    class="competition-header"
-    :class="{ 'simple-header-version': compact }"
-  >
-    <NuxtLink
-      class="brand"
-      to="/problems"
-      aria-label="ICTSC 2026 REGALIA ホーム"
-    >
-      <BrandLogo />
-    </NuxtLink>
-    <div
-      v-if="!compact"
-      class="header-performance"
-      :tabindex="rankingMenu ? 0 : undefined"
-      :title="rankingMenu ? '右クリックで順位の表示を切り替え' : undefined"
-      @contextmenu="openMenu"
-    >
-      <div v-if="!rankingHidden" class="header-ranking" aria-label="現在の順位">
-        <small class="header-ranking-label">順位</small>
-        <span class="header-neighbors">
-          <template
-            v-for="item in rankingItems"
-            :key="
-              item.kind === 'rank'
-                ? `rank-${item.entry.teamCode}`
-                : `tie-${item.rank}`
-            "
-          >
-            <span v-if="item.kind === 'tie'" class="is-tie">
-              <small>同率チームあり</small>
-              <b>{{ item.count }}チーム同率</b>
-            </span>
-            <span
-              v-else
-              :class="{ 'is-team': item.entry.teamCode === ownTeamCode }"
-            >
-              <small>{{ item.entry.rank }}位</small>
-              <b>
-                {{ item.entry.score.toLocaleString()
-                }}<em v-if="item.entry.teamCode === ownTeamCode">
-                  / {{ maxScore.toLocaleString() }}</em
-                >
-              </b>
-            </span>
-          </template>
-        </span>
-      </div>
-      <nav class="header-account" aria-label="メインメニュー">
-        <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
-        <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
-        <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
-        <NuxtLink
-          class="header-nav-secondary"
-          to="/guide"
-          active-class="is-current-section"
-          >大会案内</NuxtLink
-        >
-      </nav>
-    </div>
-    <nav
-      v-else
-      class="simple-header-nav header-account"
-      aria-label="メインメニュー"
-    >
-      <NuxtLink class="header-nav-primary" to="/problems">問題一覧</NuxtLink>
-      <NuxtLink class="header-nav-primary" to="/activity">提出履歴</NuxtLink>
-      <NuxtLink class="header-nav-primary" to="/ranking">順位表</NuxtLink>
+  <header class="competition-header">
+    <div class="header-bar">
       <NuxtLink
-        class="header-nav-secondary"
-        to="/guide"
-        active-class="is-current-section"
-        >大会案内</NuxtLink
+        class="brand"
+        to="/problems"
+        aria-label="ICTSC 2026 REGALIA ホーム"
       >
-    </nav>
-    <div class="header-tools">
-      <HeaderNotices
-        :notices="notices"
-        :unread-slugs="unreadSlugs"
-        :push="push"
-        :route-key="routeKey"
-        @enable-push="emit('enablePush')"
-        @disable-push="emit('disablePush')"
-      />
-      <HeaderSettings
-        :team-name="teamName"
-        :signing-out="signingOut"
-        :sign-out-error="signOutError"
-        :route-key="routeKey"
-        @sign-out="emit('signOut')"
-      />
-    </div>
-    <HeaderClock :clock="clock" :demo="demoMode" />
-    <details ref="mobileMenu" class="mobile-menu" name="header-popover">
-      <summary>
-        <span aria-hidden="true" /><b class="visually-hidden">メニューを開く</b>
-      </summary>
-      <nav aria-label="モバイルメニュー">
-        <span v-if="teamName" class="mobile-team-badge">{{ teamName }}</span
-        ><NuxtLink class="mobile-menu-primary" to="/problems">問題一覧</NuxtLink
-        ><NuxtLink class="mobile-menu-primary" to="/activity">提出履歴</NuxtLink
-        ><NuxtLink class="mobile-menu-primary" to="/ranking">順位表</NuxtLink
-        ><NuxtLink to="/guide" active-class="is-current-section"
-          >大会案内</NuxtLink
+        <BrandLogo />
+      </NuxtLink>
+      <nav class="header-menu" aria-label="メインメニュー">
+        <NuxtLink
+          v-for="item in menu"
+          :key="item.to"
+          :class="{ 'is-current': item.to === current }"
+          :to="item.to"
+          ><UiIcon :name="item.icon" /><span>{{ item.label }}</span
+          ><small v-if="item.to === '/ranking' && ownRank" class="header-rank"
+            ><span class="visually-hidden">自チームは</span
+            >{{ ownRank }}位</small
+          ></NuxtLink
         >
       </nav>
-    </details>
-    <div
-      v-if="menu"
-      ref="menuElement"
-      class="header-ranking-menu"
-      role="menu"
-      aria-label="順位の表示"
-      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
-    >
-      <p class="header-ranking-menu-label" aria-hidden="true">順位の表示</p>
-      <button
-        v-for="(label, state) in rankingPreviewStates"
-        :key="state"
-        type="button"
-        role="menuitemradio"
-        :aria-checked="(rankingPreview ?? 'actual') === state"
-        @click="choose(state)"
-      >
-        {{ label }}
-      </button>
+      <HeaderClock :clock="clock" :events="events" :route-key="routeKey" />
+      <div class="header-tools">
+        <HeaderNotices
+          :notices="notices"
+          :unread-slugs="unreadSlugs"
+          :push="push"
+          :route-key="routeKey"
+          @enable-push="emit('enablePush')"
+          @disable-push="emit('disablePush')"
+        />
+        <HeaderSettings
+          :team-name="teamName"
+          :signing-out="signingOut"
+          :sign-out-error="signOutError"
+          :route-key="routeKey"
+          @sign-out="emit('signOut')"
+        />
+      </div>
     </div>
   </header>
 </template>

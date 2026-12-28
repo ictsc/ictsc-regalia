@@ -36,6 +36,8 @@ const completedDeployment = {
 test("トップバーのメニューはチーム名を出さず、お知らせと設定は右のアイコンから開く", async ({
   page,
 }) => {
+  // Loads the page at twelve widths.
+  test.setTimeout(90_000);
   const state = await installCompetitionApi(page);
   state.teamName = "千葉工大で、何を始めるつもりなのか。";
   state.impersonatedBy = "ぽいど";
@@ -43,17 +45,18 @@ test("トップバーのメニューはチーム名を出さず、お知らせ�
   await page.goto("/problems");
 
   const header = page.locator(".competition-header");
-  const account = header.locator(".header-account");
+  const menu = header.locator(".header-menu");
   const notices = header.locator(".header-notices");
   const settings = header.locator(".header-settings");
   const bell = notices.locator("summary");
   const gear = settings.locator("summary");
-  await expect(account).toBeVisible();
-  await expect(account).not.toContainText(
-    "千葉工大で、何を始めるつもりなのか。",
-  );
-  await expect(account).not.toContainText(/通知|プロフィール|ログアウト/);
-  await expect(header.locator(".mobile-menu summary")).toBeHidden();
+  await expect(menu.getByRole("link")).toHaveText([
+    "問題",
+    /^順位表/,
+    "大会案内",
+  ]);
+  await expect(menu).not.toContainText("千葉工大で、何を始めるつもりなのか。");
+  await expect(menu).not.toContainText(/通知|プロフィール|ログアウト/);
 
   await expect(bell).toHaveAccessibleName("お知らせ、未読1件");
   await bell.click();
@@ -111,20 +114,26 @@ test("トップバーのメニューはチーム名を出さず、お知らせ�
       const tools = el.querySelector(".header-tools")!.getBoundingClientRect();
       return [
         ...el.querySelectorAll(
-          ":scope > :not(.header-tools) :is(a, button, summary, small, b, em, time, span)",
+          ":scope .header-bar > :not(.header-tools) :is(a, button, summary, small, b, em, time, span)",
         ),
       ]
         .filter((other) => other.checkVisibility())
         .filter((other) => {
           const box = other.getBoundingClientRect();
           return (
-            box.width > 0 && box.right > tools.left && box.left < tools.right
+            box.width > 0 &&
+            box.right > tools.left &&
+            box.left < tools.right &&
+            box.bottom > tools.top &&
+            box.top < tools.bottom
           );
         })
         .map((other) => other.textContent!.trim() || other.className);
     });
     expect(hits, `${width}px`).toEqual([]);
-    expect((await header.boundingBox())!.height, `${width}px`).toBe(48);
+    expect((await header.boundingBox())!.height, `${width}px`).toBe(
+      width > 1000 ? 48 : 96,
+    );
     await gear.click();
     const box = (await settings.locator(".popover-panel").boundingBox())!;
     expect(box.x, `${width}px`).toBeGreaterThanOrEqual(0);
@@ -154,14 +163,30 @@ test("ヘッダーの残り時間は開催期間から計算する", async ({ pa
   );
   await page.goto("/problems");
   const clock = page.locator(".competition-clock");
-  const left = clock.locator("time");
-  await expect(clock.locator(".clock-name")).toHaveText("本日の残り時間");
+  const left = clock.locator(".clock-left");
+  await expect(clock.locator(".clock-part")).toHaveText("競技");
   await expect(left).toHaveText("2:13");
   await expect(left).toHaveCSS("font-size", "32px");
   await expect(clock.locator(".clock-seconds")).toHaveText("48");
-  await expect(clock).toHaveAccessibleName(
-    "本日の残り時間 2:13:48、〜14:13（スケジュールを見る）",
+  await expect(clock.locator("summary")).toHaveAccessibleName(
+    "競技、残り 2:13:48、〜14:13",
   );
+
+  // In the middle of the bar, in view however far the page is scrolled, and
+  // it opens on what comes next.
+  const box = (await left.boundingBox())!;
+  const middle = await page.evaluate(
+    () => document.documentElement.clientWidth / 2,
+  );
+  expect(Math.abs(box.x + box.width / 2 - middle)).toBeLessThan(24);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(left).toBeInViewport();
+  await clock.locator("summary").click();
+  await expect(clock.locator(".clock-event").first()).toContainText("14:13");
+  await clock.getByRole("link", { name: "スケジュールを見る" }).click();
+  await expect(page).toHaveURL(/\/guide$/);
+  await expect(clock.locator(".popover-panel")).toBeHidden();
+
   await page.clock.setFixedTime(new Date("2026-09-02T13:00:00+09:00"));
   await expect(left).toHaveText("1:13");
   await page.reload();
@@ -183,7 +208,7 @@ test("ヘッダーの残り時間は開催期間から計算する", async ({ pa
   await expect(clock.locator(".clock-until")).toBeHidden();
   expect(
     (await page.locator(".competition-header").boundingBox())!.height,
-  ).toBe(48);
+  ).toBe(96);
 });
 
 test("長い残り時間の表示でも、どの幅でも時計はヘッダーのほかの部品に重ならない", async ({
@@ -234,7 +259,7 @@ test("長い残り時間の表示でも、どの幅でも時計はヘッダー�
     sections = [...list];
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/problems");
-    await expect(page.locator(".competition-clock time")).toBeVisible();
+    await expect(page.locator(".clock-left")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const width of [
       320, 375, 390, 760, 761, 860, 861, 1000, 1001, 1120, 1121, 1200, 1360,
@@ -245,10 +270,12 @@ test("長い残り時間の表示でも、どの幅でも時計はヘッダー�
         const clock = el.querySelector(".competition-clock")!;
         // What the clock draws, not the box its column gives it.
         const drawn = [...clock.querySelectorAll("*")]
+          .filter((part) => part.checkVisibility())
           .map((part) => part.getBoundingClientRect())
           .filter((box) => box.width > 0);
         const left = Math.min(...drawn.map((box) => box.left));
         const right = Math.max(...drawn.map((box) => box.right));
+        const { bottom } = clock.getBoundingClientRect();
         const hits = [
           ...el.querySelectorAll("a, button, summary, small, b, em"),
         ]
@@ -256,7 +283,12 @@ test("長い残り時間の表示でも、どの幅でも時計はヘッダー�
           .filter((other) => other.checkVisibility())
           .filter((other) => {
             const box = other.getBoundingClientRect();
-            return box.width > 0 && box.right > left && box.left < right;
+            return (
+              box.width > 0 &&
+              box.right > left &&
+              box.left < right &&
+              box.top < bottom
+            );
           })
           .map((other) => other.textContent!.trim() || other.className);
         return {
@@ -268,7 +300,7 @@ test("長い残り時間の表示でも、どの幅でも時計はヘッダー�
       });
       expect(found.hits, `${state} ${width}px`).toEqual([]);
       expect(found.spill, `${state} ${width}px`).toBeLessThanOrEqual(0.5);
-      expect(found.height, `${state} ${width}px`).toBe(48);
+      expect(found.height, `${state} ${width}px`).toBe(width > 1000 ? 48 : 96);
       expect(found.page, `${state} ${width}px`).toBeLessThanOrEqual(0);
     }
   }
@@ -818,6 +850,16 @@ test("回答429のRetry-Afterをcountdownへ反映する", async ({ page }) => {
   ).toBeEnabled();
 });
 
+test("問題一覧と提出履歴は、互いのリンクで行き来できる", async ({ page }) => {
+  await installCompetitionApi(page);
+  await page.goto("/problems");
+  await page.getByRole("link", { name: "提出履歴" }).click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(page.locator(".header-menu .is-current")).toHaveText("問題");
+  await page.getByRole("link", { name: "問題一覧へ戻る" }).click();
+  await expect(page).toHaveURL(/\/problems$/);
+});
+
 test("Nuxtの問題一覧、下書き復元、利用者分離とモバイル表示", async ({
   page,
 }, testInfo) => {
@@ -1004,7 +1046,7 @@ test("二次予選モードでは最終公開まで採点結果と順位を表�
     page.locator(`a.problem-row[href="/problems/${code}"]`);
   await expect(row("A02").locator(".problem-pending")).toHaveText("提出済み");
   await expect(page.getByText("採点中")).toHaveCount(0);
-  await expect(page.locator(".header-ranking")).toHaveCount(0);
+  await expect(page.locator(".header-rank")).toHaveCount(0);
   await page.goto("/ranking");
   await expect(
     page.getByText("順位は最終結果の公開後に表示されます"),
@@ -1125,8 +1167,8 @@ test("以前のデモで止めた時計が残っていても、待ち時間は�
     ),
   );
   await page.goto("/problems");
-  await expect(page.locator(".competition-clock .clock-name")).toHaveText(
-    "デモモード",
+  await expect(page.locator(".competition-clock .clock-part")).toHaveText(
+    "デモ",
   );
   await expect(page.locator(".problem-cooldown-badge")).toHaveText(
     "再提出まで10分",
@@ -1857,7 +1899,7 @@ test("ヘッダーのメニューは、どのページでも同じ位置にあ�
     const left: number[] = [];
     for (const path of ["/problems", "/problems/B02"]) {
       await page.goto(path);
-      const link = page.locator("header a.header-nav-primary:visible").first();
+      const link = page.locator(".header-menu a").first();
       await expect(link).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       left.push((await link.boundingBox())!.x);
@@ -1872,7 +1914,7 @@ test("大会案内は1つのメニューから開き、3つのページを切り
   await installCompetitionApi(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/problems");
-  const menu = page.locator(".header-account");
+  const menu = page.locator(".header-menu");
   await expect(menu.getByRole("link", { name: "チーム" })).toHaveCount(0);
   await expect(menu.getByRole("link", { name: "ルール" })).toHaveCount(0);
   await menu.getByRole("link", { name: "大会案内" }).click();
@@ -1889,13 +1931,8 @@ test("大会案内は1つのメニューから開き、3つのページを切り
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name!);
     await expect(switcher.locator('[aria-current="page"]')).toHaveText(name!);
     // The header's entry stays marked on all three.
-    await expect(menu.getByRole("link", { name: "大会案内" })).toHaveCSS(
-      "font-weight",
-      "700",
-    );
+    await expect(menu.locator(".is-current")).toHaveText("大会案内");
   }
-  await page.locator(".competition-clock").click();
-  await expect(page).toHaveURL(/\/guide$/);
 
   // The old addresses lead to the new ones, with their query and anchor.
   for (const [from, to] of [
@@ -1910,11 +1947,7 @@ test("大会案内は1つのメニューから開き、3つのページを切り
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/problems");
-  await page.locator(".mobile-menu summary").click();
-  await page
-    .locator(".mobile-menu")
-    .getByRole("link", { name: "大会案内" })
-    .click();
+  await menu.getByRole("link", { name: "大会案内" }).click();
   await expect(page).toHaveURL(/\/guide$/);
 });
 

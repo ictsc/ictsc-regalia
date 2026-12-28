@@ -1,104 +1,120 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import type { ContestClock } from "~/features/schedule/clock";
+import { computed, resolveComponent } from "vue";
+import PopoverMenu from "~/components/PopoverMenu.vue";
+import type { ContestClock, ContestEvent } from "~/features/schedule/clock";
 
-/** The time left, large enough to be in view without looking for it. */
-const props = defineProps<{ clock: ContestClock; demo: boolean }>();
-
-/** Where a long name may break, so that it takes two short lines. */
-const phrases: Record<string, string[]> = {
-  本日の残り時間: ["本日の", "残り時間"],
-  本日の競技時間: ["本日の", "競技時間"],
-  次の競技開始まで: ["次の競技", "開始まで"],
-  競技終了まで: ["競技終了", "まで"],
-  デモモード: ["デモ", "モード"],
-};
-const nameParts = computed(
-  () => phrases[props.clock.name] ?? [props.clock.name],
-);
+/**
+ * The time left, large enough to be in view without looking for it. The part
+ * of the day stands before it like the row of a wheel, its neighbors fading
+ * out above and below; pressing it tells what comes next.
+ */
+const props = defineProps<{
+  clock: ContestClock;
+  events: ContestEvent[];
+  routeKey?: string;
+}>();
+const NuxtLink = resolveComponent("NuxtLink");
 const label = computed(() => {
   const { name, text, seconds, until } = props.clock;
   const left = seconds ? `${text}:${seconds}` : text;
-  return `${name} ${left}${until ? `、〜${until}` : ""}（スケジュールを見る）`;
+  return `${name}、残り ${left}${until ? `、〜${until}` : ""}`;
 });
 </script>
 <template>
-  <NuxtLink
+  <PopoverMenu
     class="competition-clock"
     :class="{
       'is-last-call': clock.lastCall,
       'is-final': clock.finalMinute,
     }"
-    to="/guide"
-    :aria-label="label"
-    title="スケジュールを見る"
+    :label="label"
+    title="この先の予定"
+    centered
+    :route-key="routeKey"
   >
-    <span class="clock-name" :class="{ 'is-demo': demo }"
-      ><template v-for="(part, index) in nameParts" :key="part"
-        ><wbr v-if="index" />{{ part }}</template
-      ></span
-    >
-    <time class="clock-left">{{ clock.text }}</time>
-    <!-- A date takes two lines, to keep the clock within its two columns. -->
-    <span class="clock-side"
-      ><span v-if="clock.seconds" class="clock-seconds">{{
-        clock.seconds
-      }}</span
-      ><span
-        v-if="clock.until"
-        class="clock-until"
-        :class="{ 'is-stacked': clock.until.includes(' ') }"
-        >〜&NoBreak;{{ clock.until }}</span
-      ></span
-    >
-  </NuxtLink>
+    <template #trigger>
+      <span class="clock-part"
+        ><span>{{ clock.before }}</span
+        ><b>{{ clock.name }}</b
+        ><span>{{ clock.after }}</span></span
+      >
+      <time class="clock-left">{{ clock.text }}</time>
+      <!-- Days away there are no seconds; the date takes their line. -->
+      <span class="clock-side"
+        ><span v-if="clock.seconds" class="clock-seconds">{{
+          clock.seconds
+        }}</span
+        ><span v-if="clock.until" class="clock-until"
+          >〜&NoBreak;{{ clock.until }}</span
+        ></span
+      >
+    </template>
+    <section class="popover-section">
+      <h2 class="popover-heading">この先の予定</h2>
+      <component
+        :is="event.to ? NuxtLink : 'p'"
+        v-for="event in events"
+        :key="event.key"
+        class="popover-row clock-event"
+        :to="event.to"
+        ><time>{{ event.time }}</time
+        ><span
+          >{{ event.what }}<small>{{ event.verb }}</small></span
+        ><span>{{ event.wait }}</span></component
+      >
+      <p v-if="!events.length" class="popover-row">この先の予定はありません</p>
+      <NuxtLink class="popover-row clock-schedule" to="/guide"
+        >スケジュールを見る</NuxtLink
+      >
+    </section>
+  </PopoverMenu>
 </template>
 <style scoped>
 .competition-clock {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.competition-clock > :deep(.popover-trigger) {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  width: auto;
+  height: calc(var(--header-height) - 1px);
 }
-.clock-name {
-  width: min-content;
+/* Three lines, of which the bar shows the middle one whole. */
+.clock-part {
+  display: grid;
+  grid-template-rows: repeat(3, 20px);
+  align-content: center;
+  justify-items: end;
+  min-width: 48px;
+  height: 100%;
+  overflow: hidden;
   font-size: var(--type-caption);
-  font-weight: 600;
-  line-height: var(--leading-caption);
-  text-align: right;
-  white-space: normal;
-  word-break: keep-all;
+  line-height: 20px;
+  mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
 }
-.clock-name.is-demo {
-  color: var(--accent);
+.clock-part b {
+  font-size: var(--type-body);
   font-weight: 700;
 }
 .clock-left {
-  font-family: var(--mono);
   font-size: var(--type-title);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--leading-title);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 .clock-side {
   display: grid;
+  min-width: 48px;
   margin-left: -4px;
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
 }
 .clock-seconds {
-  font-family: var(--mono);
   font-size: var(--type-body);
-  line-height: var(--leading-caption);
-}
-.clock-until.is-stacked {
-  width: min-content;
-  white-space: normal;
-  word-break: keep-all;
+  font-weight: 600;
+  line-height: 24px;
 }
 /* A filled block as well as red and bold: the change is one of shape too. */
 .is-last-call .clock-left {
@@ -108,49 +124,41 @@ const label = computed(() => {
   color: var(--accent-interactive-text);
   font-weight: 700;
 }
+.is-last-call .clock-side {
+  margin-left: 0;
+}
 .is-last-call .clock-seconds {
   color: var(--accent);
   font-weight: 700;
 }
-.competition-clock:hover .clock-left,
-.competition-clock:focus-visible .clock-left {
+.clock-event {
+  display: grid;
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  white-space: normal;
+}
+.clock-schedule {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-/* A phone has the name over the time, and counts seconds only when they are
-   all that is left. */
+/* A phone shows the part and the time left; the seconds only count when they
+   are all that is left. */
 @media (max-width: 760px) {
-  .competition-clock {
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 0;
-  }
-  .clock-name {
-    width: auto;
-    white-space: nowrap;
-  }
-  .clock-left {
-    line-height: 32px;
+  .competition-clock > :deep(.popover-trigger) {
+    gap: 8px;
   }
   .clock-until,
   .competition-clock:not(.is-final) .clock-side {
     display: none;
   }
-  .competition-clock.is-final {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: end;
-    align-content: center;
-    align-items: baseline;
-    column-gap: 4px;
+  .clock-side {
+    min-width: 0;
   }
-  .is-final .clock-name {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-  .is-final .clock-side {
-    margin: 0;
+}
+@media (max-width: 374px) {
+  .competition-clock > :deep(.popover-trigger) {
+    gap: 4px;
   }
 }
 </style>

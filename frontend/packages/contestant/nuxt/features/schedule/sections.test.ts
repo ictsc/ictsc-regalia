@@ -17,7 +17,10 @@ describe("sections", () => {
   });
 
   it("names the parts of a day by how many there are", () => {
-    expect([0, 1].map((index) => partName(index, 2))).toEqual(["前半", "後半"]);
-    expect(partName(2, 3)).toBe("第3部");
+    expect(partName(am, [am, pm])).toBe("前半");
+    expect(partName(pm, [am, pm])).toBe("後半");
+    expect(partName(second, [am, pm, second])).toBe("");
+    const evening = entry("day1-night", "26T18:00", "26T20:00");
+    expect(partName(evening, [am, pm, evening])).toBe("第3部");
   });
 });

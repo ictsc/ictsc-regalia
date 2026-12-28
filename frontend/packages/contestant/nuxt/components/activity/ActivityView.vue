@@ -13,6 +13,7 @@ defineEmits<{ retry: [] }>();
 </script>
 <template>
   <header class="linked-page-heading">
+    <NuxtLink to="/problems">問題一覧へ戻る</NuxtLink>
     <h1 class="page-title">提出履歴</h1>
     <p>チームの回答と採点状況</p>
   </header>
