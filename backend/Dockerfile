@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /api ./cmd/api
 
 # Preview-only, PR-scoped database migration image. Never receives shared DB credentials.
-FROM postgres:16-alpine AS migrations
+FROM postgres:17-alpine AS migrations
 COPY db/migrations/ /migrations/
 COPY scripts/seed-dev.sql /migrations/seed-dev.sql
 
