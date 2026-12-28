@@ -4,14 +4,6 @@ import WebPushSettings from "~/components/announce/WebPushSettings.vue";
 import { api } from "@ictsc/api";
 import { fetchNotices } from "~/features/announce";
 import { useReadAnnouncements } from "~/features/announce-read-status";
-import {
-  decodeVAPIDPublicKey,
-  fetchWebPushConfig,
-  registerWebPush,
-  unregisterWebPush,
-  webPushStatus,
-  type WebPushStatus,
-} from "~/features/web-push";
 const { isRead, markAsRead, markAsUnread, markAllAsRead } =
   useReadAnnouncements();
 const readSlugs = computed(() =>
@@ -25,66 +17,7 @@ useHead({ title: "お知らせ" });
 const { data, error, pending, refresh } = await useAsyncData("notices", () =>
   fetchNotices(api),
 );
-const { data: pushConfig, error: pushConfigError } = await useAsyncData(
-  "web-push-config",
-  fetchWebPushConfig,
-);
-const pushSupported = ref(false);
-const pushStatus = ref<WebPushStatus>("unsubscribed");
-const pushBusy = ref(false);
-const pushError = ref<unknown>();
-
-onMounted(async () => {
-  pushSupported.value =
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window;
-  if (!pushSupported.value) return;
-  const registration = await navigator.serviceWorker.getRegistration("/");
-  pushStatus.value = webPushStatus(
-    await registration?.pushManager.getSubscription(),
-  );
-});
-
-async function enablePush() {
-  if (!pushConfig.value?.enabled || !pushConfig.value.vapid_public_key) return;
-  pushBusy.value = true;
-  pushError.value = undefined;
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      throw new Error("ブラウザで通知が許可されていません");
-    }
-    await navigator.serviceWorker.register("/web-push-sw.js", { scope: "/" });
-    // subscribe() は有効化済みの Service Worker が必要。登録直後は installing のため待つ。
-    const registration = await navigator.serviceWorker.ready;
-    const result = await registerWebPush(
-      registration.pushManager,
-      decodeVAPIDPublicKey(pushConfig.value.vapid_public_key),
-    );
-    pushStatus.value = result.status;
-    pushError.value = result.error;
-  } catch (error) {
-    pushError.value = error;
-  } finally {
-    pushBusy.value = false;
-  }
-}
-
-async function disablePush() {
-  pushBusy.value = true;
-  pushError.value = undefined;
-  try {
-    const registration = await navigator.serviceWorker.getRegistration("/");
-    pushStatus.value = registration
-      ? await unregisterWebPush(registration.pushManager)
-      : "unsubscribed";
-  } catch (error) {
-    pushError.value = error;
-  } finally {
-    pushBusy.value = false;
-  }
-}
+const { state: push, enable: enablePush, disable: disablePush } = useWebPush();
 </script>
 <template>
   <main>
@@ -99,12 +32,12 @@ async function disablePush() {
     >
       <template #settings>
         <WebPushSettings
-          :subscribed="pushStatus === 'subscribed'"
-          :unconfirmed="pushStatus === 'unconfirmed'"
-          :supported="pushSupported"
-          :server-enabled="pushConfig?.enabled"
-          :busy="pushBusy"
-          :error="pushError ?? pushConfigError ?? undefined"
+          :subscribed="push.status === 'subscribed'"
+          :unconfirmed="push.status === 'unconfirmed'"
+          :supported="push.supported"
+          :server-enabled="push.serverEnabled"
+          :busy="push.busy"
+          :error="push.error"
           @enable="enablePush"
           @disable="disablePush"
         />

@@ -10,7 +10,7 @@ const meta = {
     withContestantFrame(),
     () => ({ template: `<main class="workspace"><story /></main>` }),
   ],
-  parameters: { layout: "fullscreen", route: "/teams" },
+  parameters: { layout: "fullscreen", route: "/guide/teams" },
   args: { teams },
 } satisfies Meta<typeof TeamDirectoryView>;
 export default meta;

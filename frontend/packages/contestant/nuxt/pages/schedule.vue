@@ -1,17 +1,9 @@
 <script setup lang="ts">
-import ScheduleView from "~/components/schedule/ScheduleView.vue";
-useHead({ title: "スケジュール" });
-const { data, error, pending, refresh } = await useCompetition();
-const now = useClock();
+// The page moved; links and bookmarks to the old address keep working.
+definePageMeta({
+  redirect: (to) => ({ path: "/guide", query: to.query, hash: to.hash }),
+});
 </script>
 <template>
-  <main>
-    <ScheduleView
-      :entries="data?.schedule?.entries"
-      :now="now"
-      :pending="pending"
-      :error="error"
-      @retry="refresh"
-    />
-  </main>
+  <div />
 </template>

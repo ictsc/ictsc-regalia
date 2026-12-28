@@ -1,18 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import CompetitionHeaderView from "./CompetitionHeaderView.vue";
-import { headerRankingItems } from "~/features/ranking";
-import { contestClock } from "~/features/schedule/clock";
+import { contestClock, upcomingEvents } from "~/features/schedule/clock";
 import { withContestantFrame } from "~/stories/decorators";
 import {
   fixedNow,
-  ownTeamCode,
+  idlePush,
+  notices,
   problems,
-  ranking,
   sections,
 } from "~/stories/fixtures";
 
 const entries = Object.values(sections);
-const maxScore = problems.reduce((sum, p) => sum + p.maxScore, 0);
 
 const meta = {
   component: CompetitionHeaderView,
@@ -20,13 +18,12 @@ const meta = {
   decorators: [withContestantFrame()],
   parameters: { layout: "fullscreen", route: "/problems" },
   args: {
-    compact: false,
-    rankingItems: headerRankingItems(ranking, ownTeamCode),
-    ownTeamCode,
-    maxScore,
+    events: upcomingEvents(entries, problems, fixedNow),
+    ownRank: 12,
     clock: contestClock(entries, fixedNow),
-    demoMode: false,
-    hasUnreadNotices: false,
+    notices,
+    unreadSlugs: [],
+    push: idlePush,
     teamName: "KERNEL PANIC",
     routeKey: "/problems",
   },
@@ -34,47 +31,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const MiddleRank: Story = {};
+export const Running: Story = {};
 
-export const FirstPlace: Story = {
+/** Too late to correct an answer sent now. */
+export const LastCall: Story = {
   args: {
-    rankingItems: headerRankingItems(ranking, ranking[0]!.teamCode),
-    ownTeamCode: ranking[0]!.teamCode,
-  },
-};
-
-export const LastPlace: Story = {
-  args: {
-    rankingItems: headerRankingItems(ranking, ranking.at(-1)!.teamCode),
-    ownTeamCode: ranking.at(-1)!.teamCode,
-  },
-};
-
-const tiedRanking = ranking.map((entry) =>
-  entry.teamCode === 13 ? { ...entry, rank: 12, score: 1230 } : entry,
-);
-export const Tie: Story = {
-  args: { rankingItems: headerRankingItems(tiedRanking, ownTeamCode) },
-};
-
-export const NoOwnRank: Story = {
-  args: {
-    rankingItems: headerRankingItems(ranking, undefined),
-    ownTeamCode: undefined,
+    clock: contestClock(entries, Date.parse("2026-09-02T14:05:00+09:00")),
   },
 };
 
 export const UnreadNotices: Story = {
-  args: { hasUnreadNotices: true },
-};
-
-export const Compact: Story = {
-  args: { compact: true, routeKey: "/problems/A04" },
-  parameters: { route: "/problems/A04" },
-};
-
-export const DemoMode: Story = {
-  args: { demoMode: true, clock: { label: "デモモード", text: "02:00:00" } },
+  args: { unreadSlugs: [notices[0]!.slug] },
 };
 
 export const BeforeStart: Story = {
@@ -89,10 +56,8 @@ export const ContestFinished: Story = {
   },
 };
 
-/** 二次予選モードで最終公開前。順位欄を出さず、メニューだけを右寄せで表示する。 */
-export const RankingHidden: Story = {
-  args: { rankingItems: [], rankingHidden: true },
-};
+/** 二次予選モードで最終公開前。順位を出さない。 */
+export const RankingHidden: Story = { args: { ownRank: undefined } };
 
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
