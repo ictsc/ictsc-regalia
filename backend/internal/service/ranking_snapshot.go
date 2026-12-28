@@ -17,7 +17,7 @@ func (s *Service) frozenRanking(ctx context.Context, frozenAt time.Time) ([]core
 	if err != nil {
 		return nil, err
 	}
-	scores, err := s.publicScores(ctx, &frozenAt, false)
+	scores, gains, err := s.publicScores(ctx, &frozenAt, false)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func (s *Service) frozenRanking(ctx context.Context, frozenAt time.Time) ([]core
 		active[problem.Code] = struct{}{}
 	}
 	stored, err := s.Store.PutRankingSnapshot(ctx, core.RankingSnapshot{
-		FrozenAt: frozenAt, ContentCommit: content.CommitSHA, Entries: core.BuildRanking(teams, active, scores),
+		FrozenAt: frozenAt, ContentCommit: content.CommitSHA, Entries: core.BuildRanking(teams, active, scores, gains),
 	}, "system:freeze-snapshot")
 	if err != nil {
 		return nil, err

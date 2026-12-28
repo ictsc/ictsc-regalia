@@ -53,13 +53,13 @@ func TestContestantAndPublicScoreVisibility(t *testing.T) {
 		t.Fatalf("delayed team scores = %#v, err=%v", teamScores, err)
 	}
 	freeze := submitted.Add(10 * time.Minute)
-	public, err := service.publicScores(context.Background(), &freeze, false)
-	if err != nil || len(public[2]) != 0 {
-		t.Fatalf("freeze snapshot leaked delayed score = %#v, err=%v", public, err)
+	public, gains, err := service.publicScores(context.Background(), &freeze, false)
+	if err != nil || len(public[2]) != 0 || len(gains[2]) != 0 {
+		t.Fatalf("freeze snapshot leaked delayed score = %#v, gains = %v, err=%v", public, gains, err)
 	}
 	now = submitted.Add(time.Minute)
-	public, err = service.publicScores(context.Background(), nil, true)
-	if err != nil || public[2]["P1"].EffectiveScore != 80 {
-		t.Fatalf("final reveal did not bypass delay = %#v, err=%v", public, err)
+	public, gains, err = service.publicScores(context.Background(), nil, true)
+	if err != nil || public[2]["P1"].EffectiveScore != 80 || len(gains[2]["P1"]) != 1 {
+		t.Fatalf("final reveal did not bypass delay = %#v, gains = %v, err=%v", public, gains, err)
 	}
 }

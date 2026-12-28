@@ -123,7 +123,56 @@ func LatestAnswerNumbers(answers []Answer) map[int64]map[string]int32 {
 	return latest
 }
 
-func BuildRanking(teams []Team, activeProblems map[string]struct{}, selected map[int64]map[string]Score) []RankingEntry {
+// BestScoreGains returns, per team and problem, each answer that raised the
+// best score and by how much, oldest first. The gains add up to the score
+// SelectBestScores picks.
+func BestScoreGains(answers []Answer, markings []MarkingResult) map[int64]map[string][]ScoreGain {
+	latest := LatestMarkings(markings)
+	ordered := append([]Answer(nil), answers...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		if !ordered[i].SubmittedAt.Equal(ordered[j].SubmittedAt) {
+			return ordered[i].SubmittedAt.Before(ordered[j].SubmittedAt)
+		}
+		return ordered[i].Number < ordered[j].Number
+	})
+	best := make(map[string]int32)
+	gains := make(map[int64]map[string][]ScoreGain)
+	for _, answer := range ordered {
+		marking, ok := latest[answerKey(answer.TeamCode, answer.ProblemCode, answer.Number)]
+		if !ok {
+			continue
+		}
+		score := EffectiveScore(answer, marking).EffectiveScore
+		key := answerKey(answer.TeamCode, answer.ProblemCode, 0)
+		if score <= best[key] {
+			continue
+		}
+		if _, ok := gains[answer.TeamCode]; !ok {
+			gains[answer.TeamCode] = make(map[string][]ScoreGain)
+		}
+		gains[answer.TeamCode][answer.ProblemCode] = append(gains[answer.TeamCode][answer.ProblemCode],
+			ScoreGain{At: answer.SubmittedAt, Points: int64(score - best[key])})
+		best[key] = score
+	}
+	return gains
+}
+
+// SelectedScoreGains counts every selected score as one gain, for scoring by
+// the latest answer, where earlier answers earn nothing.
+func SelectedScoreGains(selected map[int64]map[string]Score) map[int64]map[string][]ScoreGain {
+	gains := make(map[int64]map[string][]ScoreGain, len(selected))
+	for teamCode, byProblem := range selected {
+		gains[teamCode] = make(map[string][]ScoreGain, len(byProblem))
+		for problemCode, score := range byProblem {
+			if score.EffectiveScore > 0 {
+				gains[teamCode][problemCode] = []ScoreGain{{At: score.SubmittedAt, Points: int64(score.EffectiveScore)}}
+			}
+		}
+	}
+	return gains
+}
+
+func BuildRanking(teams []Team, activeProblems map[string]struct{}, selected map[int64]map[string]Score, gains map[int64]map[string][]ScoreGain) []RankingEntry {
 	entries := make([]RankingEntry, 0, len(teams))
 	for _, team := range teams {
 		entry := RankingEntry{Team: team}
@@ -137,6 +186,17 @@ func BuildRanking(teams []Team, activeProblems map[string]struct{}, selected map
 				entry.LastEffectiveSubmissionAt = &t
 			}
 		}
+		for problemCode, problemGains := range gains[team.Code] {
+			if _, active := activeProblems[problemCode]; active {
+				entry.Gains = append(entry.Gains, problemGains...)
+			}
+		}
+		sort.Slice(entry.Gains, func(i, j int) bool {
+			if !entry.Gains[i].At.Equal(entry.Gains[j].At) {
+				return entry.Gains[i].At.Before(entry.Gains[j].At)
+			}
+			return entry.Gains[i].Points < entry.Gains[j].Points
+		})
 		entries = append(entries, entry)
 	}
 	sort.SliceStable(entries, func(i, j int) bool {

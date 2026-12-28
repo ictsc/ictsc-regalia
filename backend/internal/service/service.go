@@ -701,13 +701,19 @@ func (s *Service) SubmitAnswer(ctx context.Context, contestant core.Contestant, 
 }
 
 func (s *Service) Scores(ctx context.Context, before *time.Time) (map[int64]map[string]core.Score, error) {
+	scores, _, err := s.scoresWithGains(ctx, before)
+	return scores, err
+}
+
+// scoresWithGains is Scores with the history that led to them.
+func (s *Service) scoresWithGains(ctx context.Context, before *time.Time) (map[int64]map[string]core.Score, map[int64]map[string][]core.ScoreGain, error) {
 	answers, err := s.Store.ListAnswers(ctx, core.AnswerFilter{Before: before})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	markings, err := s.Store.ListMarkingResults(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if before != nil {
 		filtered := markings[:0]
@@ -718,7 +724,8 @@ func (s *Service) Scores(ctx context.Context, before *time.Time) (map[int64]map[
 		}
 		markings = filtered
 	}
-	return s.selectScores(answers, markings), nil
+	scores := s.selectScores(answers, markings)
+	return scores, s.scoreGains(answers, markings, scores), nil
 }
 
 // RankingView is a ranking as one viewer sees it, read from a single
@@ -752,10 +759,11 @@ func (s *Service) Ranking(ctx context.Context, admin bool) (RankingView, error) 
 		return RankingView{}, err
 	}
 	var scores map[int64]map[string]core.Score
+	var gains map[int64]map[string][]core.ScoreGain
 	if admin {
-		scores, err = s.Scores(ctx, nil)
+		scores, gains, err = s.scoresWithGains(ctx, nil)
 	} else {
-		scores, err = s.publicScores(ctx, nil, state.FinalRevealedAt != nil)
+		scores, gains, err = s.publicScores(ctx, nil, state.FinalRevealedAt != nil)
 	}
 	if err != nil {
 		return RankingView{}, err
@@ -768,7 +776,7 @@ func (s *Service) Ranking(ctx context.Context, admin bool) (RankingView, error) 
 	for _, problem := range snapshot.Manifest.Problems {
 		active[problem.Code] = struct{}{}
 	}
-	return RankingView{Entries: core.BuildRanking(teams, active, scores)}, nil
+	return RankingView{Entries: core.BuildRanking(teams, active, scores, gains)}, nil
 }
 
 func (s *Service) QueueDeployment(ctx context.Context, teamCode int64, problemCode string, enforceContestWindow bool) (core.Deployment, error) {

@@ -43,14 +43,14 @@ func (s *Service) ContestantScores(ctx context.Context, teamCode int64) (map[int
 
 // publicScores evaluates the public view at visibleAt. When visibleAt is the
 // freeze instant, both answers and markings are bounded to that instant.
-func (s *Service) publicScores(ctx context.Context, visibleAt *time.Time, final bool) (map[int64]map[string]core.Score, error) {
+func (s *Service) publicScores(ctx context.Context, visibleAt *time.Time, final bool) (map[int64]map[string]core.Score, map[int64]map[string][]core.ScoreGain, error) {
 	answers, err := s.Store.ListAnswers(ctx, core.AnswerFilter{Before: visibleAt})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	markings, err := s.Store.ListMarkingResults(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	instant := s.Now()
 	if visibleAt != nil {
@@ -72,7 +72,8 @@ func (s *Service) publicScores(ctx context.Context, visibleAt *time.Time, final 
 		}
 		visible = append(visible, marking)
 	}
-	return s.selectScores(answers, visible), nil
+	scores := s.selectScores(answers, visible)
+	return scores, s.scoreGains(answers, visible, scores), nil
 }
 
 // ScoresHidden reports whether contestants must not see any score yet. In
@@ -97,6 +98,15 @@ func (s *Service) selectScores(answers []core.Answer, markings []core.MarkingRes
 		return core.SelectLatestScores(answers, markings)
 	}
 	return core.SelectBestScores(answers, markings)
+}
+
+// scoreGains is the history of scores, picked by selectScores from the same
+// answers and markings.
+func (s *Service) scoreGains(answers []core.Answer, markings []core.MarkingResult, scores map[int64]map[string]core.Score) map[int64]map[string][]core.ScoreGain {
+	if s.Config.SecondaryQualifierMode {
+		return core.SelectedScoreGains(scores)
+	}
+	return core.BestScoreGains(answers, markings)
 }
 
 // ContestEndAt returns the end of the last section in the active content, or

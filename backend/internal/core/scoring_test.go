@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -38,9 +39,46 @@ func TestBuildRankingDenseTie(t *testing.T) {
 		3: {"A": {EffectiveScore: 10, SubmittedAt: now}},
 		4: {"A": {EffectiveScore: 5, SubmittedAt: now}},
 	}
-	ranking := BuildRanking(teams, map[string]struct{}{"A": {}}, selected)
+	ranking := BuildRanking(teams, map[string]struct{}{"A": {}}, selected, nil)
 	if ranking[0].Rank != 1 || ranking[1].Rank != 1 || ranking[2].Rank != 2 {
 		t.Fatalf("unexpected ranks: %d %d %d", ranking[0].Rank, ranking[1].Rank, ranking[2].Rank)
+	}
+}
+
+func TestBestScoreGainsAddUpToTheBestScore(t *testing.T) {
+	start := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
+	at := func(minutes int) time.Time { return start.Add(time.Duration(minutes) * time.Minute) }
+	// Newest first: the order of the store must not matter.
+	answers := []Answer{
+		{TeamCode: 2, ProblemCode: "A", Number: 4, MaxScore: 100, SubmittedAt: at(40)}, // not marked
+		{TeamCode: 2, ProblemCode: "A", Number: 3, MaxScore: 100, SubmittedAt: at(30)},
+		{TeamCode: 2, ProblemCode: "A", Number: 2, MaxScore: 100, SubmittedAt: at(20)},
+		{TeamCode: 2, ProblemCode: "B", Number: 1, MaxScore: 50, SubmittedAt: at(15)},
+		{TeamCode: 2, ProblemCode: "A", Number: 1, MaxScore: 100, SubmittedAt: at(10)},
+		{TeamCode: 2, ProblemCode: "GONE", Number: 1, MaxScore: 100, SubmittedAt: at(5)},
+	}
+	mark := func(problem string, number, score int32) MarkingResult {
+		return MarkingResult{ID: problem, TeamCode: 2, ProblemCode: problem, AnswerNumber: number, MarkedScore: score, CreatedAt: at(60)}
+	}
+	markings := []MarkingResult{mark("A", 1, 30), mark("A", 2, 20), mark("A", 3, 80), mark("B", 1, 50), mark("GONE", 1, 100)}
+	active := map[string]struct{}{"A": {}, "B": {}}
+	entry := BuildRanking([]Team{{Code: 2}}, active, SelectBestScores(answers, markings), BestScoreGains(answers, markings))[0]
+	want := []ScoreGain{{At: at(10), Points: 30}, {At: at(15), Points: 50}, {At: at(30), Points: 50}}
+	if !slices.Equal(entry.Gains, want) {
+		t.Fatalf("gains = %v, want %v", entry.Gains, want)
+	}
+	if entry.Score != 130 {
+		t.Fatalf("score = %d, want the sum of the gains", entry.Score)
+	}
+}
+
+func TestSelectedScoreGainsCountOnlyTheSelectedAnswer(t *testing.T) {
+	now := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
+	gains := SelectedScoreGains(map[int64]map[string]Score{2: {
+		"A": {EffectiveScore: 40, SubmittedAt: now}, "B": {EffectiveScore: 0, SubmittedAt: now},
+	}})
+	if !slices.Equal(gains[2]["A"], []ScoreGain{{At: now, Points: 40}}) || len(gains[2]["B"]) != 0 {
+		t.Fatalf("gains = %v", gains)
 	}
 }
 
