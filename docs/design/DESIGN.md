@@ -741,14 +741,14 @@
 - 波の上の目盛りは、2日以上にわたれば「1日目」「2日目」、1日なら「10時」のように5つまで。8列と4列では、時刻は1つおき（`is-minor` を隠す）。
 - 順位の上下、ほかのチームとの点差は出さない。
 - 12列と8列では、4つの文字は下端を揃え、その行を高さの中央に置く。大文字と数字は中央より上に見えるので、2px 下げてある。
-- 4列の見出し行は高さ 32 で「所属」を隠す。行は 48（4 + 名前 24 + 所属 16 + 4）。順位、波、得点は1行しかないので、名前と所属の2行を合わせた高さの中央に置く。1行目に揃えると、右下だけが空いて上に寄って見える。自チームの面は画面の端まで伸ばし、「自チーム」の文字は出さない。
+- 4列の見出し行は高さ 32 で「所属」を隠す。行は 48（4 + 名前 24 + 所属 16 + 4）。順位は名前の横に置き、名前と下端を揃える。得点は所属の横に置き、波の底と得点と所属の下端を同じ線に揃える。順位も得点も1行目に揃えると、右下だけが空いて上に寄って見える。自チームの面は画面の端まで伸ばし、「自チーム」の文字は出さない。
 - 注記は「12:00 時点」と「波は、点が取れた時間」。凍結中は「15:30で凍結中。以降の得点は結果発表で入ります」。公開前は 7.5 の囲みで「採点は競技終了後に行います。順位は最終結果の公開後に表示されます。」、空なら「順位はまだありません。」。
 
 | 位置 | 順位・得点 | 名前 | 所属 | 印 |
 |---|---|---|---|---|
 | 行 48 | +14.5 | +13.5 | +13.5 | |
 | 自チーム 48 | +14 | +13 | +13 | +17 |
-| 4列 48 | +14 | +4 | +27 | – |
+| 4列 48 | +5（得点 +24） | +4 | +27 | – |
 
 ### 9.4 提出履歴 `/activity`
 
@@ -1965,17 +1965,18 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 .ranking-row.is-team :is(.ranking-position, .ranking-team > strong) { font-weight: 700; }
 @media (max-width: 760px) {
   .ranking-row {
-    grid-template: "position team wave score" "position organization wave score" / 24px minmax(0, 1fr) 88px 52px;
-    align-items: center; column-gap: 8px; min-height: 48px; padding: 4px 0;
+    grid-template: "position team wave score" ". organization wave score" / 24px minmax(0, 1fr) 88px 52px;
+    column-gap: 8px; min-height: 48px; padding: 4px 0;
   }
   .ranking-row.ranking-heading { grid-template-areas: "position team wave score"; min-height: 32px; padding: 0; }
   .ranking-heading > :nth-child(1) { white-space: nowrap; }
   .ranking-heading > :nth-child(3) { display: none; }
   .ranking-heading > :nth-child(2) { grid-area: team; }
   .ranking-row > .ranking-wave { grid-area: wave; }
-  .ranking-row:not(.ranking-heading) .ranking-wave { align-self: center; margin-block: 0; }
+  .ranking-row:not(.ranking-heading) .ranking-wave { align-self: end; margin-block: 0; }
   .ranking-row > .ranking-position { grid-area: position; }
-  .ranking-row > .ranking-score { grid-area: score; }
+  .ranking-row > .ranking-score { grid-area: score; grid-row: 2; }
+  :is(.ranking-position, .ranking-score) { line-height: 0; }
   .ranking-row > .ranking-team { grid-area: team; }
   .ranking-row > .ranking-organization {
     grid-area: organization; font-size: var(--type-caption); line-height: var(--leading-caption);
@@ -2748,16 +2749,16 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 | 2日目 | 1176.2, 183.5 | 731, 183.5 | 267.9, 182.5 |
 | 得点（見出し行） | 1384, 183.5 | 844, 183.5 | 335, 182.5 |
 | □ 1位の行 | 32, 224　1376×48 | 32, 224　836×48 | 16, 216　343×48 |
-| 1 | 32, 238.5 | 32, 238.5 | 16, 230 |
+| 1 | 32, 238.5 | 32, 238.5 | 16, 221 |
 | NETWORK LAB | 148.7, 237.5 | 139.5, 237.5 | 48, 220 |
 | ICTSC（1位） | 615.3, 237.5 | 462, 237.5 | 48, 243 |
-| 2,130（表） | 1360, 238.5 | 820, 238.5 | 311, 230 |
+| 2,130（表） | 1360, 238.5 | 820, 238.5 | 311, 240 |
 | □ 自チームの行 | 20, 320　1400×48 | 20, 320　860×48 | 0, 312　375×48 |
-| 12 | 32, 334 | 32, 334 | 16, 326 |
+| 12 | 32, 334 | 32, 334 | 16, 317 |
 | KERNEL PANIC | 148.7, 333 | 139.5, 333 | 48, 316 |
 | 自チーム | 297.1, 337 | 288, 337 | – |
-| 1,230（表） | 1360, 334 | 820, 334 | 311, 326 |
-| 13 | 32, 382.5 | 32, 382.5 | 16, 374 |
+| 1,230（表） | 1360, 334 | 820, 334 | 311, 336 |
+| 13 | 32, 382.5 | 32, 382.5 | 16, 365 |
 | ROUTE | 148.7, 381.5 | 139.5, 381.5 | 48, 364 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |

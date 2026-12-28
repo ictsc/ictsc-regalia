@@ -2330,15 +2330,14 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     height: auto;
     justify-content: flex-start;
   }
-  /* Still one table, a line for each team: the organization sits
-     under the name, and the rank, the wave and the score stand in the middle
-     of the two. */
+  /* Still one table, a line for each team: who it is starts at
+     the top left, with the organization under the name, and what they earned
+     ends at the bottom right, the wave and the score on one line. */
   .ranking-row {
-    align-items: center;
     grid-template-columns: 24px minmax(0, 1fr) 88px 52px;
     grid-template-areas:
       "position team wave score"
-      "position organization wave score";
+      ". organization wave score";
     column-gap: 8px;
     min-height: 48px;
     padding: 4px 0;
@@ -2358,8 +2357,16 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
     grid-area: wave;
   }
   .ranking-row:not(.ranking-heading) .ranking-wave {
-    align-self: center;
+    align-self: end;
     margin-block: 0;
+  }
+  .ranking-row:not(.ranking-heading) .ranking-score {
+    grid-row: 2;
+  }
+  /* The figures are larger than the organization, and add nothing to its line. */
+  .ranking-position,
+  .ranking-score {
+    line-height: 0;
   }
   .ranking-position {
     grid-area: position;

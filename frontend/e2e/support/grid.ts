@@ -58,15 +58,18 @@ export const layout = defineLayout({
         ".ranking-own-marker",
         ".ranking-score",
       ],
-      // On phones the organization is under the name, and the figures stand in
-      // the middle of the two.
+      // On phones the rank is beside the name, and the score beside the
+      // organization under it.
       baselineFrom: 761,
       centeredFrom: 761,
     },
     {
       row: ".ranking-row:not(.ranking-heading)",
-      cells: [".ranking-position", ".ranking-score"],
-      centeredFrom: 0,
+      cells: [".ranking-position", ".ranking-team > strong"],
+    },
+    {
+      row: ".ranking-row:not(.ranking-heading)",
+      cells: [".ranking-organization", ".ranking-score"],
     },
   ],
   mayCut: [".rail-title", ".problem-title-text"],
