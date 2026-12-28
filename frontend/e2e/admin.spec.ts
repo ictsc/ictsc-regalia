@@ -430,6 +430,7 @@ async function installAdminApi(page: Page): Promise<ApiState> {
             organization: team.organization,
             score: 72,
             last_effective_submission_at: now,
+            score_gains: [],
           },
         ],
         frozen: true,

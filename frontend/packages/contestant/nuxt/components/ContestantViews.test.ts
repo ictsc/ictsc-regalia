@@ -148,7 +148,27 @@ describe("RankingView", () => {
       "所属",
     );
     expect(rows[1]!.find(".ranking-organization").text()).toBe("Y");
-    expect(wrapper.text()).toContain("順位表は凍結中です 2026-09-02T13:00Z");
+    expect(wrapper.text()).toContain("22:00で凍結中");
+  });
+  it("draws a wave only for teams with points", () => {
+    const wrapper = mount(RankingView, {
+      props: {
+        snapshot: {
+          ranking: [
+            {
+              ...ranking[0]!,
+              scoreGains: [{ at: "2026-09-02T03:00Z", points: 2130 }],
+            },
+            { ...ranking[1]!, score: 0, scoreGains: [] },
+          ],
+          frozen: false,
+          hidden: false,
+        },
+      },
+    });
+    const rows = wrapper.findAll(".ranking-row:not(.ranking-heading)");
+    expect(rows.map((row) => row.find("svg").exists())).toEqual([true, false]);
+    expect(wrapper.text()).toContain("波は、点が取れた時間");
   });
   it("shows the empty state", () => {
     const wrapper = mount(RankingView, {

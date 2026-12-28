@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
 import { fulfillJson, installEventSourceMock } from "./http";
+const scoreGains = (gains: [string, number][]) =>
+  gains.map(([at, points]) => ({ at: `2026-09-${at}:00+09:00`, points }));
+
 export async function installCompetitionApi(
   page: Page,
   options: {
@@ -184,6 +187,16 @@ export async function installCompetitionApi(
             organization: "ICTSC",
             score: 2130,
             last_effective_submission_at: null,
+            score_gains: scoreGains([
+              ["01T02:30", 300],
+              ["01T07:00", 350],
+              ["01T12:10", 200],
+              ["01T17:40", 330],
+              ["01T22:00", 250],
+              ["02T03:20", 300],
+              ["02T08:30", 200],
+              ["02T11:20", 200],
+            ]),
           },
           {
             rank: 11,
@@ -192,6 +205,13 @@ export async function installCompetitionApi(
             organization: "ICTSC",
             score: 1290,
             last_effective_submission_at: null,
+            score_gains: scoreGains([
+              ["01T05:00", 300],
+              ["01T13:00", 250],
+              ["01T14:30", 240],
+              ["02T02:00", 300],
+              ["02T09:00", 200],
+            ]),
           },
           {
             rank: 12,
@@ -200,6 +220,13 @@ export async function installCompetitionApi(
             organization: "ICTSC",
             score: 1230,
             last_effective_submission_at: null,
+            score_gains: scoreGains([
+              ["01T04:00", 80],
+              ["01T11:30", 300],
+              ["01T19:00", 300],
+              ["02T06:00", 200],
+              ["02T08:00", 350],
+            ]),
           },
           {
             rank: 13,
@@ -208,6 +235,12 @@ export async function installCompetitionApi(
             organization: "ICTSC",
             score: 1180,
             last_effective_submission_at: null,
+            score_gains: scoreGains([
+              ["01T09:00", 350],
+              ["01T23:00", 300],
+              ["02T04:30", 330],
+              ["02T07:00", 200],
+            ]),
           },
         ],
         frozen: false,

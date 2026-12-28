@@ -73,6 +73,8 @@ export type Rank = {
   organization: string;
   score: number;
   lastEffectiveSubmissionAt?: string;
+  /** The answers that raised the score, oldest first. */
+  scoreGains?: { at: string; points: number }[];
 };
 
 export const DeploymentStatus = {
