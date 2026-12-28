@@ -1839,7 +1839,7 @@ test("表の罫線は、暗い表示でもどのページでも同じ太さと�
   for (const [path, rows] of [
     ["/problems", ".problem-row"],
     ["/problems/B02", ".markdown :is(th, td), .problem-rail-group > a"],
-    ["/ranking", ".ranking-row:not(.ranking-heading)"],
+    ["/ranking", ".ranking-heading"],
     ["/schedule", ".data-table :is(th, td)"],
     ["/announces", ".notice-entry"],
   ] as const) {

@@ -88,7 +88,7 @@
   /* 縦と線 */
   --header-height: 48px;
   --table-header-height: 48px;         /* 問題一覧と順位表の見出し行 */
-  --table-row-height: 56px;            /* 問題一覧と順位表の行 */
+  --table-row-height: 56px;            /* 問題一覧の行 */
   --table-rule: 1px solid var(--line-light);
 }
 @media (max-width: 1000px) { :root { --grid-columns: 8; } }
@@ -172,7 +172,7 @@
 
 行の高さ: 12px は 24（単独の注記は 16）、16px は 24（本文は 32）、20px は 32（行の中と運営の節の見出しは 24）、32px は 40（ページの題。1ページに1つ、字間 −0.04em）、48px は 48（運営の「概要」の件数）。
 
-太さは 400（文）、500（ラベルと数字）、600（ボタン、メニュー、小見出し）、700（題、現在地、自チーム、待ち）、800（問題一覧の問題名）。
+太さは 400（文）、500（ラベルと数字、順位表のチーム名）、600（ボタン、メニュー、小見出し）、700（題、現在地、自チーム、待ち）、800（問題一覧の問題名）。
 
 **リセット CSS を使わない。** 次のものはブラウザの既定のまま使っていて、消すと位置がずれる。
 
@@ -184,7 +184,7 @@
 
 ### 6.1 赤の使い方
 
-赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（赤い面。「◆ 自チーム」と大きさ）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
+赤を使う所と、色のほかに添える印: ヘッダーの自チーム（20px と 700）、順位表の自チームの行（12% の薄い赤の面に `--ink` の字と赤い波。「◆ 自チーム」と 700。4列では 700 と `aria-current`）、待ち（言葉と 700）、未読の点（読み上げ用の文）、絞り込みの ▾ と解除の ×（記号）、エラーの枠と文字（エラー文）、開催中（言葉と行の 700）、本文のリンク（下線）、運営の進行中の札・件数への案内・提出からの分数（言葉）、取り消せない操作の節（見出しと 2px の線）、問題ナビの日の札（12% の薄い赤の面に `--ink` の字。言葉）、採点の行番号（押せる数字）、差分の減った行と選んだ行（薄い赤の面。「−」と左の線。10.5）。
 
 採点中と提出済みは知らせるだけなので `--ink`。受付を終えた問題は `--disabled` にし、「受付時間外」「回答終了」を添える。
 
@@ -209,7 +209,7 @@
 
 - 絞り込みの見出しの右の ▾（開くと ▴。赤）、「絞り込みを解除」の左の ×（赤）、「受付時間外」の左の ×
 - 「自チーム」の左の ◆、「環境をリセット」の右端の ↻、問題の情報の行の短い縦線
-- 4列の順位表の数字の前の「順位」「得点」、4列の提出履歴の得点の前の「得点」
+- 4列の提出履歴の得点の前の「得点」
 
 ### 6.4 明暗
 
@@ -712,13 +712,15 @@
 
 ### 9.3 順位表 `/ranking`
 
-題 B の下に、見出し行 48 と行 56。自チームの行だけ 72 で、赤い面を左右に間の半分はみ出させる。中の文字は列線に残る。
+題 B の下に、見出し行 48、間 8、行 48。線は見出しの下の1本だけで、行は間隔で分ける。絵は波だけにし、太字は得点と自チームだけにする。自チームの行は大きくせず、薄い赤の面を左右に間の半分はみ出させる。中の文字は列線に残る。
 
 | | 順位 | チーム | 所属 | 波 | 得点 |
 |---|---|---|---|---|---|
 | 12列 | 1列目 | 2〜5列目 | 6〜8列目 | 9〜11列目 | 12列目、右揃え |
 | 8列 | 1列目 | 2〜4列目 | 5・6列目 | 7列目 | 8列目、右揃え |
-| 4列 | 上の段の左、幅 56 | 下の段。名前 20px | 名前の下、12px | 上の段の中央、残りの幅 | 上の段の右、幅 96 |
+| 4列 | 幅 24 | 残りの幅 | 名前の下、12px | 幅 88 | 幅 52、右揃え |
+
+4列でも1つの表のまま、1チームを1行で見せる。カードに積み替えると、チームどうしの波を縦に見比べられない。
 
 所属は独立した列にし、どの行も見出しと同じ列線から始める。名前の直後に続けると行ごとに位置がずれ、名前と得点の間が空いて目で追えない。
 
@@ -734,19 +736,19 @@
 </section>
 ```
 
-- 波は、そのチームの点が取れた時間。得点を増やした回答の提出時刻に、増えた点に比例した山を立て、横幅の 1/24 を標準偏差とする正規分布でならして足し合わせる。高さは全チームで一番高い所を 24 とする共通の目盛り。線は 288×32 の中の左右 4、下 4 の内側に描き、終わりに直径 6 の点を打つ。色は行の文字と同じ。
+- 波は、そのチームの点が取れた時間。得点を増やした回答の提出時刻に、増えた点に比例した山を立て、横幅の 1/24 を標準偏差とする正規分布でならして足し合わせる。高さは全チームで一番高い所を 24 とする共通の目盛り。線は 288×32 の中の左右 4、下 4 の内側に描き、終わりに直径 6 の点を打つ。色は行の文字と同じで、自チームだけ `--accent`。名前が折り返しても、波は1行目の横に置く。
 - 波の横軸は競技の時間だけをつなぎ、休憩と夜は詰める。右端は、全チームで最後に点が動いた時刻のすぐ後（最初の1時間は、1時間ぶんの幅を取る）。採点は遅れて公開されるので、今の時刻まで描くと全チームが止まって見える。
 - 波の上の目盛りは、2日以上にわたれば「1日目」「2日目」、1日なら「10時」のように5つまで。8列と4列では、時刻は1つおき（`is-minor` を隠す）。
 - 順位の上下、ほかのチームとの点差は出さない。
-- 4つの文字は下端を揃え、その行を高さの中央に置く。大文字と数字は中央より上に見えるので、2px（自チームは 4px）下げてある。
-- 4列の見出し行は高さ 32 で、波の目盛りだけを残す。行は 112（16 + 24 + 8 + 48 + 15 + 線1）。自チームの行の左右の余白は 12。
+- 4つの文字は下端を揃え、その行を高さの中央に置く。大文字と数字は中央より上に見えるので、2px 下げてある。
+- 4列の見出し行は高さ 32 で「所属」を隠す。行は 48（4 + 名前 24 + 所属 16 + 4）。自チームの面は画面の端まで伸ばし、「自チーム」の文字は出さない。
 - 注記は「12:00 時点」と「波は、点が取れた時間」。凍結中は「15:30で凍結中。以降の得点は結果発表で入ります」。公開前は 7.5 の囲みで「採点は競技終了後に行います。順位は最終結果の公開後に表示されます。」、空なら「順位はまだありません。」。
 
 | 位置 | 順位・得点 | 名前 | 所属 | 印 |
 |---|---|---|---|---|
-| 行 56 | +17.5 | +16.5 | +16.5 | |
-| 自チーム 72 | +23 | +22 | +26 | +30 |
-| 4列 112 | +18（自チーム +15） | +45 | +75 | +53 |
+| 行 48 | +14.5 | +13.5 | +13.5 | |
+| 自チーム 48 | +14 | +13 | +13 | +17 |
+| 4列 48 | +5 | +4 | +27 | – |
 
 ### 9.4 提出履歴 `/activity`
 
@@ -1064,9 +1066,6 @@ main {
 
 ::selection {
   background: color-mix(in srgb, var(--accent-interactive) 99%, transparent); color: var(--accent-interactive-text);
-}
-.ranking-row.is-team ::selection {
-  background: color-mix(in srgb, var(--accent-interactive-text) 99%, transparent); color: var(--accent-interactive);
 }
 
 /* 下線の位置は文字の下 4px。12px の文字が並ぶ所とヘッダーは 3px */
@@ -1915,8 +1914,7 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 
 .ranking-row {
   display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter);
-  align-items: baseline; align-content: center; min-height: var(--table-row-height); padding-top: 2px;
-  border-bottom: var(--table-rule);
+  align-items: baseline; align-content: center; min-height: 48px; padding-top: 2px;
 }
 .ranking-row > :nth-child(1) { grid-column: 1; }
 .ranking-row > :nth-child(2) { grid-column: 2 / 6; }
@@ -1929,19 +1927,22 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
   .ranking-row > :nth-child(4) { grid-column: 7; }
 }
 .ranking-heading {
-  min-height: var(--table-header-height); padding-top: 0; font-size: var(--type-caption); font-weight: 500;
+  min-height: var(--table-header-height); margin-bottom: 8px; border-bottom: var(--table-rule);
+  font-size: var(--type-caption); font-weight: 500;
 }
 :is(.ranking-position, .ranking-score) { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.ranking-score { font-weight: 700; }
 .ranking-team { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .ranking-team, .ranking-organization { overflow-wrap: anywhere; }
-.ranking-wave { position: relative; align-self: center; height: 32px; margin-block: -4px; }
+.ranking-wave { position: relative; align-self: start; height: 32px; margin-block: -4px; }
 .ranking-wave svg { display: block; width: 100%; height: 100%; }
 .ranking-wave-area { fill: currentColor; opacity: 0.12; }
 .ranking-wave-line {
   fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; opacity: 0.6;
   vector-effect: non-scaling-stroke;
 }
-.is-team .ranking-wave-area { opacity: 0.25; }
+.is-team .ranking-wave { color: var(--accent); }
+.is-team .ranking-wave-area { opacity: 0.2; }
 .is-team .ranking-wave-line { stroke-width: 2; opacity: 1; }
 .ranking-wave i {
   position: absolute; left: calc(284 / 288 * 100%); width: 6px; height: 6px; margin: -3px; border-radius: 50%;
@@ -1957,32 +1958,31 @@ a.problem-row.is-answer-closed:hover { color: var(--disabled-hover); }
 }
 .ranking-own-marker::before { content: "◆"; }
 .ranking-row.is-team {
-  min-height: 72px; margin-inline: calc(var(--grid-gutter) / -2); padding: 4px calc(var(--grid-gutter) / 2) 0;
-  background: var(--accent-interactive); color: var(--accent-interactive-text);
+  margin-inline: calc(var(--grid-gutter) / -2); padding-inline: calc(var(--grid-gutter) / 2);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
 }
-.ranking-row.is-team :is(.ranking-position, .ranking-team > strong, .ranking-score) {
-  font-size: var(--type-lead); font-weight: 700;
-}
+.ranking-team > strong { font-weight: 500; }
+.ranking-row.is-team :is(.ranking-position, .ranking-team > strong) { font-weight: 700; }
 @media (max-width: 760px) {
   .ranking-row {
-    grid-template: "position wave score" "team team team" "organization organization organization" / 56px minmax(0, 1fr) 96px;
-    gap: 8px 12px; padding: 16px 0 15px;
+    grid-template: "position team wave score" ". organization wave ." / 24px minmax(0, 1fr) 88px 52px;
+    column-gap: 8px; min-height: 48px; padding: 4px 0;
   }
-  .ranking-row.ranking-heading { grid-template-areas: ". wave ."; min-height: 32px; padding: 0; }
-  .ranking-heading > :not(.ranking-wave) { display: none; }
+  .ranking-row.ranking-heading { grid-template-areas: "position team wave score"; min-height: 32px; padding: 0; }
+  .ranking-heading > :nth-child(1) { white-space: nowrap; }
+  .ranking-heading > :nth-child(3) { display: none; }
+  .ranking-heading > :nth-child(2) { grid-area: team; }
   .ranking-row > .ranking-wave { grid-area: wave; }
+  .ranking-row:not(.ranking-heading) .ranking-wave { margin-block: 4px 0; }
   .ranking-row > .ranking-position { grid-area: position; }
   .ranking-row > .ranking-score { grid-area: score; }
-  .ranking-row > .ranking-team { grid-area: team; gap: 0 12px; }
-  .ranking-row > .ranking-organization { grid-area: organization; margin-top: -8px; font-size: var(--type-caption); }
-  .ranking-own-marker { line-height: var(--leading-caption); }
-  .ranking-position::before { content: "順位 "; }
-  .ranking-score::before { content: "得点 "; }
-  :is(.ranking-position, .ranking-score)::before {
-    font-family: var(--sans-id); font-size: var(--type-caption); line-height: 0;
+  :is(.ranking-position, .ranking-score) { line-height: 16px; }
+  .ranking-row > .ranking-team { grid-area: team; }
+  .ranking-row > .ranking-organization {
+    grid-area: organization; font-size: var(--type-caption); line-height: var(--leading-caption);
   }
-  .ranking-team > strong { font-size: var(--type-lead); }
-  .ranking-row.is-team { padding: 16px 12px 15px; }
+  .ranking-own-marker { display: none; }
+  .ranking-row.is-team { margin-inline: calc(var(--page-gutter) * -1); padding-inline: var(--page-gutter); }
 }
 
 @media (min-width: 761px) {
@@ -2742,24 +2742,24 @@ B02 のページで、問題ナビの B04 にホバーした状態。
 |---|---|---|---|
 | 順位表（題） | 32, 92 | 32, 92 | 16, 76 |
 | 12:00 時点 | 965.3, 119 | 655.1, 119 | 16, 135 |
-| 順位（見出し行） | 32, 182.5 | 32, 182.5 | – |
-| チーム（見出し行） | 148.7, 182.5 | 139.5, 182.5 | – |
-| 所属（見出し行） | 615.3, 182.5 | 462, 182.5 | – |
-| 1日目 | 969.8, 182.5 | 678.2, 182.5 | 86.3, 182.5 |
-| 2日目 | 1176.2, 182.5 | 731, 182.5 | 192, 182.5 |
-| 得点（見出し行） | 1384, 182.5 | 844, 182.5 | – |
-| □ 1位の行 | 32, 216　1376×56 | 32, 216　836×56 | 16, 208　343×112 |
-| 1 | 32, 233.5 | 32, 233.5 | 43, 226 |
-| NETWORK LAB | 148.7, 232.5 | 139.5, 232.5 | 16, 253 |
-| ICTSC（1位） | 615.3, 232.5 | 462, 232.5 | 16, 283 |
-| 2,130（表） | 1360, 233.5 | 820, 233.5 | 311, 226 |
-| □ 自チームの行 | 20, 328　1400×72 | 20, 328　860×72 | 8, 432　359×112 |
-| 12 | 32, 351 | 32, 351 | 47, 446 |
-| KERNEL PANIC | 148.7, 350 | 139.5, 350 | 20, 477 |
-| 自チーム | 327, 358 | 317.8, 358 | 202.3, 485 |
-| 1,230（表） | 1348, 351 | 808, 351 | 295, 446 |
-| 13 | 32, 417.5 | 32, 417.5 | 43, 562 |
-| ROUTE | 148.7, 416.5 | 139.5, 416.5 | 16, 589 |
+| 順位（見出し行） | 32, 183.5 | 32, 183.5 | 16, 182.5 |
+| チーム（見出し行） | 148.7, 183.5 | 139.5, 183.5 | 48, 182.5 |
+| 所属（見出し行） | 615.3, 183.5 | 462, 183.5 | – |
+| 1日目 | 969.8, 183.5 | 678.2, 183.5 | 212.2, 182.5 |
+| 2日目 | 1176.2, 183.5 | 731, 183.5 | 267.9, 182.5 |
+| 得点（見出し行） | 1384, 183.5 | 844, 183.5 | 335, 182.5 |
+| □ 1位の行 | 32, 224　1376×48 | 32, 224　836×48 | 16, 216　343×48 |
+| 1 | 32, 238.5 | 32, 238.5 | 16, 221 |
+| NETWORK LAB | 148.7, 237.5 | 139.5, 237.5 | 48, 220 |
+| ICTSC（1位） | 615.3, 237.5 | 462, 237.5 | 48, 243 |
+| 2,130（表） | 1360, 238.5 | 820, 238.5 | 311, 221 |
+| □ 自チームの行 | 20, 320　1400×48 | 20, 320　860×48 | 0, 312　375×48 |
+| 12 | 32, 334 | 32, 334 | 16, 317 |
+| KERNEL PANIC | 148.7, 333 | 139.5, 333 | 48, 316 |
+| 自チーム | 297.1, 337 | 288, 337 | – |
+| 1,230（表） | 1360, 334 | 820, 334 | 311, 317 |
+| 13 | 32, 382.5 | 32, 382.5 | 16, 365 |
+| ROUTE | 148.7, 381.5 | 139.5, 381.5 | 48, 364 |
 | 競技システム REGALIA | 32, 860 | 32, 860 | 16, 860 |
 | ページの高さ | 900 | 900 | 900 |
 

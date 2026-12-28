@@ -1229,10 +1229,11 @@ a.problem-row.is-answer-closed .problem-score .problem-cooldown-badge {
   font-weight: 700;
 }
 /* When the team earned its points. The wave is the only drawn thing in a row
-   and adds nothing to the row's height or baseline. */
+   and adds nothing to the row's height or baseline. It stays beside the first
+   line when a name runs over. */
 .ranking-wave {
   position: relative;
-  align-self: center;
+  align-self: start;
   height: 32px;
   margin-block: -4px;
 }
@@ -2351,12 +2352,10 @@ dialog.confirmation-dialog h2:where(:not(.markdown *)) {
   .ranking-heading > :nth-child(3) {
     display: none;
   }
-  /* Beside the name and organization even when either runs over. */
   .ranking-wave {
     grid-area: wave;
   }
   .ranking-row:not(.ranking-heading) .ranking-wave {
-    align-self: start;
     margin-block: 4px 0;
   }
   .ranking-position {
